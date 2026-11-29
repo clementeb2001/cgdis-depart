@@ -329,6 +329,49 @@ const VSPEC = {
  SAMU:{crew:"1:1",gear:"Notarzt (SAMU) · Notfallausrüstung",rdy:45,kind:"samu"},
  HELI:{crew:"1:3",gear:"Air Rescue · Winde · braucht Landeplatz",rdy:300,kind:"heli"}
 };
+// ---- Vollständiger Fahrzeugkatalog nach CGDIS-AAO (Einsatzmitteltypen) ----
+// [Schlüssel, Kurz, Langname, Preis, Farbe, Tempo, groß, Gruppe, Besatzung, Ausstattung, Wiederbereitschaft, Silhouette]
+const NEWT=[
+ ["LFA","LFA","Geländelöschfahrzeug (LFA, Waldbrand)",1100,"#a8481f",.95,1,"FW","1:2","Allrad · Waldbrand/unwegsames Gelände",120,"lf"],
+ ["TLFA","TLFA","Tanklöschfahrzeug Allrad (TLFA)",1200,"#a8481f",.92,1,"FW","1:2","Allrad · Tank · Waldbrand",130,"tlf"],
+ ["LF3","LF 3","Löschfahrzeug Großtank (LF 3)",900,"#c2562a",.95,1,"FW","1:5","Wassertransport · großer Tank",110,"lf"],
+ ["TLF3","TLF 3","Tanklöschfahrzeug 3 (TLF 3)",1100,"#c2562a",.93,1,"FW","1:2","Wassertransport · 3000+ L",130,"tlf"],
+ ["GTLF","GTLF","Großtanklöschfahrzeug (GTLF)",1700,"#a8481f",.88,1,"FW","1:2","Wassertransport · Großtank (8000+ L)",160,"tlf"],
+ ["ULF","ULF","Universallöschfahrzeug (ULF)",1800,"#b8352a",.9,1,"FW","1:2","Großlöscher · Wasser + Schaum",160,"tlf"],
+ ["LRW","L-RW","Leichter Rüstwagen (L-RW)",800,"#b8352a",1.0,0,"FW","1:2","Rettungssatz · Hebekissen",100,"hlf"],
+ ["RW","RW","Rüstwagen (RW)",1300,"#9a2a22",.95,1,"FW","1:2","Schwere Rettung · Seilwinde",140,"gw"],
+ ["LRW2","L-RW2","Leichter Rüstwagen 2 (L-RW2)",1200,"#9a2a22",.97,0,"FW","1:2","Schwere Rettung (leicht)",130,"gw"],
+ ["RW2","RW2","Schwerer Rüstwagen (RW2)",1700,"#8a2420",.92,1,"FW","1:2","Schwere Rettung · Spreizer · Stützen",160,"gw"],
+ ["RWKRAN","RW-Kran","Rüstwagen mit Kran (RW-Kran)",2300,"#8a2420",.88,1,"FW","1:2","Schwere Bergung · Ladekran",190,"kran"],
+ ["TMF","TMF","Teleskopmast-Fahrzeug (TMF)",2200,"#d99a1e",.9,1,"FW","1:2","Teleskopmast · Höhenrettung",150,"dlk"],
+ ["FWKRAN","FW-Kran","Feuerwehrkran (Hubrettung)",2600,"#777777",.85,1,"FW","1:1","Hubrettung · Kranwagen",200,"kran"],
+ ["ELW2","ELW 2","Einsatzleitwagen 2 (ELW 2)",1600,"#7a5cc4",1.0,0,"FW","1:3","Führungsstelle · Lagedarstellung",90,"elw"],
+ ["PKWCPEL","PKW CPel","Führungs-PKW (Chef de Peloton)",500,"#7a5cc4",1.2,0,"FW","1:0","Führungskraft CPel",30,"elw"],
+ ["PKWCCIE","PKW CCie","Führungs-PKW (Chef de Compagnie)",600,"#7a5cc4",1.2,0,"FW","1:0","übergeordnete Führungskraft CCie",30,"elw"],
+ ["MGV","MGV","Überdruckbelüfter (MGV)",700,"#8a6a3a",1.0,0,"FW","1:2","Überdruckbelüftung · Rauchfreihaltung",90,"gw"],
+ ["RAVI","RAVI","Versorgungseinheit Einsatzkräfte (RAVI)",900,"#c26a2a",.95,0,"FW","1:2","Verpflegung · Getränke · Rehabilitation",120,"gw"],
+ ["WLF","WLF","Wechsellader (WLF)",1300,"#9a4a4a",.9,1,"FW","1:1","lädt im Einsatz den passenden Abrollbehälter",120,"wlf"],
+ ["BOOT","Boot","Rettungsboot Wasserrettung (GSAQ)",1500,"#3a6ab0",.9,1,"FW","1:3","Boot auf Trailer · Wasser-/Eisrettung",150,"wlf"],
+ ["LBOOT","Löschboot","Mehrzweck-/Löschboot (Bootsbrand)",2000,"#3a6ab0",.85,1,"FW","1:3","Boot auf Trailer · Pumpe · Wasserfahrzeug-Einsätze",170,"wlf"],
+ ["GWMESS","GW-Mess","GW Messtechnik (GW-MESS, GRNBC)",1600,"#a0a020",.95,1,"FW","1:2","Messtechnik · Ferndetektion",160,"gw"],
+ ["GWUMW","GW-Umwelt","GW Umwelt (GW-UMWELT3)",1700,"#a0a020",.93,1,"FW","1:2","Gefahrgut-/Umweltschutz",180,"gw"],
+ ["GWDEKP","GW-Dekon P","GW Dekontamination Personen (DEKON-P)",1900,"#b0b030",.93,1,"FW","1:3","Dekon-Strecke für Personen",200,"gw"],
+ ["GWDEKV","GW-Dekon V","GW Dekontamination Verletzte (DEKON-V)",1900,"#b0b030",.93,1,"FW","1:3","Dekon-Strecke für Verletzte",200,"gw"],
+ ["OFFNRBC","OFF NRBC","Führungs-PKW NRBC-Offizier",600,"#b0b030",1.2,0,"FW","1:0","NRBC-Offizier · Messgeräte",40,"elw"],
+ ["DRONE","Drohne","Drohneneinheit (GATO)",900,"#555d6b",1.1,0,"FW","1:1","Drohne · Wärmebild · Lageerkundung",60,"elw"],
+ ["CYNO","CYNO","Hundestaffel (CYNO)",800,"#6a5a3a",1.0,0,"FW","1:3","Suchhunde · Personensuche",90,"elw"],
+ ["GSPE","GSP","Spezialeinheit GSP",1400,"#6a5a3a",1.0,0,"FW","1:3","Spezialeinheit (GIS)",150,"gw"],
+ ["BUS","Bus","Bus (Betreuung/Evakuierung)",700,"#3a9a7a",.95,1,"RD","1:0","Betreuung · Evakuierung · MANV",120,"gw"],
+ ["ABR","AB-R","Abrollbehälter Rüst (AB-R)",600,"#9a4a4a",.9,1,"AB","–","Rüst-/Bergemittel · braucht WLF",0,"wlf"],
+ ["ABWASSER","AB-Wasser","Abrollbehälter Wasser (AB-WASSER)",700,"#4a7a9a",.9,1,"AB","–","Wassertank · Wassertransport · braucht WLF",0,"wlf"],
+ ["ABUMW","AB-Umwelt","Abrollbehälter Umwelt (AB-UMWELT3)",800,"#a0a020",.9,1,"AB","–","Gefahrgut/Umwelt · braucht WLF",0,"wlf"],
+ ["ABDEKP","AB-Dekon P","Abrollbehälter Dekon Personen (AB-DEKON-P3)",900,"#b0b030",.9,1,"AB","–","Dekon Personen · braucht WLF",0,"wlf"],
+ ["ABDEKV","AB-Dekon V","Abrollbehälter Dekon Verletzte (AB-DEKON-V)",900,"#b0b030",.9,1,"AB","–","Dekon Verletzte · braucht WLF",0,"wlf"],
+ ["ABCMIC","AB-CMIC","Abrollbehälter CMIC (AB-CMIC1/2)",1000,"#a0a020",.9,1,"AB","–","Chemie-Messtechnik · braucht WLF",0,"wlf"],
+ ["ABMESSNR","AB-Mess NR","Abrollbehälter Messtechnik NR (AB-MESSNR1)",1000,"#a0a020",.9,1,"AB","–","Radiologische Messtechnik · braucht WLF",0,"wlf"],
+ ["ANHMESS","ANH-Mess","Anhänger Messtechnik (ANH-MESSNR1/2)",500,"#a0a020",.95,0,"AB","–","Mess-Anhänger",0,"wlf"]
+];
+for(const [k,n,long,price,col,spd,large,grp,crew,gear,rdy,kind] of NEWT){TYPES[k]={n,long,price,col,spd,grp};if(large)TYPES[k].large=1;VSPEC[k]={crew,gear,rdy,kind};}
 for(const k in VSPEC)Object.assign(TYPES[k],VSPEC[k]);
 // Silhouetten (viewBox 96x44). Fahrzeugfarbe = TYPES.col, Rettungsdienst weiß/rot
 function vShape(t){
@@ -1393,7 +1436,7 @@ document.addEventListener("click",e=>{
 });
 function openBuyVeh(st,slot){
   const S=G.stations.find(x=>x.id===st);
-  const fits=k=>{const T=TYPES[k];return slot===900?!!T.air:slot>=100?(T.grp==="RD"&&!T.air):T.grp==="FW";};
+  const fits=k=>{const T=TYPES[k];return slot===900?!!T.air:slot>=100?(T.grp==="RD"&&!T.air):(T.grp==="FW"||T.grp==="AB");};
   const spec=k=>{const T=TYPES[k];return `Besatzung ${T.crew} · ${T.gear}<br>Tempo ${Math.round(T.spd*100)} %${T.large?" · groß (enge Straßen langsamer)":""}`;};
   const list=Object.keys(TYPES).filter(fits).map(k=>`<div class="card" style="padding:7px 10px"><div class="row">${vSvg(k,64,30)}<div class="sp"><div class="t1" style="font-size:14px">${TYPES[k].long}</div><div class="t2" style="font-size:11px">${spec(k)}</div></div><button class="btn grn sm" data-act="dobuy" data-st="${st}" data-slot="${slot}" data-type="${k}" ${G.credits<TYPES[k].price?"disabled":""}>${TYPES[k].price} ₡</button></div></div>`).join("");
   showModal(`<h2>${slot===900?"Hubschrauber":slot>=100?"Rettungsdienst-Fahrzeug":"Feuerwehr-Fahrzeug"} kaufen</h2><div class="small">Guthaben: ${Math.floor(G.credits)} ₡</div>${list}<button class="btn" data-act="close" style="width:100%;margin-top:8px">Schließen</button>`);
@@ -1436,7 +1479,7 @@ function catchUp(sec){
 
 
 /* ============ PWA / AUTO-UPDATE ============ */
-const BUILD="11-29 20:48 UTC";
+const BUILD="11-29 21:24 UTC";
 let pendingReload=false;
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&G)save();});window.addEventListener('pagehide',()=>{if(G)save();});
 if("serviceWorker" in navigator && /^https?:$/.test(location.protocol)){
