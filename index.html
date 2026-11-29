@@ -1121,6 +1121,7 @@ function wveh(c,cell,t,ghost){
   const col=rd?"#f3f4f6":(sp.cont?"#8c96a4":LUXRED),ext=(a0,a1)=>ax==="y"?{x0:cx-hw,x1:cx+hw,y0:cy+a0,y1:cy+a1}:{x0:cx+a0,x1:cx+a1,y0:cy-hw,y1:cy+hw};
   const cabLen=sp.van||sp.car||sp.amb?len*.36:len*.3,bodyH=sp.h,cabH=Math.min(bodyH,.9);
   const body=s>0?ext(-hl,hl-cabLen):ext(-hl+cabLen,hl),cab=s>0?ext(hl-cabLen,hl):ext(-hl,-hl+cabLen);
+  {const sh=ext(-hl-.12,hl+.12);wquad(c,[wIso(sh.x0-.14,sh.y0-.08,0),wIso(sh.x1+.2,sh.y0-.08,0),wIso(sh.x1+.2,sh.y1+.14,0),wIso(sh.x0-.14,sh.y1+.14,0)],"rgba(0,0,0,.2)");}
   // Räder
   const wh=(a)=>{const e=ax==="y"?{x0:cx-hw-.07,x1:cx+hw+.07,y0:cy+a-.22,y1:cy+a+.22}:{x0:cx+a-.22,x1:cx+a+.22,y0:cy-hw-.07,y1:cy+hw+.07};wbox(c,e.x0,e.y0,e.x1,e.y1,0,.38,"#1c1e22");};
   wh(-hl*.62);wh(hl*.62);if(len>2.3)wh(0);
@@ -1152,7 +1153,8 @@ function wlabel(c,cell,txt,home,sel){
   c.fillStyle=home?"#2fa86a":"#e5a13a";c.beginPath();c.arc(x-tw/2+9,y,4,0,7);c.fill();
   c.fillStyle="#2a2a2a";c.textAlign="center";c.fillText(txt,x+5,y+4);
 }
-function wTree(c,x,y){const [sx,sy]=wIso(x,y,0);c.fillStyle="#6b4a2a";c.fillRect(sx-1.5,sy-WV.S*.3,3,WV.S*.3);c.fillStyle="#3f8a4a";c.beginPath();c.moveTo(sx,sy-WV.S*1.5);c.lineTo(sx+WV.S*.45,sy-WV.S*.25);c.lineTo(sx-WV.S*.45,sy-WV.S*.25);c.fill();}
+function wTree(c,x,y){const [sx,sy]=wIso(x,y,0),S=WV.S;c.fillStyle="rgba(0,0,0,.16)";c.beginPath();c.ellipse(sx+S*.15,sy,S*.55,S*.27,0,0,7);c.fill();c.fillStyle="#6b4a2a";c.fillRect(sx-S*.07,sy-S*.7,S*.14,S*.7);
+  [["#2f7a3c",.0,1.2,.62],["#3f8f4a",-.12,1.6,.5],["#55a85a",.1,1.9,.34]].forEach(([col,dx,h,r])=>{c.fillStyle=col;c.beginPath();c.arc(sx+dx*S,sy-S*h*.8,S*r,0,7);c.fill();});}
 function wHouse(c,x,y,w,d){wbox(c,x,y,x+w,y+d,0,1.2,"#efe9dc");const a=wIso(x+w/2,y+d/2,2.3);const p=[wIso(x,y,1.2),wIso(x+w,y,1.2),wIso(x+w,y+d,1.2),wIso(x,y+d,1.2)];
   wquad(c,[p[1],p[2],a],"#5a6270");wquad(c,[p[3],p[2],a],"#454c58");wquad(c,[p[0],p[1],a],"#6a7280");wquad(c,[p[0],p[3],a],"#4f5663");}
 function drawWV(){
@@ -1166,20 +1168,26 @@ function drawWV(){
   const bld=WV.build&&WV.build.st===st.id&&performance.now()<WV.build.until?WV.build:null;
   const c=WV.cx;c.setTransform(dpr,0,0,dpr,0,0);const cw=r.width,ch=r.height;
   const g=wGeo(st),{nL,nR,y1,L1,xl,xr,ry1}=g,n1=g.n1,yF=y1+WT;     // yF: Vorderkante des hinteren Flügels
-  const nB=fwc.length,np=Math.min(16,3+nB),px0=xr+.8+(st.mod.pad?0:0),pxe=px0+np*1.1;   // Parkplatz wächst automatisch mit der Wache
+  const nB=fwc.length,spots=Math.min(72,4+Math.round(nB*1.6)),cols=Math.min(8,spots),rows=Math.ceil(spots/cols),RP=2.1,px0=xr+4.8,pxe=px0+cols*1.1,pyb=-rows*RP-.4;   // Parkplatz: wächst automatisch, später in mehreren Reihen
   if(WV.fit){
-    const x0=Math.min(xl-3.6,st.mod.pad?xl-11.5:1e9),x1=pxe+.8,pts=[[x0,y1-1,0],[x1,y1-1,0],[x1,ry1+1,0],[x0,ry1+1,0],[xl-3,y1,6.5],[xr+3.8,y1,0],[xr+.5,yF+nR*WP+1,0],[xl-.5,yF+nL*WP+1,0]];
+    const x0=Math.min(xl-3.6,st.mod.pad?xl-11.5:1e9),x1=pxe+.8,pts=[[x0,y1-1,0],[x1,y1-1,0],[x1,ry1+1,0],[x0,ry1+1,0],[xl-3,y1,6.5],[pxe+.8,Math.min(pyb-.6,y1-1),0],[xr+3.8,y1,0],[xr+.5,yF+nR*WP+1,0],[xl-.5,yF+nL*WP+1,0]];
     WV.S=1;WV.ox=0;WV.oy=0;let ax0=1e9,ax1=-1e9,ay0=1e9,ay1=-1e9;pts.forEach(([x,y,z])=>{const q=wIso(x,y,z);ax0=Math.min(ax0,q[0]);ax1=Math.max(ax1,q[0]);ay0=Math.min(ay0,q[1]);ay1=Math.max(ay1,q[1]);});
     const S=Math.max(9,Math.min(46,Math.min(cw*.96/(ax1-ax0),ch*.9/(ay1-ay0))));WV.S=S;WV.ox=cw/2-((ax0+ax1)/2)*S;WV.oy=ch/2-((ay0+ay1)/2)*S;WV.fit=false;}
   c.fillStyle="#b9d27f";c.fillRect(0,0,cw,ch);
-  const GB=[-64,y1-44,pxe+60,ry1+40];
+  const GB=[-70,Math.min(y1,pyb)-44,pxe+60,ry1+40];
   wquad(c,[wIso(GB[0],GB[1],0),wIso(GB[2],GB[1],0),wIso(GB[2],GB[3],0),wIso(GB[0],GB[3],0)],"#a9c871");
-  // Straße
+  {const gy0=Math.min(y1,pyb)-30;for(let gx=-60;gx<pxe+50;gx+=6)for(let gy=gy0;gy<0;gy+=6){if(((gx+60)/6+(gy-gy0)/6)%2===0)continue;wquad(c,[wIso(gx,gy,0),wIso(gx+6,gy,0),wIso(gx+6,Math.min(0,gy+6),0),wIso(gx,Math.min(0,gy+6),0)],"#b3cf79");}
+    for(let gx=-60;gx<pxe+50;gx+=6)for(let gy=ry1;gy<ry1+24;gy+=6){if(((gx+60)/6+(gy-ry1)/6)%2===0)continue;wquad(c,[wIso(gx,gy,0),wIso(gx+6,gy,0),wIso(gx+6,gy+6,0),wIso(gx,gy+6,0)],"#b3cf79");}}
+  wquad(c,[wIso(GB[0],-.8,0),wIso(GB[2],-.8,0),wIso(GB[2],0,0),wIso(GB[0],0,0)],"#cfcabb");
+  wquad(c,[wIso(GB[0],ry1,0),wIso(GB[2],ry1,0),wIso(GB[2],ry1+.8,0),wIso(GB[0],ry1+.8,0)],"#cfcabb");
   wquad(c,[wIso(GB[0],0,0),wIso(GB[2],0,0),wIso(GB[2],ry1,0),wIso(GB[0],ry1,0)],"#4c4f57");
+  c.strokeStyle="#f1ede0";c.lineWidth=1.5;c.setLineDash([]);[.22,ry1-.22].forEach(yy=>{const p=wIso(GB[0],yy,0),q=wIso(GB[2],yy,0);c.beginPath();c.moveTo(p[0],p[1]);c.lineTo(q[0],q[1]);c.stroke();});
   c.strokeStyle="#e9e3c8";c.lineWidth=2;c.setLineDash([WV.S*.6,WV.S*.6]);c.beginPath();let a0=wIso(GB[0],ry1/2,0),b0=wIso(GB[2],ry1/2,0);c.moveTo(a0[0],a0[1]);c.lineTo(b0[0],b0[1]);c.stroke();c.setLineDash([]);
+  const ln0=(a,b)=>{const p=wIso(a[0],a[1],0),q=wIso(b[0],b[1],0);c.beginPath();c.moveTo(p[0],p[1]);c.lineTo(q[0],q[1]);c.stroke();};
   // Hof / Vorplatz bis zur Straße
   const xa0=xl-(nL?0:.3),xa1=xr+(nR?0:.5);
   wquad(c,[wIso(xa0,yF,0),wIso(xa1,yF,0),wIso(xa1,0,0),wIso(xa0,0,0)],"#6a6d75");
+  c.strokeStyle="rgba(0,0,0,.09)";c.lineWidth=1;for(let gx=Math.ceil(xa0/WP)*WP;gx<xa1;gx+=WP)ln0([gx,yF],[gx,0]);for(let gy=0;gy>yF;gy-=WP)ln0([xa0,gy],[xa1,gy]);
   // Haltelinien vor den Toren
   c.strokeStyle="#e8c83a";c.lineWidth=1.5;const ln=(a,b)=>{const p=wIso(a[0],a[1],0),q=wIso(b[0],b[1],0);c.beginPath();c.moveTo(p[0],p[1]);c.lineTo(q[0],q[1]);c.stroke();};
   for(let k=0;k<n1;k++)ln([k*WP+.1,yF+.4],[k*WP+WP-.1,yF+.4]);
@@ -1188,9 +1196,10 @@ function drawWV(){
   // Hubschrauberlandeplatz
   if(st.mod.pad){const pc=cells.find(q=>q.kind==="pad");wquad(c,[wIso(pc.cx-3,pc.cy-3,0),wIso(pc.cx+3,pc.cy-3,0),wIso(pc.cx+3,pc.cy+3,0),wIso(pc.cx-3,pc.cy+3,0)],"#6a6d75");
     const [px,py]=wIso(pc.cx,pc.cy,0);c.strokeStyle="#e5d27a";c.lineWidth=2;c.setLineDash([6,6]);c.beginPath();c.ellipse(px,py,WV.S*2.6,WV.S*1.3,0,0,7);c.stroke();c.setLineDash([]);c.fillStyle="#e5d27a";c.font="800 "+(WV.S*1.3)+"px system-ui";c.textAlign="center";c.fillText("H",px,py+WV.S*.45);}
-  // Parkplatz
-  wquad(c,[wIso(px0-.3,-3.5,0),wIso(pxe+.2,-3.5,0),wIso(pxe+.2,0,0),wIso(px0-.3,0,0)],"#62656d");
-  c.strokeStyle="rgba(240,240,230,.7)";c.lineWidth=1;for(let k=0;k<=np;k++)ln([px0+k*1.1-.05,-3.2],[px0+k*1.1-.05,-.4]);
+  // Parkplatz (mehrere Reihen, wächst mit der Wache)
+  wquad(c,[wIso(px0-.3,pyb,0),wIso(pxe+.2,pyb,0),wIso(pxe+.2,0,0),wIso(px0-.3,0,0)],"#62656d");
+  wquad(c,[wIso(xa1,-3.4,0),wIso(px0-.3,-3.4,0),wIso(px0-.3,-.2,0),wIso(xa1,-.2,0)],"#62656d");
+  c.strokeStyle="rgba(240,240,230,.75)";c.lineWidth=1;for(let r=0;r<rows;r++){for(let k=0;k<=cols;k++)ln([px0+k*1.1-.05,-r*RP-.2],[px0+k*1.1-.05,-(r+1)*RP+.1]);}
   // Böden
   const floor=(x0,y0,x1,y1b)=>wquad(c,[wIso(x0,y0,0),wIso(x1,y0,0),wIso(x1,y1b,0),wIso(x0,y1b,0)],"#d6cfc0");
   floor(0,y1,L1,yF);
@@ -1198,16 +1207,20 @@ function drawWV(){
   if(nR){floor(WLEN,y1,WLEN+WT,yF);floor(WLEN+WT-WT,yF,WLEN+WT,yF+nR*WP);}
   const items=[];
   const add=(d,f)=>items.push({d,f});
-  // Umgebung
-  for(const [x,y,ww,dd] of [[-22,y1-2,3.4,3.4],[-22,y1+10,3.4,3.4],[xr+12,y1-10,3.4,3.4],[pxe+8,-6,3.4,3.4],[-6,ry1+3,3.4,3.4],[8,ry1+4,3.4,3.4],[24,ry1+3,3.4,3.4],[-16,y1-18,3.4,3.4]])add(x+y+ww,()=>wHouse(c,x,y,ww,dd));
-  for(const [x,y] of [[-9,y1-8],[-12,y1-16],[6,y1-14],[xr+4,y1-12],[xr+16,y1-4],[-14,ry1+2],[0,ry1+2],[16,ry1+2],[30,ry1+2],[-26,y1+4],[pxe+14,-4]])add(x+y,()=>wTree(c,x,y));
-  // Parkende Autos (Privat-/Dienstwagen), wachsen mit der Wache
-  const PC=["#2c3a58","#a43232","#e1e5ea","#3b6f4a","#8c8f96","#d9a23a"];
-  for(let k=0;k<Math.min(np,2+nB);k++){if(k%5===4)continue;const col=PC[(k*7+3)%PC.length],x=px0+k*1.1+.12;add(x+-1.6+.5,()=>wbox(c,x,-2.9,x+.86,-1.2,0,.6,col));}
+  // Umgebung: wenige Bäume, Hecke, Laternen
+  for(const [x,y] of [[-12,y1-6],[-18,y1+2],[xl-7,y1+7],[xr+9,y1-6],[pxe+6,-3],[-10,ry1+3],[6,ry1+3.5],[22,ry1+3],[38,ry1+3.5],[pxe+4,pyb-2],[xr+14,y1-10]])add(x+y,()=>wTree(c,x,y));
+  add(px0+pyb-.2,()=>wbox(c,px0-.3,pyb-.5,pxe+.2,pyb-.15,0,.5,"#3f7a3d","#52954c"));
+  for(let x=Math.ceil((xl-14)/9)*9;x<pxe+16;x+=9)add(x-.6,()=>{wbox(c,x-.05,-.55,x+.05,-.45,0,2.6,"#7c828c");wbox(c,x-.25,-.62,x+.25,-.38,2.6,2.75,"#e8e3b0");});
+  for(let x=-30;x<pxe+16;x+=9)add(x+ry1+.7,()=>{wbox(c,x-.05,ry1+.45,x+.05,ry1+.55,0,2.6,"#7c828c");wbox(c,x-.25,ry1+.38,x+.25,ry1+.62,2.6,2.75,"#e8e3b0");});
+  add(xl+yF-.5,()=>{wbox(c,xl-.2,yF+.1,xl+.9,yF+.5,0,.18,"#8c6b42");wbox(c,xl-.1,yF+.15,xl+.8,yF+.45,.18,.3,"#d8506a");});
+  // Parkende Autos
+  const PC=["#2c3a58","#a43232","#e1e5ea","#3b6f4a","#8c8f96","#d9a23a","#1e1e22","#6a4a8c"];
+  for(let k=0;k<spots;k++){if(((k*37+11)%10)>=6)continue;const r=Math.floor(k/cols),cc=k%cols,col=PC[(k*5+r*3)%PC.length],x=px0+cc*1.1+.12,ya=-(r+1)*RP+.3;
+    add(x+ya+.9,()=>{wbox(c,x,ya,x+.86,ya+1.5,0,.38,col);wbox(c,x+.06,ya+.35,x+.8,ya+1.1,.38,.68,shade(col,1.05),"#9bb4c4");});}
   // Gebäude: Rückwand, Außenwände, Pfeiler
   const xw0=nL?-WT:0,xw1=nR?WLEN+WT:L1,H=1.7,WC="#efe9dc",RC="#c4201e";
-  for(let k=0;k<Math.ceil((xw1-xw0)/WP);k++){const a=xw0+k*WP,b=Math.min(xw1,a+WP);add((a+b)/2+y1+.1,()=>wbox(c,a,y1,b,y1+.22,0,H,WC,RC));}   // Rückwand
-  if(nL){for(let k=0;k<nL+Math.round(WT/WP);k++){const a=y1+k*WP,b=Math.min(yF+nL*WP,a+WP);if(b<=a)break;add(-WT+(a+b)/2,()=>wbox(c,-WT,a,-WT+.22,b,0,H,WC,RC));}
+  for(let k=0;k<Math.ceil((xw1-xw0)/WP);k++){const a=xw0+k*WP,b=Math.min(xw1,a+WP);add((a+b)/2+y1+.1,()=>{wbox(c,a,y1,b,y1+.22,0,H,WC,RC);wquad(c,[wIso(a+.35,y1+.22,1.0),wIso(b-.35,y1+.22,1.0),wIso(b-.35,y1+.22,1.5),wIso(a+.35,y1+.22,1.5)],"#3d5a73");});}   // Rückwand
+  if(nL){for(let k=0;k<nL+Math.round(WT/WP);k++){const a=y1+k*WP,b=Math.min(yF+nL*WP,a+WP);if(b<=a)break;add(-WT+(a+b)/2,()=>{wbox(c,-WT,a,-WT+.22,b,0,H,WC,RC);wquad(c,[wIso(-WT+.22,a+.35,1.0),wIso(-WT+.22,b-.35,1.0),wIso(-WT+.22,b-.35,1.5),wIso(-WT+.22,a+.35,1.5)],"#3d5a73");});}
     add(-WT/2+yF+nL*WP,()=>wbox(c,-WT,yF+nL*WP-.1,0,yF+nL*WP+.1,0,.5,WC,RC));}
   else add(.2+yF/2,()=>wbox(c,-.1,y1,.1,yF,0,H,WC,RC));
   if(nR){for(let k=0;k<nR+Math.round(WT/WP);k++){const a=y1+k*WP,b=Math.min(yF+nR*WP,a+WP);if(b<=a)break;add(WLEN+WT+(a+b)/2,()=>wbox(c,WLEN+WT-.22,a,WLEN+WT,b,0,.55,WC,RC));}
@@ -1226,6 +1239,10 @@ function drawWV(){
     for(let k=0;k<4;k++){const z=.9+k*1.1;wquad(c,[wIso(tx1,ty0+.5,z),wIso(tx1,ty1-.5,z),wIso(tx1,ty1-.5,z+.55),wIso(tx1,ty0+.5,z+.55)],"#3d5a73");wquad(c,[wIso(tx0+.5,ty1,z),wIso(tx1-.5,ty1,z),wIso(tx1-.5,ty1,z+.55),wIso(tx0+.5,ty1,z+.55)],"#2f4a60");}});
   const ox=xr+.7,oy=y1+.1;
   add(ox+oy+3,()=>{wbox(c,ox,oy,ox+2.8,oy+2.8,0,1.7,"#ece9e2","#555c69");wquad(c,[wIso(ox+2.8,oy+.5,.2),wIso(ox+2.8,oy+2.3,.2),wIso(ox+2.8,oy+2.3,1.3),wIso(ox+2.8,oy+.5,1.3)],"#2f4a60");});
+  // Namensschild am Eingang (steht an der Straße, verdeckt keine Fahrzeuge)
+  {const sx0=xa0+2.4,sx1=sx0+3.6,sy=-.7;add(sx0+sy+1.8,()=>{wbox(c,sx0,sy-.05,sx0+.1,sy+.05,0,1.6,"#c9ccd1");wbox(c,sx1-.1,sy-.05,sx1,sy+.05,0,1.6,"#c9ccd1");
+    wquad(c,[wIso(sx0,sy+.06,.9),wIso(sx1,sy+.06,.9),wIso(sx1,sy+.06,1.75),wIso(sx0,sy+.06,1.75)],"#c4201e","#e9b3a8");
+    if(WV.S>=11){const p=wIso((sx0+sx1)/2,sy+.06,1.32);c.save();c.fillStyle="#fff";c.font="800 "+Math.max(9,Math.min(13,WV.S*.55))+"px system-ui";c.textAlign="center";c.fillText(st.name,p[0],p[1]+3);c.restore();}});}
   // Fahne an der Straße
   const fx=xl-1.6,fy=-1.3;
   add(fx+fy,()=>{wbox(c,fx-.06,fy-.06,fx+.06,fy+.06,0,5.4,"#c9ccd1");[["#ed2939",0],["#ffffff",.34],["#00a1de",.68]].forEach(([col,o])=>wquad(c,[wIso(fx+.06,fy-.05,5.3-o),wIso(fx+.06,fy+1.9,5.3-o),wIso(fx+.06,fy+1.9,4.96-o),wIso(fx+.06,fy-.05,4.96-o)],col));});
@@ -1242,7 +1259,6 @@ function drawWV(){
       else if(q.kind!=="pad"){const [x,y]=wIso(q.cx,q.cy,.1);c.fillStyle="rgba(60,60,60,.55)";c.font="700 "+(WV.S*1.2)+"px system-ui";c.textAlign="center";c.fillText("+",x,y+WV.S*.3);}
     });});
   items.sort((a,b)=>a.d-b.d).forEach(i=>i.f());
-  if(WV.S>=14){const [sx,sy]=wIso(L1/2,yF,1.95);const tx=st.name;c.font="800 11px system-ui";const tw=c.measureText(tx).width+22;c.fillStyle="#c4201e";c.beginPath();c.roundRect(sx-tw/2,sy-11,tw,22,4);c.fill();c.fillStyle="#fff";c.textAlign="center";c.fillText(tx,sx,sy+4);}
   cells.forEach(q=>{const v=G.vehicles.find(z=>z.st===st.id&&z.slot===q.slot);
     if(q.kind==="pad"){if(v)wlabel(c,q,"H · "+TYPES[v.type].n,v.state===2,UI.wvVeh===v.id);return;}
     if(!v)return;wlabel(c,q,(q.n+1)+" · "+TYPES[v.type].n+(v.state===2?"":" ▸"),v.state===2,UI.wvVeh===v.id);});
@@ -1420,7 +1436,7 @@ function catchUp(sec){
 
 
 /* ============ PWA / AUTO-UPDATE ============ */
-const BUILD="11-29 20:42 UTC";
+const BUILD="11-29 20:48 UTC";
 let pendingReload=false;
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&G)save();});window.addEventListener('pagehide',()=>{if(G)save();});
 if("serviceWorker" in navigator && /^https?:$/.test(location.protocol)){
