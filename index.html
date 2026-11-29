@@ -3,13 +3,13 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>CGDIS Départ – Luxemburg</title>
+<title>Départ Luxemburg</title>
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#10151c">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="CGDIS Départ">
+<meta name="apple-mobile-web-app-title" content="Départ Luxemburg">
 <link rel="apple-touch-icon" href="icon-180.png">
 <style>
 :root{--gh:calc(58px + env(safe-area-inset-bottom))}
@@ -1670,7 +1670,7 @@ function openMenu(){
 }
 $("#menuBtn").addEventListener("click",()=>{if(G)openMenu();});
 function showStart(){
-  showModal(`<h2>CGDIS Départ</h2><div class="small" style="margin-bottom:10px">Wähle deine Startwache. Du beginnst mit einem HLF und zwei Stellplätzen und baust von dort aus aus.</div><div class="grid2">`+
+  showModal(`<h2>Départ Luxemburg</h2><div class="small" style="margin-bottom:10px">Wähle deine Startwache. Du beginnst mit einem HLF und zwei Stellplätzen und baust von dort aus aus.</div><div class="grid2">`+
    CIS.slice().sort((a,b)=>a[0].localeCompare(b[0])).map(p=>`<button class="btn" data-act="start" data-name="${p[0]}">${p[0]}</button>`).join("")+`</div>`);
 }
 
@@ -1702,7 +1702,7 @@ function catchUp(sec){
 
 
 /* ============ PWA / AUTO-UPDATE ============ */
-const BUILD="11-29 21:49 UTC";
+const BUILD="11-29 21:50 UTC";
 let pendingReload=false;
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&G)save();});window.addEventListener('pagehide',()=>{if(G)save();});
 if("serviceWorker" in navigator && /^https?:$/.test(location.protocol)){
