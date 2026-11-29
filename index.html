@@ -1253,7 +1253,7 @@ function wveh(c,cell,t,ghost){
   // Schatten
   {const e=[[-hl-.15,-hw-.12],[hl+.15,-hw-.12],[hl+.15,hw+.12],[-hl-.15,hw+.12]].map(([a,l])=>P(a,l+.08,0));poly(e,"rgba(0,0,0,.22)");}
   const wheel=(a,r)=>side(hw+.01,()=>{c.fillStyle="#17191d";c.beginPath();c.arc(a,r,r+.07,Math.PI,0);c.lineTo(a+r+.07,r);c.lineTo(a-r-.07,r);c.fill();
-    c.fillStyle="#1d2026";c.beginPath();c.arc(a,r,r,0,7);c.fill();c.fillStyle="#8c929c";c.beginPath();c.arc(a,r,r*.55,0,7);c.fill();c.fillStyle="#555b66";c.beginPath();c.arc(a,r,r*.25,0,7);c.fill();});
+    c.fillStyle="#1d2026";c.beginPath();c.arc(a,r,r,0,7);c.fill();c.fillStyle="#c8cdd5";c.beginPath();c.arc(a,r,r*.6,0,7);c.fill();c.fillStyle="#7d848f";c.beginPath();c.arc(a,r,r*.42,0,7);c.fill();c.fillStyle="#b4bac3";c.beginPath();c.arc(a,r,r*.2,0,7);c.fill();c.fillStyle="#4a505b";for(let i=0;i<6;i++){c.beginPath();c.arc(a+Math.cos(i*1.047)*r*.33,r+Math.sin(i*1.047)*r*.33,r*.05,0,7);c.fill();}});
   const reflect=(a0,a1,z0,w)=>{const n=Math.max(2,Math.round((a1-a0)/.14));for(let i=0;i<n;i++){c.fillStyle=i%2?RED:"#f4d21e";c.fillRect(a0+i*(a1-a0)/n,z0,(a1-a0)/n+.002,w);}};
   // ---------- Abrollbehälter (rot, mit Aufschrift) ----------
   if(k==="ab"){
@@ -1299,22 +1299,26 @@ function wveh(c,cell,t,ghost){
       const ba=-hl,be=hl-cl;
       // Rollladenfächer
       if(sp.sh>0&&!rd){const n=sp.sh,gw=(be-ba-.14)/n;for(let i=0;i<n;i++){const a0=ba+.08+i*gw+.02,w2=gw-.04;
-        c.fillStyle=dk(RED,.8);c.beginPath();c.roundRect(a0,zb+.2,w2,bt-zb-.3,.03);c.fill();
-        c.strokeStyle="rgba(255,255,255,.28)";c.lineWidth=.012;for(let z=zb+.26;z<bt-.14;z+=.07){c.beginPath();c.moveTo(a0+.02,z);c.lineTo(a0+w2-.02,z);c.stroke();}
-        c.fillStyle="#d7dbe0";c.fillRect(a0+w2/2-.07,zb+.22,.14,.025);}}
+        c.fillStyle="#2a2d33";c.beginPath();c.roundRect(a0-.012,zb+.19,w2+.024,bt-zb-.28,.035);c.fill();
+        const gr=c.createLinearGradient(0,bt-.1,0,zb+.22);gr.addColorStop(0,"#e3e6eb");gr.addColorStop(1,"#a5acb7");c.fillStyle=gr;c.beginPath();c.roundRect(a0,zb+.2,w2,bt-zb-.3,.03);c.fill();
+        c.strokeStyle="rgba(60,66,78,.45)";c.lineWidth=.012;for(let z=zb+.25;z<bt-.12;z+=.05){c.beginPath();c.moveTo(a0+.01,z);c.lineTo(a0+w2-.01,z);c.stroke();}
+        c.fillStyle="#c42028";c.fillRect(a0+w2/2-.08,zb+.22,.16,.035);}}
       if(rd){ // Rettungsdienst: weißes Dach-Band, Sternzeichen-Feld
         c.fillStyle="#f4f4f4";c.fillRect(ba+.02,bt-.3,be-ba-.04,.26);c.fillStyle="#f4f4f4";c.beginPath();c.roundRect(ba+.15,zb+.25,be-ba-.3,.4,.05);c.fill();}
       // Reflexstreifen unten
-      c.fillStyle="#f4f4f4";c.fillRect(ba+.02,zb+.04,be-ba-.04,.04);reflect(ba+.02,be-.02,zb+.09,.07);
+      c.fillStyle="#2a2d33";c.fillRect(ba,zb-.02,be-ba,.12);
+      c.fillStyle="#f4f4f4";c.fillRect(ba+.02,zb+.1,be-ba-.04,.025);reflect(ba+.02,be-.02,zb+.125,.07);c.fillStyle="#f4f4f4";c.fillRect(ba+.02,zb+.195,be-ba-.04,.02);
+      c.fillStyle="#2a2d33";c.fillRect(hl-cl,zb-.02,cl,.1);
       // Fahrerhaus: Tür, Fenster
       const ca=hl-cl;c.strokeStyle="rgba(0,0,0,.35)";c.lineWidth=.02;c.beginPath();c.moveTo(ca+cl*.52,zb+.05);c.lineTo(ca+cl*.52,cabH-.04);c.stroke();
       const g=c.createLinearGradient(0,cabH,0,zw);g.addColorStop(0,"#7fa3bf");g.addColorStop(1,"#2d4a63");
       c.fillStyle=g;c.beginPath();c.moveTo(ca+.1,zw+.04);c.lineTo(hl-.14,zw+.04);c.lineTo(hl-.36,cabH-.07);c.lineTo(ca+.1,cabH-.07);c.closePath();c.fill();
-      c.fillStyle="#d7dbe0";c.fillRect(hl-.38,zw-.1,.12,.03);
+      c.fillStyle="#d7dbe0";c.fillRect(ca+cl*.52-.16,zw-.1,.1,.03);
+      c.strokeStyle="rgba(0,0,0,.25)";c.beginPath();c.moveTo(ca+cl*.52,zw+.04);c.lineTo(ca+cl*.52,cabH-.07);c.stroke();
+      c.fillStyle="#1d2026";c.fillRect(hl-.2,zw-.02,.07,.16);c.fillRect(ca+.08,zb+.02,cl*.85,.04);c.fillStyle="#9aa1ab";c.fillRect(ca+.1,zb+.06,cl*.8,.03);
       c.fillStyle="#f2a21a";c.fillRect(hl-.05,zb+.14,.04,.07);
     });
-    txt("CGDIS",(-hl+hl-cl)/2-.05,bt-(rd?.17:.17),.15,rd?"#cc2229":"#ffffff",flipTxt);
-    if(!rd)txt("112",-hl+.35,zb+.17,.1,"#fff",flipTxt);
+    if(!rd&&sp.sh>1)txt("112",(-hl+hl-cl)/2,bt-.14,.14,"#ffffff",flipTxt);
     // Stirn: Windschutzscheibe, Grill, Scheinwerfer, Stoßstange
     if(fs>0){
       quadT(P(hl,-hw,zw),P(hl,hw,zw),P(hl-.32,-hw,cabH),()=>{const g=c.createLinearGradient(0,1,0,0);g.addColorStop(0,"#7fa3bf");g.addColorStop(1,"#2a4660");c.fillStyle=g;c.beginPath();c.roundRect(.05,.08,.9,.82,.06);c.fill();
@@ -1322,12 +1326,14 @@ function wveh(c,cell,t,ghost){
       quadT(P(hl,-hw,zb),P(hl,hw,zb),P(hl,-hw,zw),()=>{c.fillStyle=dk(RED,.92);c.fillRect(0,0,1,1);
         c.fillStyle="#23262c";c.fillRect(.25,.12,.5,.42);c.strokeStyle="#6b7380";c.lineWidth=.03;for(let y=.2;y<.5;y+=.09){c.beginPath();c.moveTo(.27,y);c.lineTo(.73,y);c.stroke();}
         c.fillStyle="#fff7d0";c.beginPath();c.roundRect(.06,.2,.15,.18,.04);c.fill();c.beginPath();c.roundRect(.79,.2,.15,.18,.04);c.fill();
-        c.fillStyle="#2b2e34";c.fillRect(.02,0,.96,.14);c.fillStyle="#f4d21e";c.fillRect(.02,.14,.96,.05);});
+        c.fillStyle="#2b2e34";c.fillRect(.02,0,.96,.14);c.fillStyle="#f4f4f4";c.fillRect(.4,.02,.2,.09);c.fillStyle="#2f7be8";c.fillRect(.27,.62,.07,.1);c.fillRect(.66,.62,.07,.1);c.fillStyle="#f4d21e";c.fillRect(.02,.14,.96,.05);});
+
     }else{ // Heck: Warnmarkierung Gelb/Rot
       quadT(P(-hl,-hw,zb),P(-hl,hw,zb),P(-hl,-hw,bt),()=>{c.fillStyle=dk(RED,.9);c.fillRect(0,0,1,1);for(let i=0;i<10;i++){c.fillStyle=i%2?RED:"#f4d21e";c.beginPath();c.moveTo(i*.1,.04);c.lineTo(i*.1+.1,.04);c.lineTo(i*.1+.1,.2);c.lineTo(i*.1,.2);c.fill();}
         c.fillStyle="#ff3b30";c.fillRect(.06,.3,.08,.08);c.fillRect(.86,.3,.08,.08);});}
     // Blaulichtbalken
-    box3(hl-cl*.62-.28,hl-cl*.62+.28,.3,cabH,cabH+.1,"#2f7be8");box3(hl-cl*.62-.3,hl-cl*.62+.3,.1,cabH+.1,cabH+.14,"#cfe4ff");
+    box3(hl-cl*.6-.3,hl-cl*.6+.3,.38,cabH,cabH+.04,"#2a2d33");box3(hl-cl*.6-.28,hl-cl*.6+.28,.36,cabH+.04,cabH+.14,"#2f7be8");box3(hl-cl*.6-.1,hl-cl*.6+.1,.36,cabH+.14,cabH+.17,"#cfe4ff");
+    for(const l of[hw+.02,-hw-.1]){const lo=fs>0?hl-.34:-(hl-.2),hi=fs>0?hl-.2:-(hl-.34),e=ax==="y"?{x0:cx+l,x1:cx+l+.08,y0:cy+lo,y1:cy+hi}:{x0:cx+lo,x1:cx+hi,y0:cy+l,y1:cy+l+.08};wbox(c,e.x0,e.y0,e.x1,e.y1,zw,zw+.22,"#1d2026");}
     const top=bt;
     for(const fn of sp.f||[]){
       if(fn==="ladder"){box3(-hl+.15,hl-cl-.2,.2,top,top+.12,"#cfd6de");box3(-hl+.15,hl-cl-.2,.05,top+.12,top+.18,"#8a929e");box3(-hl+.4,-hl+1.1,.34,top,top+.35,"#aeb6c1");box3(-hl+.15,-hl+.45,hw+.14,.2,.5,"#cc2229");box3(hl-cl-.55,hl-cl-.25,hw+.14,.2,.5,"#cc2229");}
@@ -1369,7 +1375,6 @@ function wveh(c,cell,t,ghost){
       else if(k==="car"){c.beginPath();c.moveTo(hl-.58,zb+.31);c.lineTo(hl-.8,zb+.55);c.lineTo(-hl+.55,zb+.55);c.lineTo(-hl+.25,zb+.31);c.closePath();c.fill();c.fillStyle="#f4f4f4";c.fillRect(-hl+.1,zb+.1,len-.2,.05);reflect(-hl+.1,hl-.1,zb+.03,.06);}
       else{for(let i=0;i<7;i++){c.fillStyle=g;c.beginPath();c.roundRect(-hl+.25+i*.42,zb+.55,.34,.42,.05);c.fill();}c.fillStyle="#f4f4f4";c.fillRect(-hl+.04,zb+.28,len-.08,.1);reflect(-hl+.04,hl-.04,zb+.12,.1);c.fillStyle="#f4f4f4";c.fillRect(-hl+.04,zb+1.05,len-.08,.12);}
       c.strokeStyle="rgba(0,0,0,.3)";c.lineWidth=.02;c.beginPath();c.moveTo(hl-1.2,zb+.06);c.lineTo(hl-1.2,top-.12);c.stroke();});
-    txt("CGDIS",-hl*.2,zb+(k==="car"?.28:.62),.14,"#fff",flipTxt);
     if(fs>0){const A=k==="car"?[hl-.55,zb+.3,hl-.8,zb+.58]:k==="van"?[hl-.28,zb+.4,hl-.7,top-.2+.2]:[hl,zb+.45,hl-.01,zb+1.15];
       if(k!=="bus")quadT(P(A[0],-hw,A[1]),P(A[0],hw,A[1]),P(A[2],-hw,A[3]),()=>{const g=c.createLinearGradient(0,1,0,0);g.addColorStop(0,"#7fa3bf");g.addColorStop(1,"#2a4660");c.fillStyle=g;c.beginPath();c.roundRect(.05,.08,.9,.82,.06);c.fill();});
       else quadT(P(hl,-hw,zb+.5),P(hl,hw,zb+.5),P(hl,-hw,zb+1.15),()=>{c.fillStyle="#2a4660";c.beginPath();c.roundRect(.05,.08,.9,.82,.06);c.fill();});
@@ -1686,7 +1691,7 @@ function catchUp(sec){
 
 
 /* ============ PWA / AUTO-UPDATE ============ */
-const BUILD="11-29 21:40 UTC";
+const BUILD="11-29 21:43 UTC";
 let pendingReload=false;
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&G)save();});window.addEventListener('pagehide',()=>{if(G)save();});
 if("serviceWorker" in navigator && /^https?:$/.test(location.protocol)){
