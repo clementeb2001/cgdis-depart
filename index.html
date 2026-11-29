@@ -1063,20 +1063,25 @@ function facade(st){
 const slotCost=st=>250+Math.max(0,st.slots-2)*90;
 
 /* ============ WACHANSICHT (isometrisch, eigene Grafik) ============ */
-const WV={S:30,ox:0,oy:0,fit:true,cells:[],ptr:new Map(),moved:0,t0:0,pinch:0,cv:null,cx:null};
-const WP=1.75,WT=3.1,WL=14;               // Buchtenabstand, Flügeltiefe, Flügellänge
-const WINGS=[{n:"Flügel Straße",k:"front"},{n:"Flügel links",k:"left"},{n:"Flügel rechts",k:"right"},{n:"Flügel hinten",k:"back"}];
+const WV={cnt:{},build:null,S:30,ox:0,oy:0,fit:true,cells:[],ptr:new Map(),moved:0,t0:0,pinch:0,cv:null,cx:null};
+const WP=1.75,WT=3.1,WCAP=10,WLEN=WP*WCAP;   // Buchtenabstand, Flügeltiefe, 10 Plätze je Flügel, volle Länge
+const WINGS=[{n:"Flügel Straße",k:"front"},{n:"Flügel links",k:"left"},{n:"Flügel rechts",k:"right"}];
 const wIso=(x,y,z)=>[WV.ox+(x-y)*WV.S,WV.oy+(x+y)*WV.S*.5-(z||0)*WV.S*.8];
+// Reihenfolge der Plätze (Kaufreihenfolge) bleibt stabil, damit Fahrzeuge nicht springen
+function wOrder(st){
+  st.order=(st.order||[]).filter(sl=>sl===900||(sl>=100?sl-100<st.rd:sl<st.slots));
+  for(let k=0;k<st.slots;k++)if(!st.order.includes(k))st.order.push(k);
+  for(let k=0;k<st.rd;k++)if(!st.order.includes(100+k))st.order.push(100+k);
+  return st.order;
+}
 function wCells(st){
-  const c=[];for(let k=0;k<st.slots;k++)c.push({kind:"fw",slot:k});for(let k=0;k<st.rd;k++)c.push({kind:"rd",slot:100+k});
-  c.forEach((q,n)=>{const w=Math.floor(n/8)%4,j=n%8,k=WINGS[w].k;q.n=n;q.wing=k;
-    const a=(j+.5)*WP;
-    if(k==="front"){q.cx=a;q.cy=WL+WT/2;q.ax="y";q.s=-1;}
-    else if(k==="back"){q.cx=a;q.cy=-WT/2;q.ax="y";q.s=1;}
-    else if(k==="left"){q.cx=-WT/2;q.cy=a;q.ax="x";q.s=1;}
-    else{q.cx=WL+WT/2;q.cy=a;q.ax="x";q.s=-1;}
-    q.w=q.ax==="y"?WP:WT;q.h=q.ax==="y"?WT:WP;});
-  if(st.mod.pad)c.push({kind:"pad",slot:900,n:99,cx:WL/2,cy:WL/2,w:5,h:5,ax:"y",s:-1,wing:"court"});
+  const c=[];wOrder(st).forEach((sl,n)=>{const w=Math.min(2,Math.floor(n/WCAP)),j=n%WCAP,k=WINGS[w].k;
+    const q={kind:sl>=100?"rd":"fw",slot:sl,n,wing:k};
+    if(k==="front"){q.cx=(j+.5)*WP;q.cy=WT/2;q.ax="y";q.s=1;q.w=WP;q.h=WT;}             // Fahrzeuge zur Straße gedreht
+    else if(k==="left"){q.cx=-WT/2;q.cy=WT-(j+.5)*WP;q.ax="x";q.s=1;q.w=WT;q.h=WP;}      // blicken in den Hof
+    else{q.cx=WLEN+WT/2;q.cy=WT-(j+.5)*WP;q.ax="x";q.s=-1;q.w=WT;q.h=WP;}
+    c.push(q);});
+  if(st.mod.pad)c.push({kind:"pad",slot:900,n:99,cx:WLEN/2,cy:-WLEN/2+WT/2,w:5,h:5,ax:"y",s:1,wing:"court"});
   return c;
 }
 const shade=(hex,f)=>{const n=parseInt(hex.slice(1),16),r=Math.min(255,Math.round((n>>16)*f)),g=Math.min(255,Math.round(((n>>8)&255)*f)),b=Math.min(255,Math.round((n&255)*f));return `rgb(${r},${g},${b})`;};
@@ -1129,6 +1134,7 @@ function wveh(c,cell,t,ghost){
   c.restore();
 }
 function wlabel(c,cell,txt,home,sel){
+  if(WV.S<22){txt=txt.split(" ")[0];if(txt==='H')txt='H';}
   const [x,y0]=wIso(cell.cx,cell.cy,2.0),y=y0-((cell.n||0)%2)*22;c.font="700 11px system-ui";const tw=c.measureText(txt).width+22;
   c.fillStyle=sel?"#fff":"rgba(255,251,240,.96)";c.strokeStyle=sel?"#e5483a":"#c9b98a";c.lineWidth=sel?2:1;c.beginPath();c.roundRect(x-tw/2,y-10,tw,20,10);c.fill();c.stroke();
   c.fillStyle=home?"#2fa86a":"#e5a13a";c.beginPath();c.arc(x-tw/2+9,y,4,0,7);c.fill();
@@ -1142,62 +1148,81 @@ function drawWV(){
   const r=el.getBoundingClientRect(),dpr=Math.min(2,window.devicePixelRatio||1),w=Math.round(r.width*dpr),h=Math.round(r.height*dpr);
   if(el.width!==w||el.height!==h){el.width=w;el.height=h;WV.fit=true;}
   if(WV.lastSt!==UI.wv){WV.lastSt=UI.wv;WV.fit=true;}
+  const cells=wCells(st);WV.cells=cells;const fwc=cells.filter(q=>q.kind!=="pad");
+  // Baustelle: neuer Platz -> Kranfahrt für ein paar Sekunden
+  const cnt=fwc.length,prev=WV.cnt[st.id];WV.cnt[st.id]=cnt;
+  if(prev!==undefined&&cnt>prev){WV.build={st:st.id,slot:fwc[cnt-1].slot,until:performance.now()+4500,from:performance.now()};WV.fit=true;}
+  const bld=WV.build&&WV.build.st===st.id&&performance.now()<WV.build.until?WV.build:null;
   const c=WV.cx;c.setTransform(dpr,0,0,dpr,0,0);const cw=r.width,ch=r.height;
-  if(WV.fit){const cs=wCells(st).filter(q=>q.kind!=="pad"),n=Math.max(1,cs.length);let fx=cs.reduce((t,q)=>t+q.cx,0)/n,fy=cs.reduce((t,q)=>t+q.cy,0)/n;fx=fx*.8+WL/2*.2;fy=fy*.8+WL/2*.2;
-    WV.S=Math.min(cw/17,34);WV.ox=0;WV.oy=0;const q=wIso(fx,fy,.6);WV.ox=cw/2-q[0];WV.oy=ch*.5-q[1];WV.fit=false;}
+  const nW={front:0,left:0,right:0};fwc.forEach(q=>nW[q.wing]++);
+  const L1=Math.max(2,nW.front)*WP;       // gebaute Länge Flügel Straße (mind. 2 Plätze)
+  if(WV.fit){ // Ausschnitt auf das Gebaute anpassen
+    const pts=[[-WT-1,-1],[L1+1,-1],[L1+1,WT+7],[-1,WT+7]];if(nW.left)pts.push([-WT-1,WT-nW.left*WP-1]);if(nW.right)pts.push([WLEN+WT+1,WT-nW.right*WP-1],[WLEN+WT+1,WT+4]);
+    if(nW.left||nW.right){pts.push([-WT-1,WT+4],[WLEN+WT+1,WT+4]);}
+    WV.S=1;WV.ox=0;WV.oy=0;let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;pts.forEach(([x,y])=>{[0,3].forEach(z=>{const q=wIso(x,y,z);x0=Math.min(x0,q[0]);x1=Math.max(x1,q[0]);y0=Math.min(y0,q[1]);y1=Math.max(y1,q[1]);});});
+    const S=Math.max(9,Math.min(46,Math.min(cw*.92/(x1-x0),ch*.82/(y1-y0))));WV.S=S;WV.ox=cw/2-((x0+x1)/2)*S;WV.oy=ch/2-((y0+y1)/2)*S+ch*.03;WV.fit=false;}
   c.fillStyle="#b9d27f";c.fillRect(0,0,cw,ch);
-  // Gelände
-  const G0=[-18,-18,40,44];
-  wquad(c,[wIso(G0[0],G0[1],0),wIso(G0[2],G0[1],0),wIso(G0[2],G0[3],0),wIso(G0[0],G0[3],0)],"#a9c871");
-  // Straße vor der Wache
-  const ry0=WL+WT+3,ry1=ry0+3.2;wquad(c,[wIso(G0[0],ry0,0),wIso(G0[2],ry0,0),wIso(G0[2],ry1,0),wIso(G0[0],ry1,0)],"#4c4f57");
-  c.strokeStyle="#e9e3c8";c.lineWidth=2;c.setLineDash([WV.S*.6,WV.S*.6]);c.beginPath();let a=wIso(G0[0],(ry0+ry1)/2,0),b=wIso(G0[2],(ry0+ry1)/2,0);c.moveTo(a[0],a[1]);c.lineTo(b[0],b[1]);c.stroke();c.setLineDash([]);
-  // Vorplatz + Hof
-  wquad(c,[wIso(-WT,WL+WT,0),wIso(WL+WT,WL+WT,0),wIso(WL+WT,ry0,0),wIso(-WT,ry0,0)],"#6a6d75");
-  wquad(c,[wIso(0,0,0),wIso(WL,0,0),wIso(WL,WL,0),wIso(0,WL,0)],"#5d6068");
-  if(st.mod.pad){c.strokeStyle="#e5d27a";c.lineWidth=2;c.setLineDash([6,6]);const [px,py]=wIso(WL/2,WL/2,0);c.beginPath();c.ellipse(px,py,WV.S*3.4,WV.S*1.7,0,0,7);c.stroke();c.setLineDash([]);c.fillStyle="#e5d27a";c.font="800 "+(WV.S*1.4)+"px system-ui";c.textAlign="center";c.fillText("H",px,py+WV.S*.5);}
-  // Flügel-Böden
-  const wingRect={front:[0,WL,WL,WL+WT],back:[0,-WT,WL,0],left:[-WT,0,0,WL],right:[WL,0,WL+WT,WL]};
-  const cells=wCells(st);WV.cells=cells;const used={};cells.forEach(q=>used[q.wing]=(used[q.wing]||0)+1);
-  for(const k in wingRect){const [x0,y0,x1,y1]=wingRect[k];const has=used[k];
-    wquad(c,[wIso(x0,y0,0),wIso(x1,y0,0),wIso(x1,y1,0),wIso(x0,y1,0)],has?"#d6cfc0":"rgba(160,150,120,.35)");
-    if(!has){c.setLineDash([5,4]);c.strokeStyle="#9a8e6a";c.lineWidth=1.2;c.stroke();c.setLineDash([]);}}
-  // Szene sortiert zeichnen
+  const GB=[-34,-48,WLEN+WT+34,WT+34];
+  wquad(c,[wIso(GB[0],GB[1],0),wIso(GB[2],GB[1],0),wIso(GB[2],GB[3],0),wIso(GB[0],GB[3],0)],"#a9c871");
+  // Straße und Vorplatz
+  const ry0=WT+4,ry1=ry0+3.4;
+  wquad(c,[wIso(GB[0],ry0,0),wIso(GB[2],ry0,0),wIso(GB[2],ry1,0),wIso(GB[0],ry1,0)],"#4c4f57");
+  c.strokeStyle="#e9e3c8";c.lineWidth=2;c.setLineDash([WV.S*.6,WV.S*.6]);c.beginPath();let a0=wIso(GB[0],(ry0+ry1)/2,0),b0=wIso(GB[2],(ry0+ry1)/2,0);c.moveTo(a0[0],a0[1]);c.lineTo(b0[0],b0[1]);c.stroke();c.setLineDash([]);
+  const ax1=nW.right?WLEN+WT:L1+.6;
+  wquad(c,[wIso(-WT*(nW.left?1:.3),WT,0),wIso(ax1,WT,0),wIso(ax1,ry0,0),wIso(-WT*(nW.left?1:.3),ry0,0)],"#6a6d75");
+  // gelbe Haltelinien vor den Toren
+  c.strokeStyle="#e8c83a";c.lineWidth=1.5;for(let k=0;k<nW.front;k++){const p1=wIso(k*WP+.1,WT+.4,0),p2=wIso(k*WP+WP-.1,WT+.4,0);c.beginPath();c.moveTo(p1[0],p1[1]);c.lineTo(p2[0],p2[1]);c.stroke();}
+  // Hof (wenn Seitenflügel existieren)
+  if(nW.left||nW.right){const hy=WT-WLEN;wquad(c,[wIso(0,hy,0),wIso(WLEN,hy,0),wIso(WLEN,0,0),wIso(0,0,0)],"#5d6068");}
+  if(st.mod.pad){const [px,py]=wIso(WLEN/2,WT-WLEN/2-.5,0);c.strokeStyle="#e5d27a";c.lineWidth=2;c.setLineDash([6,6]);c.beginPath();c.ellipse(px,py,WV.S*3.4,WV.S*1.7,0,0,7);c.stroke();c.setLineDash([]);c.fillStyle="#e5d27a";c.font="800 "+(WV.S*1.4)+"px system-ui";c.textAlign="center";c.fillText("H",px,py+WV.S*.5);}
+  // Flügel-Böden (nur gebaute Länge)
+  const floor=(x0,y0,x1,y1)=>wquad(c,[wIso(x0,y0,0),wIso(x1,y0,0),wIso(x1,y1,0),wIso(x0,y1,0)],"#d6cfc0");
+  floor(0,0,L1,WT);
+  if(nW.left)floor(-WT,WT-nW.left*WP,0,WT);
+  if(nW.right)floor(WLEN,WT-nW.right*WP,WLEN+WT,WT);
   const items=[];
-  for(const [x,y,w,d] of [[-16,8,3.4,3.4],[-16,-8,3.4,3.4],[24,-9,3.4,3.4],[27,20,3.4,3.4],[8,ry1+3,3.4,3.4],[-10,ry1+4,3.4,3.4]])items.push({d:x+y+w,f:()=>wHouse(c,x,y,w,d)});
-  for(const [x,y] of [[-9,-10],[-3,-12],[16,-10],[22,-4],[-11,14],[25,6],[28,2],[2,ry1+2],[20,ry1+2],[-7,-7],[30,12],[-14,22]])items.push({d:x+y,f:()=>wTree(c,x,y)});
-  // Parkplatz rechts: Pkw-Boxen
-  [["#2c3a58",0],["#a43232",1.3],["#d8dde3",2.6],["#2c3a58",3.9]].forEach(([col,o])=>items.push({d:WL+WT+4+WL+1+o,f:()=>wbox(c,WL+WT+3,WL-6+o,WL+WT+4.6,WL-5+o,0,.6,col)}));
-  // Außenwände (Brüstung)
-  for(const k in wingRect){if(!used[k])continue;const [x0,y0,x1,y1]=wingRect[k];const lo=k==="front"||k==="right";
-    const wall=k==="front"?[x0,y1-.18,x1,y1]:k==="back"?[x0,y0,x1,y0+.18]:k==="left"?[x0,y0,x0+.18,y1]:[x1-.18,y0,x1,y1];
-    items.push({d:(wall[0]+wall[2]+wall[1]+wall[3])/2+(lo?.01:0),f:()=>wbox(c,wall[0],wall[1],wall[2],wall[3],0,lo?.55:1.0,"#efe7d6","#c4372e")});}
-  cells.forEach(q=>{const v=G.vehicles.find(z=>z.st===st.id&&z.slot===q.slot),home=v&&v.state===2;
-    items.push({d:q.cx+q.cy+.3,f:()=>{
-      if(q.kind!=="pad"){const rect=[q.cx-q.w/2,q.cy-q.h/2,q.cx+q.w/2,q.cy+q.h/2];
-        wquad(c,[wIso(rect[0],rect[1],.01),wIso(rect[2],rect[1],.01),wIso(rect[2],rect[3],.01),wIso(rect[0],rect[3],.01)],q.kind==="rd"?"rgba(255,255,255,.35)":"rgba(255,255,255,.12)","rgba(120,110,90,.55)");}
-      if(v){wveh(c,q,v.type,!home);}
-      else if(q.kind!=="pad"){const [x,y]=wIso(q.cx,q.cy,.1);c.fillStyle="rgba(60,60,60,.55)";c.font="700 "+(WV.S*1.2)+"px system-ui";c.textAlign="center";c.fillText("+",x,y+WV.S*.3);}
-    }});});
-  // Schlauchturm (linke Ecke) und Eingangsgebäude (rechte Ecke) – CGDIS-typisch
-  items.push({d:-WT+WL+.2+WL+WT/2,f:()=>{const x0=-WT+.4,x1=-.4,y0=WL+.4,y1=WL+WT-.4;wbox(c,x0,y0,x1,y1,0,6.4,"#eceae4","#c4201e");
+  const add=(d,f)=>items.push({d,f});
+  // Umgebung
+  for(const [x,y,ww,dd] of [[-20,-6,3.4,3.4],[-20,6,3.4,3.4],[WLEN+WT+8,-14,3.4,3.4],[WLEN+WT+9,8,3.4,3.4],[-6,ry1+3,3.4,3.4],[8,ry1+4,3.4,3.4],[24,ry1+3,3.4,3.4],[-16,-22,3.4,3.4]])add(x+y+ww,()=>wHouse(c,x,y,ww,dd));
+  for(const [x,y] of [[-9,-8],[-12,-16],[6,-14],[WLEN+WT+3,-12],[WLEN+WT+14,0],[-14,ry1+2],[0,ry1+2],[16,ry1+2],[30,ry1+2],[-26,-4],[WLEN+WT+22,-6]])add(x+y,()=>wTree(c,x,y));
+  [["#2c3a58",0],["#a43232",1.5],["#e1e5ea",3.0],["#2c3a58",4.5]].forEach(([col,o])=>add(L1+4+WT+o,()=>wbox(c,L1+1.2,WT*.1+o,L1+2.8,WT*.1+o+1.0,0,.6,col)));
+  // Gebäude: Rückwand + Seitenwände Flügel 1, Pfeiler zwischen den Toren
+  const back=nW.front>0;
+  if(back){add(L1/2+.1,()=>wbox(c,0,0,L1,.22,0,1.7,"#efe9dc","#c4201e"));
+    add(.2,()=>wbox(c,-.1,0,.1,WT,0,1.7,"#efe9dc","#c4201e"));add(L1+WT/2,()=>wbox(c,L1-.1,0,L1+.1,WT,0,1.7,"#efe9dc","#c4201e"));
+    for(let k=1;k<nW.front;k++)add(k*WP+WT,()=>wbox(c,k*WP-.07,WT-.14,k*WP+.07,WT,0,1.35,"#d9d2c2"));
+    add(L1+WT,()=>wbox(c,L1-.1,WT-.2,L1+.1,WT,0,1.35,"#d9d2c2"));
+    // Torrahmen-Balken
+    add(L1/2+WT+.5,()=>wbox(c,0,WT-.2,L1,WT,1.35,1.75,"#c4201e","#e0392f"));}
+  if(nW.left){const y0=WT-nW.left*WP;add(-WT+(y0+WT)/2,()=>wbox(c,-WT,y0,-WT+.22,WT,0,1.7,"#efe9dc","#c4201e"));add(-WT+y0,()=>wbox(c,-WT,y0-.1,0,y0+.1,0,1.7,"#efe9dc","#c4201e"));
+    for(let k=1;k<nW.left;k++)add(-.1+WT-k*WP,()=>wbox(c,-.14,WT-k*WP-.07,0,WT-k*WP+.07,0,1.35,"#d9d2c2"));}
+  if(nW.right){const y0=WT-nW.right*WP;add(WLEN+WT+(y0+WT)/2,()=>wbox(c,WLEN+WT-.22,y0,WLEN+WT,WT,0,1.7,"#efe9dc","#c4201e"));add(WLEN+y0,()=>wbox(c,WLEN,y0-.1,WLEN+WT,y0+.1,0,1.7,"#efe9dc","#c4201e"));
+    for(let k=1;k<nW.right;k++)add(WLEN+WT-k*WP,()=>wbox(c,WLEN,WT-k*WP-.07,WLEN+.14,WT-k*WP+.07,0,1.35,"#d9d2c2"));}
+  // Schlauchturm hinter der Wache links, Eingangsgebäude rechts
+  add(2.5-1.5,()=>{const x0=.3,x1=2.7,y0=-3.2,y1=-.7;wbox(c,x0,y0,x1,y1,0,6.4,"#eceae4","#c4201e");
     wquad(c,[wIso(x1,y0,5.2),wIso(x1,y1,5.2),wIso(x1,y1,5.9),wIso(x1,y0,5.9)],"#c4201e");wquad(c,[wIso(x0,y1,5.2),wIso(x1,y1,5.2),wIso(x1,y1,5.9),wIso(x0,y1,5.9)],"#9c1816");
-    for(let k=0;k<4;k++){const z=.9+k*1.1;wquad(c,[wIso(x1,y0+.5,z),wIso(x1,y1-.5,z),wIso(x1,y1-.5,z+.55),wIso(x1,y0+.5,z+.55)],"#3d5a73");wquad(c,[wIso(x0+.5,y1,z),wIso(x1-.5,y1,z),wIso(x1-.5,y1,z+.55),wIso(x0+.5,y1,z+.55)],"#2f4a60");}}});
-  items.push({d:WL*2+WT+.5,f:()=>{wbox(c,WL+.4,WL+.4,WL+WT-.4,WL+WT-.4,0,1.7,"#ece9e2","#555c69");
-    wquad(c,[wIso(WL+WT-.4,WL+.9,.2),wIso(WL+WT-.4,WL+WT-.9,.2),wIso(WL+WT-.4,WL+WT-.9,1.3),wIso(WL+WT-.4,WL+.9,1.3)],"#2f4a60");}});
-  // Luxemburger Fahne
-  items.push({d:WL*2+WT*2+1,f:()=>{const fx=WL+WT+1.4,fy=WL+WT+1.4;wbox(c,fx-.06,fy-.06,fx+.06,fy+.06,0,5.4,"#c9ccd1");
-    [["#ed2939",0],["#ffffff",.34],["#00a1de",.68]].forEach(([col,o])=>wquad(c,[wIso(fx+.06,fy-.05,5.3-o),wIso(fx+.06,fy+1.9,5.3-o),wIso(fx+.06,fy+1.9,4.96-o),wIso(fx+.06,fy-.05,4.96-o)],col));}});
-  // Baustellen (Kräne) auf noch nicht gebauten Flügeln
-  for(const k in wingRect){if(used[k])continue;const [x0,y0,x1,y1]=wingRect[k],mx=(x0+x1)/2,my=(y0+y1)/2;
-    items.push({d:mx+my,f:()=>{wbox(c,mx-.14,my-.14,mx+.14,my+.14,0,5.2,"#e0b020");wbox(c,mx-.12,my-.12,mx+4,my+.12,5.2,5.4,"#e0b020");wbox(c,mx-1.4,my-.2,mx-.1,my+.2,5.0,5.5,"#555");
-      wbox(c,mx+.8,my+.7,mx+2.2,my+1.5,0,.5,"#cfc6b4");wbox(c,mx-2.5,my-1,mx-1.5,my-.2,0,.7,"#b9733a");
-      const [sx,sy]=wIso(mx,my,.2);c.fillStyle="rgba(255,251,240,.95)";c.font="700 10px system-ui";const tx="Bauplatz · "+WINGS.find(w=>w.k===k).n,tw=c.measureText(tx).width+14;c.beginPath();c.roundRect(sx-tw/2,sy+14,tw,18,9);c.fill();c.fillStyle="#333";c.textAlign="center";c.fillText(tx,sx,sy+27);}});}
-  // Namensschild
-  items.push({d:WL*2+WT+.8,f:()=>{if(WV.S<14)return;const [sx,sy]=wIso(WL/2,WL+WT,1.1);const tx=st.name;c.font="800 11px system-ui";const tw=c.measureText(tx).width+22;
-    c.fillStyle="#c4201e";c.beginPath();c.roundRect(sx-tw/2,sy-10,tw,22,4);c.fill();c.fillStyle="#fff";c.textAlign="center";c.fillText(tx,sx,sy+5);}});
+    for(let k=0;k<4;k++){const z=.9+k*1.1;wquad(c,[wIso(x1,y0+.5,z),wIso(x1,y1-.5,z),wIso(x1,y1-.5,z+.55),wIso(x1,y0+.5,z+.55)],"#3d5a73");wquad(c,[wIso(x0+.5,y1,z),wIso(x1-.5,y1,z),wIso(x1-.5,y1,z+.55),wIso(x0+.5,y1,z+.55)],"#2f4a60");}});
+  const ox=nW.right?WLEN+WT+.6:L1+.7,oy=nW.right?WT-nW.right*WP-3.6:.4;
+  add(ox+oy+3,()=>{wbox(c,ox,oy,ox+2.8,oy+2.8,0,1.7,"#ece9e2","#555c69");wquad(c,[wIso(ox+2.8,oy+.5,.2),wIso(ox+2.8,oy+2.3,.2),wIso(ox+2.8,oy+2.3,1.3),wIso(ox+2.8,oy+.5,1.3)],"#2f4a60");});
+  // Fahne
+  const fx=-WT*(nW.left?1:.3)-1.2,fy=WT+1.3;
+  add(fx+fy,()=>{wbox(c,fx-.06,fy-.06,fx+.06,fy+.06,0,5.4,"#c9ccd1");[["#ed2939",0],["#ffffff",.34],["#00a1de",.68]].forEach(([col,o])=>wquad(c,[wIso(fx+.06,fy-.05,5.3-o),wIso(fx+.06,fy+1.9,5.3-o),wIso(fx+.06,fy+1.9,4.96-o),wIso(fx+.06,fy-.05,4.96-o)],col));});
+  // Plätze + Fahrzeuge
+  cells.forEach(q=>{const v=G.vehicles.find(z=>z.st===st.id&&z.slot===q.slot),home=v&&v.state===2,isB=bld&&bld.slot===q.slot;
+    add(q.cx+q.cy+.3,()=>{
+      if(q.kind!=="pad"){const rc=[q.cx-q.w/2,q.cy-q.h/2,q.cx+q.w/2,q.cy+q.h/2];
+        wquad(c,[wIso(rc[0],rc[1],.01),wIso(rc[2],rc[1],.01),wIso(rc[2],rc[3],.01),wIso(rc[0],rc[3],.01)],q.kind==="rd"?"rgba(255,255,255,.38)":"rgba(255,255,255,.14)","rgba(120,110,90,.55)");}
+      if(isB){const t=Math.min(1,(performance.now()-bld.from)/4500),zx=q.cx,zy=q.cy;
+        wbox(c,zx-.14,zy-.14,zx+.14,zy+.14,0,5.2,"#e0b020");wbox(c,zx-.12,zy-.12,zx+3.6*Math.max(.2,Math.sin(t*6)*.5+.5),zy+.12,5.2,5.4,"#e0b020");
+        wbox(c,zx-.8,zy-.5,zx+.8,zy+.5,0,.15+t*1.6,"#cfc6b4");
+        const [sx,sy]=wIso(zx,zy,.3);c.fillStyle="rgba(255,251,240,.96)";c.font="700 10px system-ui";c.textAlign="center";const tx="Bau … "+Math.round(t*100)+" %";const tw=c.measureText(tx).width+14;c.beginPath();c.roundRect(sx-tw/2,sy+10,tw,18,9);c.fill();c.fillStyle="#333";c.fillText(tx,sx,sy+23);return;}
+      if(v)wveh(c,q,v.type,!home);
+      else if(q.kind!=="pad"){const [x,y]=wIso(q.cx,q.cy,.1);c.fillStyle="rgba(60,60,60,.55)";c.font="700 "+(WV.S*1.2)+"px system-ui";c.textAlign="center";c.fillText("+",x,y+WV.S*.3);}
+    });});
   items.sort((a,b)=>a.d-b.d).forEach(i=>i.f());
-  // Beschriftungen oben drüber
+  // Namensschild über dem ersten Flügel
+  if(WV.S>=14){const [sx,sy]=wIso(L1/2,WT,1.95);const tx=st.name;c.font="800 11px system-ui";const tw=c.measureText(tx).width+22;c.fillStyle="#c4201e";c.beginPath();c.roundRect(sx-tw/2,sy-11,tw,22,4);c.fill();c.fillStyle="#fff";c.textAlign="center";c.fillText(tx,sx,sy+4);}
+  // Beschriftungen
   cells.forEach(q=>{const v=G.vehicles.find(z=>z.st===st.id&&z.slot===q.slot);
     if(q.kind==="pad"){if(v)wlabel(c,q,"H · "+TYPES[v.type].n,v.state===2,UI.wvVeh===v.id);return;}
     if(!v)return;wlabel(c,q,(q.n+1)+" · "+TYPES[v.type].n+(v.state===2?"":" ▸"),v.state===2,UI.wvVeh===v.id);});
@@ -1368,7 +1393,7 @@ function catchUp(sec){
 
 
 /* ============ PWA / AUTO-UPDATE ============ */
-const BUILD="11-29 20:23 UTC";
+const BUILD="11-29 20:30 UTC";
 let pendingReload=false;
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&G)save();});window.addEventListener('pagehide',()=>{if(G)save();});
 if("serviceWorker" in navigator && /^https?:$/.test(location.protocol)){
