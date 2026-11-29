@@ -928,7 +928,7 @@ function step(dt){
       if(inc){ if(!inc.revealed){inc.revealed=true; toast(`📻 <b>Gruppenführer meldet</b> – ${inc.sc.n}<br><span class="small">${inc.truth.lage}</span>`,"b"); beep(660);}
         sig=""; }
     }
-    if(v.state===1&&v.path&&G.t>=v.path.t0+v.path.dur){v.path=null;v.pair=null;const rd=Math.min(120,(VSPEC[v.type].rdy||0)*.6);if(rd>0){v.state=6;v.rdyAt=G.t+rd;}else v.state=2;sig="";}
+    if(v.state===1&&v.path&&G.t>=v.path.t0+v.path.dur){v.path=null;v.pair=null;v.state=2;sig="";}
     if(v.state===6&&G.t>=v.rdyAt){v.state=2;sig="";}
     if(v.state===7&&v.path&&G.t>=v.path.t0+v.path.dur){v.state=8;v.hAt=G.t+90;sig="";}
     if(v.state===8&&G.t>=v.hAt){startPath(v,stationPos(stOf(v)),true,0);v.state=1;sig="";}
@@ -1066,7 +1066,7 @@ function renderSpeeds(){
   $("#speeds").innerHTML=[[0,"⏸"],[1,"1×"],[2,"2×"],[4,"4×"],[8,"8×"]].map(([s,l])=>`<button data-act="speed" data-v="${s}" class="${G&&G.speed===s?"on":""}">${l}</button>`).join("");
 }
 const stateName=v=>({1:"1 · Frei auf Funk",2:"2 · Frei auf der Wache",3:"3 · Auf dem Weg zum Einsatzort",4:"4 · An der Einsatzstelle",6:"6 · Nicht einsatzbereit",7:"7 · Mit Patient zum Krankenhaus",8:"8 · Am Krankenhaus, Patientenübergabe"})[v.state];
-const HOSP=[["CHL Luxembourg",49.619,6.1165],["Hôpital Kirchberg",49.625,6.171],["CHEM Esch-sur-Alzette",49.497,5.986],["CHdN Ettelbruck",49.8475,6.099],["CHdN Wiltz",49.968,5.936],["Clinique Ste Marie Esch",49.4945,5.9795]];
+const HOSP=[["CHL Luxembourg",49.619,6.1165],["Hôpital Kirchberg",49.625,6.171],["CHEM Esch-sur-Alzette",49.497,5.986],["CHdN Ettelbruck",49.8475,6.099]];
 const isRtw=v=>VSPEC[v.type]&&VSPEC[v.type].kind==="rtw";
 function transport(v,inc){
   if(v.pair){v.pair=null;}
@@ -1428,9 +1428,9 @@ function wheli(c,cx,cy){const [x,y]=wIso(cx,cy,.1),S=WV.S;
 }
 function wlabel(c,cell,txt,home,sel){
   if(WV.S<22){txt=txt.split(" ")[0];if(txt==='H')txt='H';}
-  const [x,y0]=wIso(cell.cx,cell.cy,2.0),y=y0-((cell.n||0)%2)*22;c.font="700 11px system-ui";const tw=c.measureText(txt).width+22;
-  c.fillStyle=sel?"#fff":"rgba(255,251,240,.96)";c.strokeStyle=sel?"#e5483a":"#c9b98a";c.lineWidth=sel?2:1;c.beginPath();c.roundRect(x-tw/2,y-10,tw,20,10);c.fill();c.stroke();
-  c.fillStyle=home?"#2fa86a":"#e5a13a";c.beginPath();c.arc(x-tw/2+9,y,4,0,7);c.fill();
+  const [x,y0]=wIso(cell.cx,cell.cy,2.0),y=y0-((cell.n||0)%2)*22;c.font="700 10px system-ui";const tw=c.measureText(txt).width+20;
+  c.fillStyle=sel?"#fff":"rgba(255,251,240,.96)";c.strokeStyle=sel?"#e5483a":"#c9b98a";c.lineWidth=sel?2:1;c.beginPath();c.roundRect(x-tw/2,y-9,tw,18,9);c.fill();c.stroke();
+  c.fillStyle=home?"#2fa86a":"#e5a13a";c.beginPath();c.arc(x-tw/2+9,y,3.6,0,7);c.fill();
   c.fillStyle="#2a2a2a";c.textAlign="center";c.fillText(txt,x+5,y+4);
 }
 function wTree(c,x,y){const [sx,sy]=wIso(x,y,0),S=WV.S;c.fillStyle="rgba(0,0,0,.16)";c.beginPath();c.ellipse(sx+S*.15,sy,S*.55,S*.27,0,0,7);c.fill();c.fillStyle="#6b4a2a";c.fillRect(sx-S*.07,sy-S*.7,S*.14,S*.7);
@@ -1450,9 +1450,9 @@ function drawWV(){
   const g=wGeo(st),{nL,nR,y1,L1,xl,xr,ry1}=g,n1=g.n1,yF=y1+WT;     // yF: Vorderkante des hinteren Flügels
   const nB=fwc.length,spots=Math.min(72,4+Math.round(nB*1.6)),cols=Math.min(8,spots),rows=Math.ceil(spots/cols),RP=2.1,px0=xr+4.8,pxe=px0+cols*1.1,pyb=-rows*RP-.4;   // Parkplatz: wächst automatisch, später in mehreren Reihen
   if(WV.fit){
-    const x0=Math.min(xl-3.6,st.mod.pad?xl-11.5:1e9),x1=Math.min(pxe+.8,xr+8),pts=[[x0,y1-1,0],[x1,y1-1,0],[x1,ry1+1,0],[x0,ry1+1,0],[xl-3,y1,6.5],[xr+3.8,y1,0],[xr+.5,yF+nR*WP+1,0],[xl-.5,yF+nL*WP+1,0]];
+    const x0=Math.min(xl-3.6,st.mod.pad?xl-11.5:1e9),x1=Math.min(pxe+.8,xr+4.5),pts=[[x0,y1-1,0],[x1,y1-1,0],[x1,ry1+1,0],[x0,ry1+1,0],[xl-3,y1,6.5],[xr+3.8,y1,0],[xr+.5,yF+nR*WP+1,0],[xl-.5,yF+nL*WP+1,0]];
     WV.S=1;WV.ox=0;WV.oy=0;let ax0=1e9,ax1=-1e9,ay0=1e9,ay1=-1e9;pts.forEach(([x,y,z])=>{const q=wIso(x,y,z);ax0=Math.min(ax0,q[0]);ax1=Math.max(ax1,q[0]);ay0=Math.min(ay0,q[1]);ay1=Math.max(ay1,q[1]);});
-    const S=Math.max(9,Math.min(46,Math.min(cw*.96/(ax1-ax0),ch*.9/(ay1-ay0))));WV.S=S;WV.ox=cw/2-((ax0+ax1)/2)*S;WV.oy=ch/2-((ay0+ay1)/2)*S;WV.fit=false;}
+    const S=Math.max(9,Math.min(46,Math.min(cw*1.0/(ax1-ax0),ch*.9/(ay1-ay0))));WV.S=S;WV.ox=cw/2-((ax0+ax1)/2)*S;WV.oy=ch/2-((ay0+ay1)/2)*S;WV.fit=false;}
   c.fillStyle="#b9d27f";c.fillRect(0,0,cw,ch);
   const GB=[-70,Math.min(y1,pyb)-44,pxe+60,ry1+40];
   wquad(c,[wIso(GB[0],GB[1],0),wIso(GB[2],GB[1],0),wIso(GB[2],GB[3],0),wIso(GB[0],GB[3],0)],"#a9c871");
@@ -1714,7 +1714,7 @@ function catchUp(sec){
 
 
 /* ============ PWA / AUTO-UPDATE ============ */
-const BUILD="11-29 22:17 UTC";
+const BUILD="11-29 22:21 UTC";
 let pendingReload=false;
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&G)save();});window.addEventListener('pagehide',()=>{if(G)save();});
 if("serviceWorker" in navigator && /^https?:$/.test(location.protocol)){
