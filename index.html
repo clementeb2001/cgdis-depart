@@ -1,0 +1,1026 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>CGDIS Départ – Luxemburg</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#10151c">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="CGDIS Départ">
+<link rel="apple-touch-icon" href="icon-180.png">
+<style>
+:root{--bg:#10151c;--panel:#171e28;--card:#1f2834;--line:#2c3746;--txt:#e8edf3;--mut:#93a0b2;--red:#e5483a;--org:#f0a030;--grn:#3fb67a;--blu:#4a9be8}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--txt);font:15px/1.35 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;overflow:hidden;overscroll-behavior:none}
+#app{display:flex;flex-direction:column;height:100%}
+#mapwrap{position:relative;flex:1;min-height:0;background:#1e2733}
+#map{position:absolute;inset:0;width:100%;height:100%;touch-action:none;display:block}
+#top{position:absolute;left:8px;right:8px;top:8px;display:flex;gap:6px;align-items:center;pointer-events:none;z-index:5}
+#top>*{pointer-events:auto}
+.pill{background:rgba(23,30,40,.92);border:1px solid var(--line);border-radius:999px;padding:6px 12px;font-weight:600;white-space:nowrap}
+#credits{color:#ffd45e}
+#speeds{display:flex;gap:2px;padding:3px;margin-left:auto}
+#speeds button{border:0;background:transparent;color:var(--mut);font:600 13px system-ui;padding:5px 9px;border-radius:999px}
+#speeds button.on{background:var(--red);color:#fff}
+#menuBtn{width:38px;height:34px;padding:0;text-align:center;font-size:18px;color:var(--txt);cursor:pointer}
+#toasts{position:absolute;left:8px;right:8px;top:52px;display:flex;flex-direction:column;gap:6px;pointer-events:none;z-index:6}
+.toast{background:rgba(31,40,52,.96);border:1px solid var(--line);border-left:4px solid var(--org);border-radius:10px;padding:6px 10px;font-size:13px;animation:ti .25s}
+.toast.g{border-left-color:var(--grn)}.toast.r{border-left-color:var(--red)}.toast.b{border-left-color:var(--blu)}
+@keyframes ti{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}
+#panel{background:var(--panel);border-top:1px solid var(--line);height:46vh;display:flex;flex-direction:column;min-height:0}
+#panel.min{height:auto}
+#panel.min #pbody{display:none}
+#tabs{display:flex;border-bottom:1px solid var(--line);flex:none}
+#tabs button{flex:1;background:none;border:0;color:var(--mut);font:600 14px system-ui;padding:11px 4px;border-bottom:3px solid transparent;position:relative}
+#tabs button.on{color:var(--txt);border-bottom-color:var(--red)}
+#tabs .bd{display:inline-block;min-width:18px;background:var(--red);color:#fff;border-radius:9px;font-size:11px;padding:1px 5px;margin-left:5px}
+#tabs #fold{flex:none;width:44px;font-size:16px}
+#pbody{flex:1;overflow-y:auto;padding:10px;-webkit-overflow-scrolling:touch}
+@media(min-width:900px){#app{flex-direction:row}#panel{width:420px;height:100%;border-top:0;border-left:1px solid var(--line)}#panel.min{height:100%}#panel.min #pbody{display:block}#fold{display:none}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-bottom:8px}
+.card.tap{cursor:pointer}.card.tap:active{background:#263243}
+.row{display:flex;align-items:center;gap:8px}
+.sp{flex:1;min-width:0}
+.ico{font-size:24px;width:34px;text-align:center;flex:none}
+.t1{font-weight:650}.t2{color:var(--mut);font-size:13px}
+.chip{display:inline-block;border-radius:999px;padding:2px 9px;font-size:12px;font-weight:650;background:#2c3746;color:var(--txt);margin:2px 3px 2px 0}
+.chip.new{background:var(--red)}.chip.act{background:var(--org);color:#1a1200}.chip.wrk{background:var(--blu)}.chip.ok{background:var(--grn);color:#04210f}
+.btn{background:#2c3746;color:var(--txt);border:0;border-radius:10px;padding:9px 14px;font:600 14px system-ui}
+.btn.pri{background:var(--red)}.btn.grn{background:var(--grn);color:#04210f}.btn:disabled{opacity:.4}
+.btn.sm{padding:5px 10px;font-size:13px}
+.bar{height:8px;background:#2c3746;border-radius:5px;overflow:hidden}.bar>i{display:block;height:100%;background:var(--blu);width:0}
+.vt{display:inline-block;min-width:42px;text-align:center;border-radius:6px;font-weight:700;font-size:12px;padding:3px 5px;color:#fff}
+.cand{display:flex;align-items:center;gap:8px;padding:7px 4px;border-bottom:1px solid var(--line)}
+.cand input{width:20px;height:20px;accent-color:var(--red)}
+h3{margin:12px 0 6px;font-size:13px;color:var(--mut);text-transform:uppercase;letter-spacing:.05em}
+.slots{display:flex;flex-wrap:wrap;gap:5px;margin:8px 0}
+.slot{width:54px;height:46px;border-radius:7px;border:1px dashed #44546a;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:11px;color:var(--mut);cursor:pointer}
+.slot.f{border:1px solid #44546a;background:#26313f;color:#fff}
+.slot.out{opacity:.55}
+.slot b{font-size:12px}
+.fac{display:block;margin:6px 0;touch-action:manipulation}
+.sticky{position:sticky;bottom:-10px;background:linear-gradient(transparent,var(--panel) 30%);padding:12px 0 4px;display:flex;gap:8px}
+#modal{position:fixed;inset:0;background:rgba(0,0,0,.6);display:none;align-items:center;justify-content:center;z-index:20;padding:12px}
+#modal.on{display:flex}
+#mbox{background:var(--panel);border:1px solid var(--line);border-radius:14px;max-width:520px;width:100%;max-height:88vh;overflow-y:auto;padding:14px}
+#mbox h2{margin:2px 0 8px;font-size:18px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.small{font-size:12px;color:var(--mut)}
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="mapwrap">
+    <canvas id="map"></canvas>
+    <div id="top">
+      <div class="pill" id="credits">₡ 0</div>
+      <div class="pill" id="speeds"></div>
+      <div class="pill" id="menuBtn">☰</div>
+    </div>
+    <div id="toasts"></div>
+  </div>
+  <div id="panel">
+    <div id="tabs"></div>
+    <div id="pbody"></div>
+  </div>
+</div>
+<div id="modal"><div id="mbox"></div></div>
+
+<script>
+"use strict";
+/* ============ DATEN ============ */
+const GEO = {"FR":[[[5.3,49.15],[5.3,49.664],[5.3011,49.6633],[5.3047,49.6481],[5.3,49.6442],[5.3,49.6124],[5.3155,49.611],[5.3227,49.6126],[5.3299,49.6228],[5.3335,49.6262],[5.3839,49.6126],[5.4019,49.6025],[5.4559,49.5367],[5.4559,49.5265],[5.4487,49.508],[5.4559,49.4995],[5.4775,49.4944],[5.5027,49.5046],[5.5279,49.5181],[5.5459,49.5232],[5.5783,49.5147],[5.5891,49.513],[5.6035,49.513],[5.6071,49.5181],[5.6071,49.5248],[5.6215,49.535],[5.6431,49.5434],[5.6683,49.54],[5.6899,49.5333],[5.7115,49.5316],[5.7223,49.535],[5.7367,49.5451],[5.7475,49.5502],[5.7583,49.5485],[5.7799,49.54],[5.7907,49.5383],[5.8231,49.5113],[5.8411,49.4995],[5.8663,49.4928],[5.9275,49.4826],[5.9455,49.4691],[5.9599,49.4421],[5.9779,49.4455],[6.0643,49.4489],[6.0787,49.4522],[6.0895,49.4624],[6.1003,49.4641],[6.1039,49.4708],[6.1003,49.4759],[6.1075,49.4826],[6.1147,49.4843],[6.1435,49.486],[6.1363,49.4944],[6.1939,49.4995],[6.2227,49.4978],[6.2479,49.4911],[6.2983,49.4657],[6.3271,49.4573],[6.3451,49.4556],[6.3523,49.4539],[6.3631,49.4556],[6.3919,49.4674],[6.4027,49.4657],[6.4963,49.4353],[6.5107,49.4252],[6.5179,49.4168],[6.5215,49.4083],[6.5215,49.4033],[6.5179,49.4016],[6.5251,49.3948],[6.5755,49.361],[6.5791,49.356],[6.5719,49.3475],[6.5539,49.3475],[6.5503,49.3374],[6.5575,49.3256],[6.5719,49.3138],[6.6403,49.2716],[6.6403,49.253],[6.6475,49.2496],[6.6655,49.2445],[6.6727,49.226],[6.6763,49.2209],[6.6763,49.2108],[6.6799,49.2074],[6.6835,49.2074],[6.6979,49.2141],[6.7015,49.2141],[6.7087,49.1973],[6.7015,49.1736],[6.7123,49.1584],[6.7267,49.155],[6.7699,49.155],[6.7935,49.15],[6.8223,49.15],[6.8383,49.1635],[6.8347,49.1787],[6.8275,49.1956],[6.8347,49.2091],[6.8419,49.2108],[6.8851,49.204],[6.9139,49.2074],[6.9247,49.2057],[6.9895,49.1821],[7,49.1821],[7,49.15]]],"DE":[[[7,50.4],[7,49.1821],[6.9895,49.1821],[6.9247,49.2057],[6.9139,49.2074],[6.8851,49.204],[6.8419,49.2108],[6.8347,49.2091],[6.8275,49.1956],[6.8347,49.1787],[6.8383,49.1635],[6.8223,49.15],[6.7935,49.15],[6.7699,49.155],[6.7267,49.155],[6.7123,49.1584],[6.7015,49.1736],[6.7087,49.1973],[6.7015,49.2141],[6.6979,49.2141],[6.6835,49.2074],[6.6799,49.2074],[6.6763,49.2108],[6.6763,49.2209],[6.6727,49.226],[6.6655,49.2445],[6.6475,49.2496],[6.6403,49.253],[6.6403,49.2716],[6.5719,49.3138],[6.5575,49.3256],[6.5503,49.3374],[6.5539,49.3475],[6.5719,49.3475],[6.5791,49.356],[6.5755,49.361],[6.5251,49.3948],[6.5179,49.4016],[6.5215,49.4033],[6.5215,49.4083],[6.5179,49.4168],[6.5107,49.4252],[6.4963,49.4353],[6.4027,49.4657],[6.3919,49.4674],[6.3631,49.4556],[6.3523,49.4539],[6.3451,49.4556],[6.3415,49.4928],[6.3487,49.5248],[6.3523,49.535],[6.3523,49.5671],[6.3559,49.5772],[6.3703,49.5924],[6.3991,49.6143],[6.4063,49.6278],[6.4135,49.6346],[6.4171,49.6397],[6.4171,49.6464],[6.4099,49.6498],[6.4027,49.6565],[6.4171,49.6701],[6.4927,49.7005],[6.4891,49.7021],[6.4819,49.7089],[6.4855,49.7123],[6.4927,49.714],[6.4999,49.7123],[6.4927,49.719],[6.4855,49.7342],[6.4855,49.7427],[6.4963,49.7477],[6.4963,49.7528],[6.4927,49.7562],[6.4927,49.7629],[6.4999,49.7849],[6.4999,49.795],[6.5035,49.7967],[6.5035,49.795],[6.4963,49.8001],[6.4639,49.8051],[6.4135,49.8051],[6.3955,49.8085],[6.3811,49.8153],[6.3523,49.8338],[6.3343,49.8406],[6.3271,49.8406],[6.3091,49.8338],[6.3019,49.8355],[6.3019,49.8389],[6.2875,49.8609],[6.2731,49.8676],[6.2371,49.8761],[6.2227,49.8879],[6.1903,49.9385],[6.1723,49.9554],[6.1615,49.9419],[6.1543,49.952],[6.1399,49.9791],[6.1219,49.996],[6.1183,50.0044],[6.1183,50.0162],[6.1147,50.0365],[6.1075,50.0449],[6.0967,50.0483],[6.1111,50.0635],[6.1003,50.0635],[6.1075,50.0922],[6.1111,50.1057],[6.1183,50.1209],[6.1255,50.1277],[6.1291,50.1344],[6.1255,50.1395],[6.1147,50.1462],[6.1183,50.1496],[6.1219,50.1614],[6.1219,50.1648],[6.1327,50.1682],[6.1507,50.1699],[6.1579,50.1733],[6.1651,50.1817],[6.1651,50.1935],[6.1615,50.2053],[6.1471,50.2138],[6.1579,50.2222],[6.1795,50.2324],[6.1903,50.2425],[6.2119,50.2492],[6.2551,50.256],[6.2731,50.2678],[6.2659,50.2763],[6.2695,50.2864],[6.2767,50.2965],[6.2875,50.3033],[6.2983,50.3083],[6.3091,50.3083],[6.3343,50.3033],[6.3631,50.3067],[6.3739,50.3151],[6.3739,50.3286],[6.3379,50.3674],[6.3379,50.3793],[6.3451,50.3928],[6.3462,50.4]]],"LU":[[[6.1183,50.1209],[6.1111,50.1057],[6.1003,50.0635],[6.1111,50.0635],[6.1075,50.0601],[6.0967,50.0483],[6.1075,50.0449],[6.1147,50.0365],[6.1183,50.0162],[6.1183,50.0044],[6.1219,49.996],[6.1399,49.9791],[6.1543,49.952],[6.1615,49.9419],[6.1723,49.9554],[6.1903,49.9385],[6.2227,49.8879],[6.2371,49.8761],[6.2731,49.8676],[6.2875,49.8609],[6.2911,49.8558],[6.2947,49.849],[6.3019,49.8389],[6.3019,49.8355],[6.3091,49.8338],[6.3271,49.8406],[6.3343,49.8406],[6.3523,49.8338],[6.3811,49.8153],[6.3955,49.8085],[6.4135,49.8051],[6.4639,49.8051],[6.4927,49.8001],[6.4963,49.8001],[6.5035,49.795],[6.5035,49.7967],[6.4999,49.795],[6.4999,49.7849],[6.4927,49.7629],[6.4927,49.7562],[6.4963,49.7528],[6.4963,49.7477],[6.4855,49.7427],[6.4855,49.7342],[6.4891,49.7258],[6.4927,49.719],[6.4999,49.7123],[6.4927,49.714],[6.4855,49.7123],[6.4819,49.7089],[6.4891,49.7021],[6.4927,49.7005],[6.4171,49.6701],[6.4027,49.6565],[6.4099,49.6498],[6.4171,49.6464],[6.4171,49.6397],[6.4135,49.6346],[6.4063,49.6278],[6.3991,49.6143],[6.3703,49.5924],[6.3559,49.5772],[6.3523,49.5671],[6.3523,49.535],[6.3487,49.5248],[6.3415,49.4928],[6.3451,49.4624],[6.3451,49.4556],[6.3271,49.4573],[6.2983,49.4657],[6.2479,49.4911],[6.2227,49.4978],[6.1939,49.4995],[6.1363,49.4944],[6.1435,49.486],[6.1147,49.4843],[6.1075,49.4826],[6.1003,49.4759],[6.1039,49.4708],[6.1003,49.4641],[6.0895,49.4624],[6.0787,49.4522],[6.0643,49.4489],[5.9779,49.4455],[5.9599,49.4421],[5.9455,49.4691],[5.9275,49.4826],[5.8663,49.4928],[5.8411,49.4995],[5.8231,49.5113],[5.7907,49.5383],[5.8159,49.5451],[5.8375,49.5603],[5.8483,49.5772],[5.8303,49.5823],[5.8411,49.589],[5.8483,49.5991],[5.8627,49.6228],[5.8699,49.6295],[5.8807,49.6346],[5.8843,49.643],[5.8807,49.6582],[5.8735,49.6616],[5.8519,49.6633],[5.8447,49.6667],[5.8411,49.6734],[5.8483,49.6802],[5.8483,49.692],[5.8519,49.6971],[5.8591,49.7005],[5.8555,49.7055],[5.8555,49.7089],[5.8519,49.714],[5.8447,49.714],[5.8375,49.7123],[5.8303,49.714],[5.8267,49.7156],[5.8123,49.719],[5.8051,49.7224],[5.8051,49.7376],[5.7799,49.7731],[5.7727,49.7798],[5.7583,49.7849],[5.7475,49.7849],[5.7367,49.7883],[5.7295,49.8001],[5.7223,49.8136],[5.7187,49.8254],[5.7259,49.8338],[5.7367,49.8389],[5.7259,49.8457],[5.7295,49.849],[5.7295,49.8507],[5.7331,49.8541],[5.7331,49.8592],[5.7583,49.8575],[5.7475,49.8676],[5.7259,49.8778],[5.7151,49.8811],[5.7187,49.8913],[5.7547,49.9301],[5.7583,49.9369],[5.7583,49.9419],[5.7655,49.947],[5.7727,49.9537],[5.7799,49.9571],[5.7943,49.9588],[5.8015,49.9639],[5.8123,49.9774],[5.8087,49.9824],[5.8015,49.9892],[5.8015,50.0027],[5.8087,50.0078],[5.8303,50.0128],[5.8375,50.0179],[5.8375,50.0466],[5.8447,50.0534],[5.8591,50.0618],[5.8627,50.0669],[5.8663,50.0736],[5.8699,50.0905],[5.8735,50.0973],[5.8879,50.1074],[5.9275,50.1175],[5.9419,50.1277],[5.9491,50.1429],[5.9527,50.1564],[5.9599,50.1648],[5.9815,50.1665],[5.9995,50.1749],[6.0031,50.1699],[6.0067,50.1614],[6.0139,50.153],[6.0247,50.1513],[6.0283,50.1496],[6.0391,50.1479],[6.0607,50.1513],[6.0715,50.1547],[6.0751,50.1581],[6.0859,50.1597],[6.0967,50.1513],[6.1003,50.1429],[6.1003,50.1327],[6.1039,50.1243]]],"BE":[[[5.3,50.4],[6.3462,50.4],[6.3451,50.3928],[6.3379,50.3793],[6.3379,50.3674],[6.3739,50.3286],[6.3739,50.3151],[6.3631,50.3067],[6.3343,50.3033],[6.3091,50.3083],[6.2983,50.3083],[6.2875,50.3033],[6.2767,50.2965],[6.2695,50.2864],[6.2659,50.2763],[6.2731,50.2678],[6.2551,50.256],[6.2119,50.2492],[6.1903,50.2425],[6.1795,50.2324],[6.1579,50.2222],[6.1471,50.2138],[6.1615,50.2053],[6.1651,50.1935],[6.1651,50.1817],[6.1579,50.1733],[6.1507,50.1699],[6.1327,50.1682],[6.1219,50.1648],[6.1219,50.1614],[6.1183,50.1496],[6.1147,50.1462],[6.1255,50.1395],[6.1291,50.1344],[6.1255,50.1277],[6.1183,50.1209],[6.1039,50.1243],[6.1003,50.1327],[6.1003,50.1429],[6.0967,50.1513],[6.0859,50.1597],[6.0751,50.1581],[6.0715,50.1547],[6.0607,50.1513],[6.0391,50.1479],[6.0283,50.1496],[6.0247,50.1513],[6.0139,50.153],[6.0067,50.1614],[6.0031,50.1699],[5.9995,50.1749],[5.9815,50.1665],[5.9599,50.1648],[5.9527,50.1564],[5.9491,50.1429],[5.9419,50.1277],[5.9275,50.1175],[5.8879,50.1074],[5.8735,50.0973],[5.8699,50.0905],[5.8663,50.0736],[5.8627,50.0669],[5.8591,50.0618],[5.8447,50.0534],[5.8375,50.0466],[5.8375,50.0179],[5.8303,50.0128],[5.8087,50.0078],[5.8015,50.0027],[5.8015,49.9892],[5.8087,49.9824],[5.8123,49.9774],[5.8015,49.9639],[5.7943,49.9588],[5.7799,49.9571],[5.7727,49.9537],[5.7583,49.9419],[5.7583,49.9369],[5.7547,49.9301],[5.7187,49.8913],[5.7151,49.8811],[5.7259,49.8778],[5.7475,49.8676],[5.7583,49.8575],[5.7331,49.8592],[5.7331,49.8541],[5.7259,49.8457],[5.7367,49.8389],[5.7259,49.8338],[5.7187,49.8254],[5.7223,49.8136],[5.7367,49.7883],[5.7475,49.7849],[5.7583,49.7849],[5.7727,49.7798],[5.7799,49.7731],[5.8051,49.7376],[5.8051,49.7224],[5.8123,49.719],[5.8375,49.7123],[5.8447,49.714],[5.8519,49.714],[5.8555,49.7089],[5.8555,49.7055],[5.8591,49.7005],[5.8519,49.6971],[5.8483,49.692],[5.8483,49.6802],[5.8411,49.6734],[5.8447,49.6667],[5.8519,49.6633],[5.8735,49.6616],[5.8807,49.6582],[5.8843,49.643],[5.8807,49.6346],[5.8699,49.6295],[5.8627,49.6228],[5.8411,49.589],[5.8303,49.5823],[5.8483,49.5772],[5.8375,49.5603],[5.8159,49.5451],[5.7907,49.5383],[5.7799,49.54],[5.7583,49.5485],[5.7475,49.5502],[5.7367,49.5451],[5.7223,49.535],[5.7115,49.5316],[5.6899,49.5333],[5.6683,49.54],[5.6431,49.5434],[5.6215,49.535],[5.6071,49.5248],[5.6071,49.5181],[5.6035,49.513],[5.5891,49.513],[5.5783,49.5147],[5.5459,49.5232],[5.5279,49.5181],[5.5027,49.5046],[5.4775,49.4944],[5.4559,49.4995],[5.4487,49.508],[5.4559,49.5265],[5.4559,49.5367],[5.4019,49.6025],[5.3839,49.6126],[5.3335,49.6262],[5.3299,49.6228],[5.3227,49.6126],[5.3155,49.611],[5.3,49.6124],[5.3,49.6442],[5.3047,49.6481],[5.3011,49.6633],[5.3,49.664]]]};
+// [Name, lat, lon, Land, Typ]  Typ: c = offizielle CGDIS-CIS (wählbar), f = Nachbarwache (nur Karte), n = nur Beschriftung
+const PLACES = [
+ ["Luxembourg",49.6116,6.1319,"LU","n","big"],["Esch-sur-Alzette",49.4958,5.9806,"LU","n","big"],["Differdange",49.5242,5.8933,"LU","n","big"],
+ ["Dudelange",49.4806,6.0872,"LU","n","big"],["Pétange",49.5586,5.8808,"LU","n"],["Bettembourg",49.5181,6.1031,"LU","n"],
+ ["Mondorf-les-Bains",49.5008,6.2778,"LU","n"],["Remich",49.5458,6.3678,"LU","n"],["Grevenmacher",49.6803,6.4403,"LU","n"],
+ ["Echternach",49.8117,6.4181,"LU","n","big"],["Junglinster",49.72,6.2547,"LU","n"],["Mersch",49.7478,6.1081,"LU","n"],
+ ["Ettelbruck",49.8472,6.0964,"LU","n","big"],["Diekirch",49.8678,6.1578,"LU","n","big"],["Vianden",49.9347,6.2108,"LU","n"],
+ ["Clervaux",50.0547,6.0297,"LU","n"],["Wiltz",49.9658,5.9328,"LU","n","big"],["Redange",49.7647,5.89,"LU","n"],
+ ["Steinfort",49.6578,5.9208,"LU","n"],["Capellen",49.6439,5.9889,"LU","n"],["Mamer",49.6275,6.0236,"LU","n"],
+ ["Bertrange",49.6103,6.0472,"LU","n"],["Walferdange",49.6603,6.1344,"LU","n"],["Hesperange",49.5722,6.1503,"LU","n"],
+ ["Sandweiler",49.6056,6.2169,"LU","n"],["Schifflange",49.5058,6.0158,"LU","n"],["Kayl",49.4833,6.0392,"LU","n"],
+ ["Rumelange",49.4631,6.0306,"LU","n"],["Bascharage",49.5625,5.9189,"LU","n"],["Niederanven",49.6558,6.2431,"LU","n"],
+ ["Wasserbillig",49.7133,6.5042,"LU","n"],["Larochette",49.7842,6.2148,"LU","n"],["Useldange",49.7694,5.9806,"LU","n"],
+ ["Troisvierges",50.1139,6.0017,"LU","n"],["Hosingen",50.0189,6.0761,"LU","n"],["Bissen",49.7833,6.0653,"LU","n"],
+ ["Trier",49.7569,6.6414,"DE","n","big"],["Bitburg",49.9756,6.5242,"DE","n"],["Saarburg",49.6103,6.5453,"DE","n"],["Perl",49.4714,6.3708,"DE","n"],
+ ["Thionville",49.3578,6.1683,"FR","n","big"],["Longwy",49.5231,5.7619,"FR","n"],["Sierck-les-Bains",49.4408,6.3556,"FR","n"],
+ ["Arlon",49.6833,5.8167,"BE","n","big"],["Bastogne",50.0003,5.7167,"BE","n"],
+ // Offizielle CGDIS-CIS (OSM, operator=CGDIS)
+ ["Alebësch",49.88505,5.95919,"LU","c"],
+ ["Aspelt",49.5249,6.2257,"LU","c"],
+ ["Beaufort",49.8375,6.29349,"LU","c"],
+ ["Beckerich",49.72508,5.8994,"LU","c"],
+ ["Berdorf",49.82519,6.34487,"LU","c"],
+ ["Bertrange-Strassen",49.6157,6.0707,"LU","c"],
+ ["Bettembourg",49.51681,6.09857,"LU","c"],
+ ["Bettendorf",49.87233,6.22029,"LU","c"],
+ ["Bissen",49.78944,6.06551,"LU","c"],
+ ["Biwer",49.70052,6.37894,"LU","c"],
+ ["Boevange-sur-Attert",49.77221,6.02115,"LU","c"],
+ ["Boulaide",49.90075,5.81041,"LU","c"],
+ ["Bourscheid",49.9087,6.06131,"LU","c"],
+ ["Canach",49.61022,6.32379,"LU","c"],
+ ["Clervaux",50.06171,6.0185,"LU","c"],
+ ["Colmar-Berg",49.80276,6.0997,"LU","c"],
+ ["Consdorf",49.77999,6.34,"LU","c"],
+ ["Dalheim",49.54258,6.25695,"LU","c"],
+ ["Diekirch",49.86597,6.15307,"LU","c"],
+ ["Dippach",49.58418,5.97404,"LU","c"],
+ ["Doncols-Soller-Noertrange",49.96918,5.8346,"LU","c"],
+ ["Dudelange",49.4894,6.0813,"LU","c"],
+ ["Echternach",49.80497,6.40384,"LU","c"],
+ ["Ell",49.76754,5.81906,"LU","c"],
+ ["Ermsdorf",49.82935,6.17009,"LU","c"],
+ ["Esch-sur-Alzette",49.50395,5.98605,"LU","c"],
+ ["Esch-sur-Sûre",49.91077,5.93322,"LU","c"],
+ ["Ettelbruck",49.8495,6.1015,"LU","c"],
+ ["Feulen",49.85794,6.03747,"LU","c"],
+ ["Findel",49.62632,6.20061,"LU","c"],
+ ["Fischbach",49.75375,6.16682,"LU","c"],
+ ["Flaxweiler",49.65002,6.39975,"LU","c"],
+ ["Frisange",49.51443,6.18926,"LU","c"],
+ ["Goesdorf",49.93474,5.97329,"LU","c"],
+ ["Grevels",49.84799,5.90815,"LU","c"],
+ ["Grevenmacher-Mertert",49.70248,6.47479,"LU","c"],
+ ["Grosbous",49.82393,5.95867,"LU","c"],
+ ["Heffingen",49.75297,6.26059,"LU","c"],
+ ["Hesperange",49.57662,6.16721,"LU","c"],
+ ["Hobscheid",49.68428,5.88122,"LU","c"],
+ ["Hosingen",50.01123,6.08953,"LU","c"],
+ ["Ingeldorf",49.85211,6.13379,"LU","c"],
+ ["Junglinster",49.70395,6.25229,"LU","c"],
+ ["Kahler",49.61222,5.94904,"LU","c"],
+ ["Kayl-Tétange",49.48521,6.04038,"LU","c"],
+ ["Kehlen",49.66434,6.01697,"LU","c"],
+ ["Kiischpelt",50.00001,5.98906,"LU","c"],
+ ["Kopstal",49.66441,6.07298,"LU","c"],
+ ["Käerjeng-Péiteng",49.56152,5.87412,"LU","c"],
+ ["Lac de la Haute-Sûre",49.92106,5.84736,"LU","c"],
+ ["Larochette",49.78201,6.21807,"LU","c"],
+ ["Leudelange",49.56388,6.07802,"LU","c"],
+ ["Lintgen",49.72633,6.12513,"LU","c"],
+ ["Lorentzweiler",49.70162,6.14137,"LU","c"],
+ ["Luxembourg (CNIS)",49.5841,6.1312,"LU","c"],
+ ["Mamer",49.63425,6.0154,"LU","c"],
+ ["Manternach",49.70816,6.4272,"LU","c"],
+ ["Medernach",49.81133,6.21863,"LU","c"],
+ ["Mensdorf",49.65824,6.28884,"LU","c"],
+ ["Mersch",49.74378,6.10171,"LU","c"],
+ ["Mertzig",49.83314,6.00419,"LU","c"],
+ ["Mompach",49.75516,6.50199,"LU","c"],
+ ["Mondercange-Reckange",49.53655,6.02687,"LU","c"],
+ ["Mondorf",49.50449,6.26713,"LU","c"],
+ ["Moutfort",49.5869,6.25735,"LU","c"],
+ ["Niederanven-Schuttrange",49.65327,6.24562,"LU","c"],
+ ["Nommern",49.8001,6.13118,"LU","c"],
+ ["Osweiler",49.78718,6.44217,"LU","c"],
+ ["Petange",49.55488,5.86136,"LU","c"],
+ ["Preizerdaul",49.79391,5.93509,"LU","c"],
+ ["Rambrouch",49.8491,5.79183,"LU","c"],
+ ["Redange",49.7635,5.8888,"LU","c"],
+ ["Reisdorf",49.8668,6.26438,"LU","c"],
+ ["Remich",49.54925,6.37433,"LU","c"],
+ ["Roeserbann",49.54137,6.1445,"LU","c"],
+ ["Rosport",49.819,6.47404,"LU","c"],
+ ["Rumelange",49.46264,6.03099,"LU","c"],
+ ["Sandweiler",49.61172,6.20987,"LU","c"],
+ ["Sanem-Differdange",49.52003,5.92499,"LU","c"],
+ ["Schengen",49.46881,6.35705,"LU","c"],
+ ["Schieren",49.8294,6.10156,"LU","c"],
+ ["Schifflange",49.51245,6.00777,"LU","c"],
+ ["Steinfort-Koerich",49.66875,5.94935,"LU","c"],
+ ["Steinsel",49.67864,6.12471,"LU","c"],
+ ["Tandel",49.89178,6.1637,"LU","c"],
+ ["Troisvierges",50.12517,6.00402,"LU","c"],
+ ["Tuntange",49.71858,6.01193,"LU","c"],
+ ["Useldange",49.77598,5.97734,"LU","c"],
+ ["Vianden",49.93325,6.21361,"LU","c"],
+ ["Vichten",49.80356,5.99625,"LU","c"],
+ ["Waldbillig",49.79736,6.27852,"LU","c"],
+ ["Walferdange",49.65183,6.13378,"LU","c"],
+ ["Weiler-Putscheid",49.96179,6.12502,"LU","c"],
+ ["Weiler-la-Tour",49.53456,6.1812,"LU","c"],
+ ["Weiswampach",50.14144,6.07392,"LU","c"],
+ ["Wincrange",50.058,5.9214,"LU","c"],
+ ["Wormeldange",49.609,6.40312,"LU","c"],
+ // Nachbarwachen Grenzregion (FR SDIS 54/55/57, BE ZS Luxembourg, DE Feuerwehren)
+ ["Audun-le-Tiche",49.473,5.958,"FR","f"],
+ ["Villerupt",49.463,5.931,"FR","f"],
+ ["Longwy",49.516,5.745,"FR","f"],
+ ["Thionville",49.361,6.145,"FR","f"],
+ ["Yutz",49.345,6.203,"FR","f"],
+ ["Sierck-les-Bains",49.441,6.348,"FR","f"],
+ ["Volmerange-les-Mines",49.45,6.077,"FR","f"],
+ ["Hussigny-Godbrange",49.498,5.865,"FR","f"],
+ ["Metzervisse",49.313,6.281,"FR","f"],
+ ["Fameck",49.306,6.101,"FR","f"],
+ ["Piennes",49.307,5.769,"FR","f"],
+ ["Mont-Bonvillers",49.328,5.835,"FR","f"],
+ ["Mercy-le-Bas",49.395,5.757,"FR","f"],
+ ["Audun-le-Roman",49.369,5.895,"FR","f"],
+ ["Longuyon",49.446,5.603,"FR","f"],
+ ["Marville",49.448,5.451,"FR","f"],
+ ["Arlon",49.69,5.819,"BE","f"],
+ ["Virton",49.565,5.535,"BE","f"],
+ ["Bastogne",49.992,5.706,"BE","f"],
+ ["Etalle",49.676,5.598,"BE","f"],
+ ["Houffalize",50.128,5.786,"BE","f"],
+ ["Neufchâteau",49.839,5.441,"BE","f"],
+ ["Vielsalm",50.283,5.921,"BE","f"],
+ ["Burg-Reuland",50.195,6.134,"BE","f"],
+ ["Sankt Vith",50.286,6.127,"BE","f"],
+ ["Trier-Stadtmitte",49.746,6.638,"DE","f"],
+ ["Trier-Ehrang",49.809,6.685,"DE","f"],
+ ["Konz",49.702,6.577,"DE","f"],
+ ["Saarburg",49.598,6.557,"DE","f"],
+ ["Perl",49.481,6.387,"DE","f"],
+ ["Nittel",49.652,6.442,"DE","f"],
+ ["Wincheringen",49.605,6.422,"DE","f"],
+ ["Mettlach",49.494,6.598,"DE","f"],
+ ["Merzig",49.441,6.639,"DE","f"],
+ ["Orscholz",49.507,6.528,"DE","f"],
+ ["Saarlouis",49.312,6.761,"DE","f"],
+ ["Dillingen/Saar",49.355,6.723,"DE","f"],
+ ["Bitburg",49.967,6.527,"DE","f"],
+ ["Irrel",49.846,6.458,"DE","f"],
+ ["Echternacherbrück",49.813,6.429,"DE","f"],
+ ["Bollendorf",49.853,6.357,"DE","f"],
+ ["Neuerburg",50.008,6.297,"DE","f"],
+ ["Prüm",50.211,6.415,"DE","f"],
+ ["Körperich",49.918,6.262,"DE","f"],
+ ["Wallendorf",49.878,6.287,"DE","f"],
+ ["Ralingen",49.805,6.512,"DE","f"],
+ ["Welschbillig",49.852,6.571,"DE","f"],
+ ["Newel",49.816,6.578,"DE","f"],
+ ["Kordel",49.839,6.633,"DE","f"],
+ ["Schweich",49.819,6.751,"DE","f"],
+ ["Wasserliesch",49.707,6.54,"DE","f"],
+ ["Oberbillig",49.71,6.504,"DE","f"],
+ ["Wellen",49.674,6.445,"DE","f"],
+ ["Palzem",49.567,6.375,"DE","f"],
+ ["Nennig",49.532,6.383,"DE","f"],
+ ["Dasburg",50.048,6.133,"DE","f"],
+ ["Arzfeld",50.087,6.273,"DE","f"],
+ ["Waxweiler",50.091,6.368,"DE","f"],
+ ["Gerolstein",50.219,6.647,"DE","f"],
+ ["Daun",50.2,6.828,"DE","f"]
+];
+const CIS = PLACES.filter(p=>p[4]==="c");
+
+const TYPES = {
+ LF:   {n:"LF",    long:"Löschfahrzeug (LF)",                price:450,  col:"#d64535", spd:1.0,  grp:"FW"},
+ HLF:  {n:"HLF",   long:"Hilfeleistungs-LF (HLF)",           price:700,  col:"#b8352a", spd:1.0,  grp:"FW"},
+ TLF:  {n:"TLF",   long:"Tanklöschfahrzeug (TLF, 2000 L)",   price:900,  col:"#c2562a", spd:.95, large:1, grp:"FW"},
+ TLFW: {n:"TLF-W", long:"TLF Großtank (Wasserträger)",       price:1300, col:"#a8481f", spd:.92, large:1, grp:"FW"},
+ DLK:  {n:"DLK",   long:"Drehleiter (DLK 32 m)",             price:1600, col:"#d99a1e", spd:.9,  large:1, grp:"FW"},
+ ELW:  {n:"ELW",   long:"Einsatzleitwagen (ELW)",            price:1000, col:"#7a5cc4", spd:1.05, grp:"FW"},
+ GWARI:{n:"GW-ARI",long:"GW Atemschutz (GW-ARI)",            price:800,  col:"#8a6a3a", spd:1.0,  grp:"FW"},
+ GWGEF:{n:"GW-Gef",long:"GW Gefahrgut/Umwelt",               price:1500, col:"#a0a020", spd:.95, large:1, grp:"FW"},
+ GIS:  {n:"GIS",   long:"GIS NRBC (Chemie/Dekon)",           price:2400, col:"#b0b030", spd:.95, large:1, grp:"FW"},
+ GRIMP:{n:"GRIMP", long:"GRIMP Höhenrettung (GW-HRET)",      price:1900, col:"#c26a8a", spd:1.0,  grp:"FW"},
+ KRAN: {n:"Kran",  long:"Kranwagen",                         price:2000, col:"#777777", spd:.85, large:1, grp:"FW"},
+ ABRUEST:{n:"AB-Rüst",long:"WLF + AB Rüst",                  price:1400, col:"#9a4a4a", spd:.9,  large:1, grp:"FW"},
+ ABSCHL:{n:"AB-Schl",long:"WLF + AB Schlauch (Wasserförderung)",price:1200,col:"#4a7a9a",spd:.9, large:1, grp:"FW"},
+ ABWALD:{n:"AB-Wald",long:"WLF + AB Waldbrand",              price:1300, col:"#3a7a4a", spd:.9,  large:1, grp:"FW"},
+ ABHW: {n:"AB-HW", long:"WLF + AB Hochwasser",               price:1200, col:"#3a6ab0", spd:.9,  large:1, grp:"FW"},
+ ABMANV:{n:"AB-MANV",long:"WLF + AB MANV/Betreuung",         price:1500, col:"#3a9a7a", spd:.9,  large:1, grp:"RD"},
+ RTW:  {n:"RTW",   long:"Rettungswagen (RTW)",               price:600,  col:"#3a8f5c", spd:1.1,  grp:"RD"},
+ SRTW: {n:"SRTW",  long:"Schwerlast-RTW (SRTW)",             price:1100, col:"#2f7a50", spd:1.0,  grp:"RD"},
+ SAMU: {n:"SAMU",  long:"Notarzt (SAMU)",                    price:900,  col:"#2f7fc4", spd:1.15, grp:"RD"},
+ HELI: {n:"LAR",   long:"Rettungshubschrauber (Air Rescue)", price:4500, col:"#e0c020", spd:1.0, air:1, grp:"RD"}
+};
+
+// Fahrzeugdaten im CGDIS-Stil: crew=Besatzung (Führer:Mannschaft), tank/gear=Besonderheit, rdy=Wiederbereitschaft nach Einsatz (s), kind=Silhouette
+const VSPEC = {
+ LF:{crew:"1:5",gear:"2000 L Wasser · Atemschutz",rdy:90,kind:"lf"},
+ HLF:{crew:"1:5",gear:"2000 L Wasser + 200 L Schaum · Hydraulisches Rettungsgerät",rdy:100,kind:"hlf"},
+ TLF:{crew:"1:2",gear:"Großtank 2000 L (Waldbrand/Wassertransport)",rdy:130,kind:"tlf"},
+ TLFW:{crew:"1:2",gear:"Wasserträger 5000 L",rdy:150,kind:"tlf"},
+ DLK:{crew:"1:2",gear:"Drehleiter 32 m · Höhenrettung",rdy:140,kind:"dlk"},
+ ELW:{crew:"1:2",gear:"Einsatzleitung · Funk · Lagekarte",rdy:60,kind:"elw"},
+ GWARI:{crew:"1:2",gear:"Atemschutz-Logistik · Füllstation",rdy:150,kind:"gw"},
+ GWGEF:{crew:"1:2",gear:"Gefahrgut · Umwelt · Auffangwannen",rdy:200,kind:"gw"},
+ GIS:{crew:"1:3",gear:"Spezialeinheit NRBC · Dekon · Messtechnik",rdy:240,kind:"gw"},
+ GRIMP:{crew:"1:3",gear:"Höhen- und Tiefenrettung · Seiltechnik",rdy:180,kind:"gw"},
+ KRAN:{crew:"1:1",gear:"Kranwagen · schwere Bergung",rdy:200,kind:"kran"},
+ ABRUEST:{crew:"1:1",gear:"Wechsellader · Abrollbehälter Rüst",rdy:180,kind:"wlf"},
+ ABSCHL:{crew:"1:1",gear:"Wechsellader · Abrollbehälter Schlauch",rdy:180,kind:"wlf"},
+ ABWALD:{crew:"1:1",gear:"Wechsellader · Abrollbehälter Waldbrand",rdy:180,kind:"wlf"},
+ ABHW:{crew:"1:1",gear:"Wechsellader · Abrollbehälter Hochwasser",rdy:180,kind:"wlf"},
+ ABMANV:{crew:"1:1",gear:"Wechsellader · Abrollbehälter MANV/Betreuung",rdy:200,kind:"wlf"},
+ RTW:{crew:"1:1",gear:"Rettungswagen · Trage · Defibrillator",rdy:60,kind:"rtw"},
+ SRTW:{crew:"1:2",gear:"Schwerlast-RTW · Bariatrie · Intensivtransport",rdy:90,kind:"rtw"},
+ SAMU:{crew:"1:1",gear:"Notarzt (SAMU) · Notfallausrüstung",rdy:45,kind:"samu"},
+ HELI:{crew:"1:3",gear:"Air Rescue · Winde · braucht Landeplatz",rdy:300,kind:"heli"}
+};
+for(const k in VSPEC)Object.assign(TYPES[k],VSPEC[k]);
+// Silhouetten (viewBox 96x44). Fahrzeugfarbe = TYPES.col, Rettungsdienst weiß/rot
+function vShape(t){
+  const T=TYPES[t],c=T.col,k=T.kind,w=(x,y)=>`<circle cx="${x}" cy="${y}" r="5.5" fill="#1b2029" stroke="#7d8898" stroke-width="1"/>`;
+  const blue=(x,y,l)=>`<rect x="${x}" y="${y}" width="${l}" height="2.6" rx="1" fill="#4aa8ff"/>`;
+  const win=(x,y,wd,h)=>`<rect x="${x}" y="${y}" width="${wd}" height="${h}" rx="2" fill="#bcd7ee"/>`;
+  const stripe=(x,y,l)=>`<rect x="${x}" y="${y}" width="${l}" height="3" fill="#f2c230"/>`;
+  if(k==="lf"||k==="hlf")return `<rect x="3" y="11" width="58" height="23" rx="2" fill="${c}"/>${stripe(3,27,58)}<path d="M61 16h18l8 9v9H61z" fill="${c}"/>${win(66,18,14,8)}${blue(63,13,16)}`+(k==="hlf"?`<rect x="8" y="14" width="22" height="9" rx="1" fill="#00000030"/><rect x="33" y="14" width="22" height="9" rx="1" fill="#00000030"/>`:`<rect x="8" y="14" width="46" height="9" rx="1" fill="#00000030"/>`)+w(20,35)+w(48,35)+w(75,35);
+  if(k==="tlf")return `<rect x="3" y="14" width="62" height="20" rx="2" fill="${c}"/><ellipse cx="34" cy="12" rx="26" ry="6" fill="#d8dee8"/>${stripe(3,27,62)}<path d="M65 16h14l9 9v9H65z" fill="${c}"/>${win(69,18,12,8)}${blue(67,13,14)}`+w(18,35)+w(44,35)+w(75,35);
+  if(k==="dlk")return `<rect x="3" y="18" width="60" height="16" rx="2" fill="${c}"/>${stripe(3,27,60)}<path d="M63 18h14l9 8v8H63z" fill="${c}"/>${win(67,20,11,7)}${blue(65,15,14)}<path d="M8 17L58 3l3 4L11 21z" fill="#cfd6e0" stroke="#7d8898" stroke-width="1"/><rect x="40" y="14" width="12" height="6" fill="#555"/>`+w(16,35)+w(40,35)+w(74,35);
+  if(k==="elw")return `<path d="M6 34V18l10-8h40l12 9 14 4v11z" fill="${c}"/>${win(54,13,12,8)}${win(22,13,24,7)}${stripe(6,27,84)}${blue(50,8,16)}`+w(24,35)+w(72,35);
+  if(k==="gw")return `<rect x="3" y="9" width="60" height="25" rx="2" fill="${c}"/>${stripe(3,27,60)}<path d="M63 16h15l9 9v9H63z" fill="#c8322a"/>${win(68,18,12,8)}${blue(65,13,14)}<rect x="10" y="14" width="44" height="8" rx="1" fill="#00000030"/>`+w(20,35)+w(46,35)+w(75,35);
+  if(k==="wlf")return `<rect x="3" y="12" width="56" height="21" rx="1" fill="${c}" stroke="#00000055"/><rect x="3" y="33" width="64" height="3" fill="#444"/><path d="M62 17h14l10 9v8H62z" fill="#c8322a"/>${win(66,19,12,7)}${blue(64,14,13)}<rect x="10" y="16" width="42" height="4" fill="#ffffff30"/>`+w(22,36)+w(50,36)+w(76,36);
+  if(k==="kran")return `<rect x="3" y="20" width="54" height="14" rx="2" fill="#c8322a"/><path d="M57 20h16l10 8v6H57z" fill="#c8322a"/>${win(63,22,12,6)}<path d="M12 20L50 3" stroke="#f2c230" stroke-width="5" stroke-linecap="round"/><path d="M50 3v14" stroke="#333" stroke-width="1.5"/>`+w(18,35)+w(36,35)+w(72,35);
+  if(k==="rtw")return `<path d="M3 34V12h54l10 5 18 4v13z" fill="#f3f5f7"/><rect x="3" y="26" width="84" height="8" fill="#d2262b"/>${stripe(3,23,84)}${win(60,15,14,7)}${blue(60,9,14)}${blue(8,9,10)}<rect x="22" y="14" width="10" height="6" fill="#2f9a5a"/><rect x="25" y="13" width="4" height="8" fill="#2f9a5a"/>`+w(22,35)+w(68,35);
+  if(k==="samu")return `<path d="M5 34V22l12-9h42l14 8 14 4v9z" fill="#f3f5f7"/><rect x="5" y="28" width="82" height="6" fill="#2a6fb8"/>${win(22,15,34,7)}${blue(30,10,16)}`+w(22,35)+w(68,35);
+  if(k==="heli")return `<ellipse cx="46" cy="26" rx="22" ry="10" fill="#d2262b"/><path d="M62 24h30l2-4" stroke="#d2262b" stroke-width="4" fill="none"/><path d="M30 26h14v-6z" fill="#bcd7ee"/><path d="M8 10h80" stroke="#cfd6e0" stroke-width="2"/><path d="M46 14v-4" stroke="#999" stroke-width="2"/><path d="M34 40h28" stroke="#999" stroke-width="2"/><rect x="40" y="20" width="26" height="6" fill="#f3f5f7"/>`;
+  return `<rect x="4" y="12" width="80" height="22" fill="${c}"/>`;
+}
+const vSvg=(t,w=56,h=26)=>`<svg viewBox="0 0 96 44" width="${w}" height="${h}" aria-hidden="true">${vShape(t)}</svg>`;
+
+// Kräfteklassen (Reihenfolge = Zuordnungsreihenfolge, Spezielles zuerst)
+const CLS = ["C","K","N","G","M","F","O","W","U","A","D","T","H","S","B","E","Z","R","L"];
+const COVER = {C:["KRAN"],K:["GRIMP"],N:["GIS"],G:["GWGEF"],M:["ABMANV"],F:["ABWALD"],O:["ABHW"],W:["ABSCHL"],U:["ABRUEST"],A:["GWARI"],
+  D:["DLK"],T:["TLF","TLFW"],H:["HLF"],S:["SAMU"],B:["HELI"],E:["ELW"],Z:["SRTW"],R:["RTW","SRTW"],L:["LF","HLF","TLF","TLFW"]};
+const CLSNAME = {C:"Kran",K:"GRIMP",N:"GIS NRBC",G:"GW Gefahrgut",M:"AB MANV",F:"AB Waldbrand",O:"AB Hochwasser",W:"AB Schlauch",U:"AB Rüst",A:"GW-ARI",
+  D:"DLK",T:"TLF",H:"HLF",S:"SAMU",B:"Hubschrauber",E:"ELW",Z:"SRTW",R:"RTW",L:"Löschfahrzeug"};
+
+// Autobahnen (grob, schematisch – bis echte Straßendaten eingebunden sind)
+const MWY = [
+ {n:"A1",pts:[[49.612,6.175],[49.628,6.235],[49.664,6.290],[49.690,6.345],[49.702,6.420],[49.713,6.500]]},
+ {n:"A3",pts:[[49.5757,6.110],[49.540,6.117],[49.505,6.100],[49.475,6.100],[49.445,6.115]]},
+ {n:"A4",pts:[[49.590,6.075],[49.565,6.045],[49.540,6.030],[49.510,6.000],[49.495,5.975]]},
+ {n:"A6",pts:[[49.607,6.063],[49.633,5.995],[49.649,5.945],[49.655,5.880],[49.665,5.835]]},
+ {n:"A7",pts:[[49.620,6.110],[49.665,6.130],[49.720,6.120],[49.775,6.105],[49.815,6.090],[49.847,6.100]]}
+];
+// Zonen für ortsgebundene Einsätze
+const ZONES = {
+ muellerthal:{lat:49.81,lon:6.30,r:8,name:"Müllerthal"},
+ mosel:{lat:49.60,lon:6.37,r:14,name:"Mosel"},
+ sauer:{lat:49.87,lon:6.18,r:13,name:"Sauer"},
+ ardennen:{lat:50.02,lon:5.95,r:16,name:"Ösling"},
+ kirchberg:{lat:49.630,lon:6.170,r:1.5,name:"Kirchberg"},
+ findel:{lat:49.626,lon:6.211,r:1.8,name:"Flughafen Findel"},
+ belval:{lat:49.503,lon:5.945,r:3,name:"Belval"},
+ mertert:{lat:49.711,lon:6.486,r:2,name:"Hafen Mertert"}
+};
+
+// need-Klassen: L=Löschfahrzeug(LF/HLF/TLF), H=HLF, T=TLF, D=DLK, R=RTW, Z=SRTW, S=SAMU, B=Hubschrauber, E=ELW,
+// A=GW-ARI, G=GW Gefahrgut, N=GIS NRBC, K=GRIMP, C=Kran, U=AB Rüst, W=AB Schlauch, F=AB Waldbrand, O=AB Hochwasser, M=AB MANV
+const SC = [
+ {id:"mull",n:"Mülltonnenbrand",i:"🗑️",w:10,call:"Brennende Mülltonne neben einem Wohnhaus.",
+  base:{lage:"Zwei Tonnen brennen, keine Gefahr für das Gebäude.",need:{L:1},dur:[6,10],rew:55},
+  up:[{p:.12,lage:"Feuer hat auf die Holzfassade übergegriffen.",need:{L:2},dur:[10,16],rew:110}]},
+ {id:"bma",n:"Brandmeldeanlage",i:"🔔",w:12,call:"Brandmeldeanlage in einem Bürogebäude hat ausgelöst.",
+  base:{lage:"Schmorbrand im Technikraum, Gebäude geräumt.",need:{L:1},dur:[6,10],rew:80},
+  down:{p:.55,lage:"Fehlalarm: Melder durch Staub ausgelöst.",need:{},dur:[3,5],rew:40},
+  up:[{p:.08,lage:"Brand im Archiv, starke Verrauchung.",need:{L:2,R:1},dur:[14,22],rew:200}]},
+ {id:"baum",n:"Baum auf Fahrbahn",i:"🌳",w:8,call:"Baum blockiert eine Landstraße.",
+  base:{lage:"Baum auf der Fahrbahn, Verkehr gesperrt.",need:{L:1},dur:[8,14],rew:55},
+  up:[{p:.15,lage:"Baum auf geparktem Auto, Person im Fahrzeug.",need:{H:1,R:1},dur:[14,22],rew:150}]},
+ {id:"oel",n:"Ölspur",i:"🛢️",w:7,call:"Lange Ölspur auf einer Gemeindestraße.",
+  base:{lage:"Ölspur von ca. 300 m, Straße wird abgestreut.",need:{H:1},dur:[12,20],rew:65}},
+ {id:"keller",n:"Wasser im Keller",i:"💧",w:8,call:"Keller steht nach Rohrbruch unter Wasser.",
+  base:{lage:"Rohrbruch, Wasserstand ca. 20 cm.",need:{L:1},dur:[10,18],rew:55}},
+ {id:"aufzug",n:"Person im Aufzug",i:"🛗",w:5,call:"Person in steckengebliebenem Aufzug eingeschlossen.",
+  base:{lage:"Person unverletzt, Befreiung mit Aufzugsschlüssel.",need:{L:1},dur:[6,10],rew:60},
+  up:[{p:.2,lage:"Person ist kollabiert.",need:{L:1,R:1},dur:[10,16],rew:120}]},
+ {id:"tuer",n:"Türöffnung (Notlage)",i:"🚪",w:7,call:"Person liegt vermutlich hilflos hinter verschlossener Tür.",
+  base:{lage:"Person gestürzt, ansprechbar, Transport nötig.",need:{L:1,R:1},dur:[10,16],rew:110},
+  down:{p:.15,lage:"Person wohlauf, Tür war nur zugefallen.",need:{L:1},dur:[4,6],rew:50},
+  up:[{p:.15,lage:"Person reanimationspflichtig.",need:{L:1,R:1,S:1},dur:[16,24],rew:220}]},
+ {id:"med",n:"Medizinischer Notfall",i:"🚑",w:14,call:"Person klagt über Brustschmerzen.",
+  base:{lage:"Patient ansprechbar, Transport ins Krankenhaus.",need:{R:1},dur:[8,14],rew:90},
+  down:{p:.1,lage:"Patient lehnt den Transport ab.",need:{R:1},dur:[4,6],rew:45},
+  up:[{p:.2,lage:"Patient reanimationspflichtig.",need:{R:1,S:1},dur:[16,26],rew:200}]},
+ {id:"sturz",n:"Sturz im Haushalt",i:"🩹",w:10,call:"Ältere Person ist gestürzt und kommt nicht hoch.",
+  base:{lage:"Person leicht verletzt, Transport.",need:{R:1},dur:[8,12],rew:75},
+  up:[{p:.12,lage:"Schwere Verletzung, Notarzt erforderlich.",need:{R:1,S:1},dur:[14,22],rew:170}]},
+ {id:"trage",n:"Tragehilfe Rettungsdienst",i:"🛏️",w:6,call:"Patient muss aus dem 3. Stock getragen werden.",
+  base:{lage:"Enges Treppenhaus, Tragehilfe nötig.",need:{L:1,R:1},dur:[8,12],rew:85}},
+ {id:"vublech",n:"Verkehrsunfall",i:"🚗",w:9,call:"Verkehrsunfall, laut Anrufer nur Blechschaden.",
+  base:{lage:"Zwei Fahrzeuge kollidiert, keine Verletzten, Fahrbahn wird gesichert.",need:{H:1},dur:[10,16],rew:90},
+  up:[{p:.35,lage:"Eine leichtverletzte Person.",need:{H:1,R:1},dur:[12,18],rew:150},
+      {p:.12,lage:"Person im Fahrzeug eingeklemmt.",need:{H:1,R:1,S:1},dur:[20,28],rew:300}]},
+ {id:"vupers",n:"Verkehrsunfall mit Personen",i:"🚨",w:6,call:"Verkehrsunfall, mindestens eine Person verletzt.",
+  base:{lage:"Zwei Verletzte, Fahrzeuge auf der Seite.",need:{H:1,R:1},dur:[12,20],rew:170},
+  up:[{p:.3,lage:"Eingeklemmte Person, Fahrzeugbrand droht.",need:{H:1,R:1,S:1,L:1},dur:[20,30],rew:360}]},
+ {id:"pkw",n:"PKW-Brand",i:"🔥",w:7,call:"Fahrzeug brennt am Straßenrand.",
+  base:{lage:"Motorraumbrand, keine Personen im Fahrzeug.",need:{L:1},dur:[8,14],rew:100},
+  up:[{p:.15,lage:"Fahrzeug in Carport, Feuer greift über.",need:{L:2},dur:[14,22],rew:190}]},
+ {id:"kueche",n:"Küchenbrand",i:"🍳",w:6,call:"Rauch aus dem Fenster einer Wohnung, vermutlich Küche.",
+  base:{lage:"Angebranntes Essen, Wohnung verraucht, Bewohner draußen.",need:{L:1},dur:[8,14],rew:80},
+  up:[{p:.35,lage:"Wohnungsbrand, eine Person wird vermisst.",need:{L:2,R:1},dur:[14,22],rew:220},
+      {p:.1,lage:"Mehrgeschossiger Wohnungsbrand, mehrere Personen betroffen.",need:{L:2,D:1,R:2,E:1},dur:[20,32],rew:420}]},
+ {id:"wohnung",n:"Wohnungsbrand",i:"🏠",w:4,call:"Wohnungsbrand, Personen werden vermisst.",
+  base:{lage:"Vollbrand im 1. OG, eine Person gerettet.",need:{L:2,R:1},dur:[14,24],rew:250},
+  up:[{p:.3,lage:"Treppenhaus verraucht, Evakuierung des Hauses.",need:{L:2,D:1,A:1,R:2,E:1},dur:[22,34],rew:450}]},
+ {id:"dach",n:"Dachstuhlbrand",i:"🏚️",w:2,call:"Flammen schlagen aus dem Dach eines Hauses.",
+  base:{lage:"Dachstuhl im Vollbrand, Wasserversorgung nötig.",need:{L:2,D:1,T:1,E:1,R:1},dur:[28,42],rew:550},
+  up:[{p:.25,lage:"Großbrand, Nachbargebäude gefährdet.",need:{L:3,D:1,T:2,E:1,R:2,W:1},dur:[36,50],rew:900}]},
+ {id:"scheune",n:"Scheunenbrand",i:"🌾",w:3,call:"Scheune eines Bauernhofs brennt.",
+  base:{lage:"Scheune im Vollbrand, kein Hydrant in der Nähe.",need:{L:2,T:1,E:1},dur:[24,36],rew:420},
+  up:[{p:.2,lage:"Tiere im angrenzenden Stall, Wasserförderung über lange Strecke.",need:{L:3,T:2,E:1,R:1,W:1},dur:[30,44],rew:650}]},
+ {id:"wald",n:"Waldbrand",i:"🌲",w:3,call:"Rauch aus einem Waldstück, Flächenbrand befürchtet.",zone:"ardennen",zp:.5,
+  base:{lage:"Bodenfeuer auf ca. 0,5 ha.",need:{L:2,T:1},dur:[20,32],rew:260},
+  down:{p:.2,lage:"Unbeaufsichtigtes Lagerfeuer, schnell gelöscht.",need:{L:1},dur:[5,8],rew:70},
+  up:[{p:.25,lage:"Feuer breitet sich im Trockenholz aus.",need:{L:3,T:2,E:1,F:1},dur:[30,45],rew:520}]},
+ {id:"hecke",n:"Hecken- und Flächenbrand",i:"🌿",w:6,call:"Heckenbrand an einem Feldrand.",
+  base:{lage:"Hecke auf 20 m Länge in Brand.",need:{L:1},dur:[8,12],rew:70},
+  up:[{p:.15,lage:"Feuer läuft in ein Getreidefeld.",need:{L:2,T:1},dur:[16,24],rew:150}]},
+ {id:"gas",n:"Gasgeruch",i:"☁️",w:5,call:"Starker Gasgeruch im Treppenhaus eines Mehrfamilienhauses.",
+  base:{lage:"Undichter Gasanschluss, Haus wird belüftet.",need:{L:1},dur:[10,16],rew:90},
+  up:[{p:.25,lage:"Gasleckage im Keller, Evakuierung.",need:{L:2,E:1,R:1},dur:[18,28],rew:230}]},
+ {id:"lkw",n:"LKW-Unfall",i:"🚛",w:3,call:"LKW umgekippt, Kraftstoff läuft aus.",
+  base:{lage:"LKW auf der Seite, Fahrer leicht verletzt, Diesel läuft aus.",need:{H:1,L:1,R:1},dur:[20,32],rew:300},
+  up:[{p:.25,lage:"Fahrer im Führerhaus eingeklemmt, Bergung braucht Kran.",need:{H:1,L:1,R:1,S:1,E:1,C:1},dur:[28,40],rew:560}]},
+ {id:"absturz",n:"Person in Notlage (Absturz)",i:"🧗",w:2,call:"Arbeiter von einem Gerüst gestürzt.",
+  base:{lage:"Schwer verletzte Person, schwieriger Zugang.",need:{H:1,R:1,S:1},dur:[18,28],rew:280}},
+ {id:"katze",n:"Tierrettung",i:"🐈",w:4,call:"Katze sitzt seit Tagen auf einem Baum.",
+  base:{lage:"Katze in 4 m Höhe, Leiter reicht.",need:{L:1},dur:[6,10],rew:40},
+  up:[{p:.2,lage:"Sehr hoher Baum, Leiterfahrzeug nötig.",need:{L:1,D:1},dur:[10,16],rew:90}]},
+ {id:"industrie",n:"Industriebrand",i:"🏭",w:1.5,call:"Brand in einer Lagerhalle, dichter Rauch.",zone:"belval",zp:.4,
+  base:{lage:"Lagerhalle im Vollbrand, Gebäude geräumt.",need:{L:3,D:1,T:1,E:1,R:1,A:1},dur:[35,55],rew:700},
+  up:[{p:.3,lage:"Gefahrstoffe in der Halle, Großlage.",need:{L:4,D:1,T:2,E:1,R:2,S:1,A:2,G:1,N:1,W:1},dur:[45,65],rew:1300}]},
+ // ---- neu: Alltag ----
+ {id:"wespe",n:"Wespennest",i:"🐝",w:6,call:"Wespennest an einem Rollladenkasten.",
+  base:{lage:"Nest in 3 m Höhe, Entfernung mit Leiter.",need:{L:1},dur:[5,9],rew:35}},
+ {id:"co",n:"CO-Warnmelder",i:"⚠️",w:5,call:"CO-Melder in einer Wohnung schlägt Alarm, Bewohner klagen über Kopfschmerzen.",
+  base:{lage:"Erhöhte CO-Werte durch defekte Heizung, zwei Personen leicht betroffen.",need:{L:1,R:1},dur:[10,16],rew:130},
+  up:[{p:.2,lage:"Mehrere Personen bewusstlos, Mehrfamilienhaus wird geräumt.",need:{L:2,R:2,S:1,E:1,A:1},dur:[18,28],rew:330}]},
+ {id:"kamin",n:"Kaminbrand",i:"🧱",w:5,call:"Funkenflug und Rauch aus einem Schornstein.",
+  base:{lage:"Rußbrand im Kamin, Kehrung durch Schornsteinfeger.",need:{L:1},dur:[10,16],rew:80},
+  up:[{p:.2,lage:"Feuer im Dachbereich, Leiter nötig.",need:{L:2,D:1},dur:[16,24],rew:220}]},
+ {id:"heu",n:"Heu- und Strohballenbrand",i:"🌾",w:3,call:"Gelagerte Strohballen am Feldrand brennen.",
+  base:{lage:"30 Ballen brennen, Wasser aus Tank nötig.",need:{L:1,T:1},dur:[16,26],rew:160},
+  up:[{p:.2,lage:"Feuer greift auf Maschinenhalle über.",need:{L:2,T:1,E:1,W:1},dur:[24,36],rew:320}]},
+ {id:"tiefgarage",n:"Tiefgaragenbrand",i:"🅿️",w:2.5,call:"Rauch aus der Tiefgarage eines Wohnblocks.",
+  base:{lage:"Fahrzeugbrand in der Garage, starke Verrauchung.",need:{L:2,A:1,E:1},dur:[22,34],rew:380},
+  up:[{p:.25,lage:"Mehrere Fahrzeuge brennen, Wohnhaus verraucht.",need:{L:3,A:2,D:1,E:1,R:2},dur:[30,44],rew:700}]},
+ {id:"schule",n:"Brandmeldung Schule",i:"🏫",w:3,call:"Brandmeldeanlage in einer Schule ausgelöst.",
+  base:{lage:"Rauch aus Chemieraum, Schule geräumt.",need:{L:1,E:1},dur:[10,16],rew:130},
+  down:{p:.55,lage:"Fehlalarm durch Experiment im Unterricht.",need:{},dur:[3,5],rew:45},
+  up:[{p:.08,lage:"Brand im Dachboden, Schule geräumt.",need:{L:2,D:1,E:1,R:1},dur:[20,30],rew:320}]},
+ {id:"kh",n:"Brandmeldung Krankenhaus",i:"🏥",w:2,call:"Brandmeldeanlage im Krankenhaus ausgelöst.",
+  base:{lage:"Schmorbrand in der Wäscherei, Station betroffen.",need:{L:2,E:1},dur:[12,20],rew:220},
+  down:{p:.6,lage:"Fehlalarm durch Staub in der Lüftung.",need:{L:1},dur:[4,6],rew:60}},
+ {id:"sturm",n:"Sturmschäden (Dach)",i:"🌪️",w:4,call:"Dachziegel nach Sturm lose, drohen auf den Gehweg zu fallen.",
+  base:{lage:"Teile des Daches abgedeckt, Absicherung mit Leiter.",need:{L:1,D:1},dur:[12,20],rew:120},
+  up:[{p:.2,lage:"Dach großflächig abgedeckt, Notsicherung nötig.",need:{L:2,D:1,U:1},dur:[20,32],rew:260}]},
+ {id:"sperrmull",n:"Brennender Container (Recyclingpark)",i:"♻️",w:3,call:"Müllcontainer auf einem Recyclinghof brennt.",
+  base:{lage:"Container im Vollbrand, Wasserversorgung über Tank.",need:{L:1,T:1},dur:[14,22],rew:150}},
+ {id:"reanim",n:"Reanimation",i:"❤️",w:6,call:"Person bewusstlos, atmet nicht.",
+  base:{lage:"Laienreanimation läuft, Notarzt wird benötigt.",need:{R:1,S:1},dur:[14,24],rew:180}},
+ {id:"schwer",n:"Schwerlasttransport",i:"🛌",w:3,call:"Sehr schwere Person muss liegend transportiert werden.",
+  base:{lage:"Patient über 200 kg, Spezialtransport nötig.",need:{Z:1,L:1},dur:[12,20],rew:140}},
+ // ---- neu: Luxemburg-spezifisch / Ortszonen ----
+ {id:"hochwasser",n:"Hochwasser (Straße überflutet)",i:"🌊",w:3,call:"Straße an der Mosel wegen Hochwasser überflutet.",zone:"mosel",zp:.55,
+  base:{lage:"Straße 40 cm unter Wasser, Keller laufen voll.",need:{L:1,O:1},dur:[20,32],rew:220},
+  up:[{p:.25,lage:"Ortsteil großflächig betroffen, Evakuierung.",need:{L:2,O:1,W:1,E:1,R:1},dur:[30,46],rew:480}]},
+ {id:"gewaesser",n:"Gewässerverschmutzung",i:"🐟",w:3,call:"Ölfilm auf der Alzette.",
+  base:{lage:"Öleintrag aus Regenüberlauf, Ölsperre wird gelegt.",need:{H:1,G:1},dur:[20,32],rew:220},
+  up:[{p:.25,lage:"Großflächige Verunreinigung, Fischsterben.",need:{H:1,G:1,L:1,E:1,W:1},dur:[30,44],rew:420}]},
+ {id:"chemie",n:"Chemieunfall im Gewerbebetrieb",i:"⚗️",w:2,call:"Austritt unbekannter Flüssigkeit in einer Produktionshalle.",
+  base:{lage:"Säure ausgetreten, ein Mitarbeiter verletzt.",need:{L:1,G:1,N:1,E:1,R:1},dur:[28,42],rew:560},
+  up:[{p:.25,lage:"Giftige Dämpfe, mehrere Verletzte.",need:{L:2,G:1,N:1,E:1,R:2,S:1,A:1},dur:[36,52],rew:900}]},
+ {id:"flug",n:"Flughafen Findel: Treibstoffaustritt",i:"✈️",w:1.2,call:"Kerosin tritt bei einem Betankungsfahrzeug aus.",zone:"findel",zp:1,
+  base:{lage:"Kerosinlache auf dem Vorfeld, Zündquellen gesichert.",need:{L:2,G:1,E:1},dur:[22,34],rew:420}},
+ {id:"hafen",n:"Brand im Hafen Mertert",i:"🚢",w:1.2,call:"Containerbrand im Hafen Mertert.",zone:"mertert",zp:1,
+  base:{lage:"Container mit unbekanntem Inhalt brennt.",need:{L:2,T:1,E:1,G:1},dur:[26,40],rew:480}},
+ {id:"kletter",n:"Kletterunfall im Müllerthal",i:"🧗",w:2,call:"Kletterer in einer Felswand abgestürzt.",zone:"muellerthal",zp:1,
+  base:{lage:"Verletzter hängt im Seil, Zugang nur zu Fuß.",need:{K:1,R:1,S:1},dur:[26,40],rew:380},
+  up:[{p:.3,lage:"Zwei Verletzte, Hubschrauber nötig.",need:{K:1,R:2,S:1,B:1,E:1},dur:[34,50],rew:620}]},
+ {id:"windrad",n:"Brand Windkraftanlage",i:"🌬️",w:1,call:"Rauch aus der Gondel einer Windkraftanlage.",zone:"ardennen",zp:.6,
+  base:{lage:"Gondelbrand in 90 m Höhe, Absperrung und Höhenrettung.",need:{L:1,K:1,E:1},dur:[28,42],rew:420}},
+ {id:"kran",n:"Baukran umgestürzt",i:"🏗️",w:1.5,call:"Baukran auf einer Baustelle umgestürzt.",
+  base:{lage:"Kran liegt auf Rohbau, eine Person verschüttet.",need:{H:1,C:1,R:1,E:1,U:1},dur:[30,46],rew:560}},
+ {id:"hochhaus",n:"Hochhausbrand",i:"🏢",w:1,call:"Rauch aus mehreren Stockwerken eines Hochhauses.",zone:"kirchberg",zp:1,
+  base:{lage:"Brand im 8. OG, Treppenhaus verraucht.",need:{L:3,T:1,D:1,A:2,E:1,R:2},dur:[34,50],rew:900},
+  up:[{p:.25,lage:"Vollbrand mehrerer Etagen, Massenanfall.",need:{L:4,T:2,D:1,A:3,E:1,R:3,S:1,M:1,W:1},dur:[46,66],rew:1500}]},
+ {id:"altenheim",n:"Brand im Altenheim",i:"🏡",w:1.5,call:"Brandmeldung und Rauch in einer Seniorenresidenz.",
+  base:{lage:"Zimmerbrand, mehrere Bewohner betroffen.",need:{L:2,D:1,A:1,E:1,R:2},dur:[24,36],rew:620},
+  up:[{p:.25,lage:"Evakuierung der gesamten Etage, viele Verletzte.",need:{L:3,D:1,A:2,E:1,R:3,S:1,M:1},dur:[34,50],rew:1000}]},
+ {id:"bus",n:"Busunfall",i:"🚌",w:1.5,call:"Linienbus mit Pkw kollidiert, mehrere Verletzte.",
+  base:{lage:"Bus in Böschung, acht Verletzte.",need:{H:2,R:3,S:1,E:1},dur:[28,42],rew:640},
+  up:[{p:.25,lage:"Massenanfall Verletzter, mehrere Schwerverletzte.",need:{H:2,L:1,R:4,S:2,E:1,M:1,B:1},dur:[38,56],rew:1100}]},
+ // ---- neu: Radweg (Zugang zu Fuß) ----
+ {id:"radweg",n:"Fahrradunfall auf dem Radweg",i:"🚴",w:6,call:"Radfahrer auf der Piste cyclable gestürzt.",ctx:"cycleway",
+  base:{lage:"Radfahrer mit Beinverletzung, nur mit der Trage erreichbar.",need:{R:1},dur:[10,16],rew:100},
+  up:[{p:.2,lage:"Schwere Kopfverletzung, Notarzt gefordert.",need:{R:1,S:1},dur:[16,26],rew:200}]},
+ {id:"mtb",n:"Mountainbiker verunglückt",i:"🚵",w:3,call:"Mountainbiker auf einem Waldweg gestürzt.",ctx:"cycleway",
+  base:{lage:"Verletzter ansprechbar, Waldweg für Fahrzeuge zu eng.",need:{R:1,L:1},dur:[14,22],rew:150},
+  up:[{p:.25,lage:"Schwere Verletzungen, Abtransport per Hubschrauber.",need:{R:1,S:1,L:1,B:1},dur:[20,32],rew:360}]},
+ // ---- neu: Autobahn ----
+ {id:"a_unfall",n:"Unfall auf der Autobahn",i:"🛣️",w:4,call:"Verkehrsunfall auf der Autobahn, Stau bildet sich.",ctx:"motorway",
+  base:{lage:"Zwei Pkw kollidiert, ein Fahrstreifen gesperrt.",need:{H:1,R:1},dur:[16,26],rew:230},
+  up:[{p:.3,lage:"Auffahrunfall am Stauende, mehrere Verletzte.",need:{H:1,L:1,R:2,S:1,E:1},dur:[24,36],rew:460},
+      {p:.1,lage:"LKW-Unfall, Vollsperrung, Fahrer eingeklemmt.",need:{H:2,L:1,C:1,R:2,S:1,E:1},dur:[34,50],rew:720}]},
+ {id:"a_brand",n:"Fahrzeugbrand auf der Autobahn",i:"🔥",w:2.5,call:"Brennendes Fahrzeug auf dem Standstreifen.",ctx:"motorway",
+  base:{lage:"Pkw im Vollbrand, Fahrstreifen gesperrt.",need:{L:2,H:1},dur:[14,22],rew:210},
+  up:[{p:.2,lage:"LKW brennt, Ladung gefährdet.",need:{L:3,T:1,H:1,E:1,R:1},dur:[26,38],rew:420}]},
+ {id:"a_fussg",n:"Person auf der Autobahn",i:"⚠️",w:1.5,call:"Mehrere Anrufer melden eine Person auf der Fahrbahn.",ctx:"motorway",
+  base:{lage:"Person verwirrt, wird gesichert.",need:{H:1,R:1},dur:[12,20],rew:160},
+  up:[{p:.25,lage:"Person angefahren, schwer verletzt.",need:{H:1,R:2,S:1,E:1},dur:[22,34],rew:400}]},
+ {id:"a_oel",n:"Fahrzeugteile / Ölspur Autobahn",i:"🛢️",w:2,call:"Gegenstände und Öl auf der Autobahn.",ctx:"motorway",
+  base:{lage:"Fahrzeugteile auf zwei Fahrstreifen, Ölspur.",need:{H:1},dur:[10,18],rew:100}},
+ {id:"a_gefahr",n:"Gefahrgut-LKW verunfallt (Autobahn)",i:"☣️",w:.8,call:"LKW mit Gefahrgutkennzeichnung auf der Autobahn verunfallt.",ctx:"motorway",
+  base:{lage:"Tank leck, Stoff wird ermittelt, Vollsperrung.",need:{H:1,L:2,G:1,N:1,E:1,R:1},dur:[34,50],rew:760}}
+];
+const REW_MULT = 1.5, MAX_SLOTS = 20, SAVE_KEY = "cgdis-depart-v3";
+
+/* ============ HILFSFUNKTIONEN ============ */
+const $ = s => document.querySelector(s);
+const rnd = (a,b)=>a+Math.random()*(b-a);
+const pick = a => a[Math.floor(Math.random()*a.length)];
+const LON0=5.3, LAT0=49.8, KX=111.32*Math.cos(LAT0*Math.PI/180), KY=110.57;
+const proj=(lat,lon)=>[(lon-LON0)*KX,(LAT0-lat)*KY];
+const unproj=(x,y)=>[LAT0-y/KY, LON0+x/KX];
+function hav(a,b){const r=Math.PI/180,dLa=(b[0]-a[0])*r,dLo=(b[1]-a[1])*r;
+  const s=Math.sin(dLa/2)**2+Math.cos(a[0]*r)*Math.cos(b[0]*r)*Math.sin(dLo/2)**2;return 12742*Math.asin(Math.sqrt(s));}
+function pip(lat,lon,ring){let c=false;for(let i=0,j=ring.length-1;i<ring.length;j=i++){const [xi,yi]=ring[i],[xj,yj]=ring[j];
+  if((yi>lat)!==(yj>lat)&&lon<(xj-xi)*(lat-yi)/(yj-yi)+xi)c=!c;}return c;}
+function countryOf(lat,lon){for(const k of ["LU","BE","FR","DE"])for(const r of GEO[k])if(pip(lat,lon,r))return k;return null;}
+function nearestPlace(lat,lon){let b=null,bd=1e9;for(const p of PLACES){if(p[4]!=="n")continue;const d=hav([lat,lon],[p[1],p[2]]);if(d<bd){bd=d;b=p;}}return [b,bd];}
+function stationPos(st){return [st.lat,st.lon];}
+const fmtMin = s => { const m=Math.max(1,Math.round(s/60)); return m+" min"; };
+const CTAG={LU:"",BE:" · Belgien",FR:" · Frankreich",DE:" · Deutschland"};
+
+/* ============ SPIELZUSTAND ============ */
+let G = null;
+const UI = {tab:"inc", sel:null, picks:new Set(), fold:false, sound:true, stSel:null};
+
+function newGame(cisName){
+  const p = PLACES.find(x=>x[0]===cisName);
+  G = {credits:1500, t:0, speed:1, uid:1, done:0, stations:[], vehicles:[], incidents:[], nextSpawn:90};
+  const st = addStation(p);
+  addVehicle("HLF", st.id, 0);
+  save(); sig="";
+  fitView();
+}
+function addStation(p){
+  const st = {id:G.uid++, name:"CIS "+p[0], place:p[0], lat:p[1], lon:p[2], slots:2, rd:0, mod:{pad:0}};
+  G.stations.push(st); return st;
+}
+function addVehicle(type, stId, slot){
+  const v = {id:G.uid++, type, st:stId, slot, state:2, inc:null, path:null};
+  G.vehicles.push(v); return v;
+}
+const stOf = v => G.stations.find(s=>s.id===v.st);
+function vPos(v){
+  if(v.state===4){const i=incOf(v.inc);return i?[i.lat,i.lon]:stationPos(stOf(v));}
+  if(v.path){const p=v.path;const f=Math.min(1,Math.max(0,(G.t-p.t0-p.delay)/p.dur));
+    return [p.from[0]+(p.to[0]-p.from[0])*f, p.from[1]+(p.to[1]-p.from[1])*f];}
+  return stationPos(stOf(v));
+}
+const incOf = id => G.incidents.find(i=>i.id===id);
+function speedKmh(L,type,rueck,ctx){let v=L<3?40:L<10?55:L<25?70:85;
+  if(ctx==="motorway"&&L>=6)v=95;           // Autobahn: schneller auf langen Strecken
+  v*=TYPES[type].spd;return rueck?v*.85:v;}
+// Straßenkontext des Einsatzes: Autobahn (schneller), enge Zufahrt (große Fahrzeuge langsamer), Radweg (Zugang zu Fuß)
+function travelSec(a,b,type,rueck,inc){
+  const T=TYPES[type];
+  if(T.air){return hav(a,b)/220*3600+(rueck?0:90);}
+  const L=hav(a,b)*1.3; let t=L/speedKmh(L,type,rueck,inc&&inc.ctx)*3600;
+  if(inc&&!rueck){
+    if(T.large&&inc.narrow)t*=1.35;
+    if(inc.ctx==="cycleway")t+=inc.walk;
+  }
+  return t;
+}
+function startPath(v,to,rueck,delay,inc){
+  const from=vPos(v);
+  v.path={from,to,t0:G.t,delay:delay||0,dur:Math.max(20,travelSec(from,to,v.type,rueck,inc))};
+}
+
+/* ============ EINSATZ-LOGIK ============ */
+function match(need, vs){
+  const used=new Set(), fill={};
+  for(const c of CLS){const n=need[c]||0;if(!n)continue;let k=0;
+    const cand=vs.filter(v=>!used.has(v.id)&&COVER[c].includes(v.type)).sort((a,b)=>COVER[c].indexOf(a.type)-COVER[c].indexOf(b.type));
+    for(const v of cand){if(k>=n)break;used.add(v.id);k++;} fill[c]=k;}
+  return {fill,used};
+}
+function canDo(need){const m=match(need,G.vehicles);return CLS.every(c=>(need[c]||0)<=(m.fill[c]||0));}
+function missingOf(need){const m=match(need,G.vehicles);const out={};CLS.forEach(c=>{const d=(need[c]||0)-(m.fill[c]||0);if(d>0)out[c]=d;});return out;}
+function needText(need){const a=CLS.filter(c=>need[c]).map(c=>need[c]+"× "+CLSNAME[c]);return a.length?a.join(", "):"—";}
+
+const nearAnyStation=(lat,lon,km)=>G.stations.some(st=>hav([st.lat,st.lon],[lat,lon])<=km);
+function hasLoc(sc){
+  if(sc.ctx==="motorway")return MWY.some(m=>m.pts.some(p=>nearAnyStation(p[0],p[1],22)));
+  if(sc.zone&&(sc.zp||1)>=1){const z=ZONES[sc.zone];return nearAnyStation(z.lat,z.lon,z.r+12);}
+  return true;
+}
+function pickLocation(sc){
+  if(sc.ctx==="motorway"){
+    for(let k=0;k<40;k++){const m=pick(MWY),i=Math.floor(Math.random()*(m.pts.length-1)),f=Math.random();
+      const a=m.pts[i],b=m.pts[i+1],lat=a[0]+(b[0]-a[0])*f,lon=a[1]+(b[1]-a[1])*f;
+      if(nearAnyStation(lat,lon,22))return {lat,lon,hw:m.n};}
+    return null;}
+  if(sc.zone&&nearAnyStation(ZONES[sc.zone].lat,ZONES[sc.zone].lon,ZONES[sc.zone].r+12)&&Math.random()<(sc.zp||1)){
+    const z=ZONES[sc.zone];
+    for(let k=0;k<30;k++){const [x,y]=proj(z.lat,z.lon),a=Math.random()*6.283,r=Math.sqrt(Math.random())*z.r;
+      const [lat,lon]=unproj(x+Math.cos(a)*r,y+Math.sin(a)*r); if(countryOf(lat,lon))return {lat,lon,zone:z.name};}
+  }
+  for(let k=0;k<30;k++){
+    const st=pick(G.stations);
+    const rad=1.5+Math.pow(Math.random(),1.4)*(7+2.5*Math.min(G.stations.length,6));
+    const ang=Math.random()*Math.PI*2;
+    const [x,y]=proj(st.lat,st.lon);
+    const [lat,lon]=unproj(x+Math.cos(ang)*rad,y+Math.sin(ang)*rad);
+    if(countryOf(lat,lon))return {lat,lon};
+  }
+  return null;
+}
+function spawnIncident(){
+  const active=G.incidents.filter(i=>i.phase!=="done").length;
+  if(active>=G.vehicles.length+2) return;
+  const ok=SC.filter(s=>canDo(s.base.need)&&hasLoc(s));
+  if(!ok.length) return;
+  let tot=ok.reduce((a,s)=>a+s.w,0),r=Math.random()*tot,sc=ok[0];
+  for(const s of ok){r-=s.w;if(r<=0){sc=s;break;}}
+  let truth=sc.base, r2=Math.random(), acc=0;
+  const variants=[]; if(sc.down)variants.push(sc.down); (sc.up||[]).forEach(u=>variants.push(u));
+  for(const v of variants){acc+=v.p; if(r2<acc){ if(canDo(v.need)) truth=v; break; }}
+  const loc=pickLocation(sc); if(!loc) return;
+  const {lat,lon}=loc;
+  const [pl,d]=nearestPlace(lat,lon), c=countryOf(lat,lon);
+  let label,ctx=sc.ctx||null,narrow=false,walk=0;
+  if(ctx==="motorway")label=`${loc.hw} bei ${pl[0]}`;
+  else if(ctx==="cycleway"){label=`Radweg bei ${pl[0]}${CTAG[c]}`;walk=rnd(240,480);}
+  else{label=(loc.zone?loc.zone+", ":"")+(d<1.2?pl[0]:"bei "+pl[0])+CTAG[c];
+    if(!loc.zone&&d<1.5&&Math.random()<.35)narrow=true;}
+  const inc={id:G.uid++,sc,truth,call:sc.call,lat,lon,label,phase:"new",born:G.t,revealed:false,vehicles:[],ctx,narrow,walk,
+    durSec:rnd(truth.dur[0],truth.dur[1])*60,workStart:0,rew:Math.round(truth.rew*REW_MULT*(ctx==="motorway"?1.1:1))};
+  G.incidents.push(inc);
+  toast(`${sc.i} <b>${sc.n}</b><br><span class="small">${label}</span>`,"r"); beep(); sig="";
+}
+const outSec=v=>TYPES[v.type].air?120:60;
+function candidates(inc){
+  const list=[];
+  for(const v of G.vehicles){ if(v.state!==1&&v.state!==2)continue;
+    const delay=v.state===2?outSec(v):0; const eta=delay+travelSec(vPos(v),[inc.lat,inc.lon],v.type,false,inc);
+    list.push({v,eta});}
+  return list.sort((a,b)=>a.eta-b.eta);
+}
+function remainingNeed(inc){
+  const need=inc.revealed?inc.truth.need:inc.sc.base.need;
+  const assigned=inc.vehicles.map(id=>G.vehicles.find(v=>v.id===id)).filter(Boolean);
+  const m=match(need,assigned), rem={};
+  CLS.forEach(c=>{const d=(need[c]||0)-(m.fill[c]||0);if(d>0)rem[c]=d;});
+  return rem;
+}
+function suggest(inc){
+  const rem=remainingNeed(inc), cands=candidates(inc), pickSet=new Set();
+  for(const c of CLS){let n=rem[c]||0;
+    for(const x of cands){ if(n<=0)break; if(pickSet.has(x.v.id))continue; if(COVER[c].includes(x.v.type)){pickSet.add(x.v.id);n--;} } }
+  return pickSet;
+}
+function dispatch(inc, ids){
+  let n=0;
+  for(const id of ids){const v=G.vehicles.find(x=>x.id===id); if(!v||(v.state!==1&&v.state!==2))continue;
+    startPath(v,[inc.lat,inc.lon],false,v.state===2?outSec(v):0,inc); v.state=3; v.inc=inc.id; inc.vehicles.push(v.id); n++;}
+  if(n&&inc.phase==="new")inc.phase="active";
+  if(n)toast(`📟 ${n} Fahrzeug${n>1?"e":""} alarmiert`,"b");
+  UI.picks.clear(); sig=""; save();
+}
+function release(v){
+  const inc=incOf(v.inc); if(inc)inc.vehicles=inc.vehicles.filter(id=>id!==v.id);
+  startPath(v,stationPos(stOf(v)),true,0); // Position noch mit altem Status berechnen
+  v.inc=null; v.state=1;
+}
+function abort(inc){
+  inc.vehicles.map(id=>G.vehicles.find(v=>v.id===id)).filter(Boolean).forEach(release);
+  inc.vehicles=[]; inc.phase="done"; toast("Einsatz abgebrochen","");
+  G.incidents=G.incidents.filter(i=>i!==inc); if(UI.sel===inc.id)UI.sel=null; sig=""; save();
+}
+function finish(inc){
+  inc.phase="done"; G.credits+=inc.rew; G.done++;
+  toast(`✅ ${inc.sc.n} abgeschlossen: <b>+${inc.rew} ₡</b>`,"g");
+  inc.vehicles.map(id=>G.vehicles.find(v=>v.id===id)).filter(Boolean).forEach(release);
+  G.incidents=G.incidents.filter(i=>i!==inc); if(UI.sel===inc.id)UI.sel=null; sig=""; save();
+}
+function step(dt){
+  G.t+=dt;
+  for(const v of G.vehicles){
+    if(v.state===3&&v.path&&G.t>=v.path.t0+v.path.delay+v.path.dur){
+      v.state=4; v.path=null; const inc=incOf(v.inc);
+      if(inc){ if(!inc.revealed){inc.revealed=true; toast(`📻 <b>Lage vor Ort</b> – ${inc.sc.n}<br><span class="small">${inc.truth.lage}</span>`,"b"); beep(660);}
+        sig=""; }
+    }
+    if(v.state===1&&v.path&&G.t>=v.path.t0+v.path.dur){v.state=2;v.path=null;sig="";}
+  }
+  for(const inc of G.incidents.slice()){
+    if(inc.phase==="new"&&G.t-inc.born>40*60){toast(`${inc.sc.i} ${inc.sc.n}: Meldung erledigt (Selbsthilfe)`,""); G.incidents=G.incidents.filter(i=>i!==inc); if(UI.sel===inc.id)UI.sel=null; sig=""; continue;}
+    if(inc.phase==="active"&&inc.revealed){
+      const onScene=inc.vehicles.map(id=>G.vehicles.find(v=>v.id===id)).filter(v=>v&&v.state===4);
+      const m=match(inc.truth.need,onScene);
+      if(CLS.every(c=>(inc.truth.need[c]||0)<=(m.fill[c]||0))){inc.phase="work";inc.workStart=G.t;sig="";}
+    }
+    if(inc.phase==="work"&&G.t-inc.workStart>=inc.durSec) finish(inc);
+  }
+  if(G.t>=G.nextSpawn){
+    spawnIncident();
+    const n=G.vehicles.length, interval=Math.max(3,9/(0.6+0.4*n));
+    G.nextSpawn=G.t+interval*60*rnd(.7,1.3);
+  }
+}
+
+/* ============ KARTE ============ */
+const cv=$("#map"), cx=cv.getContext("2d");
+let W=0,H=0,DPR=1; const V={s:6,ox:0,oy:0,min:3,max:400};
+const RINGS={}; for(const k in GEO)RINGS[k]=GEO[k].map(r=>r.map(p=>proj(p[1],p[0])));
+function resize(){const r=cv.getBoundingClientRect();DPR=Math.min(2,window.devicePixelRatio||1);W=r.width;H=r.height;cv.width=W*DPR;cv.height=H*DPR;cx.setTransform(DPR,0,0,DPR,0,0);}
+function fitView(){
+  const [x0,y0]=proj(50.2,5.7),[x1,y1]=proj(49.43,6.56);
+  const s=Math.min(W/(x1-x0+14),H/(y1-y0+14)); V.s=s; V.min=s*.5; V.max=s*60;
+  V.ox=W/2-((x0+x1)/2)*s; V.oy=H/2-((y0+y1)/2)*s;
+}
+function centerOn(lat,lon,minS){const [x,y]=proj(lat,lon); if(minS&&V.s<minS)V.s=minS; V.ox=W/2-x*V.s; V.oy=H/2-y*V.s;}
+const S2=(x,y)=>[V.ox+x*V.s,V.oy+y*V.s];
+function zoomAt(px,py,f){const ns=Math.min(V.max,Math.max(V.min,V.s*f));f=ns/V.s;V.ox=px-(px-V.ox)*f;V.oy=py-(py-V.oy)*f;V.s=ns;}
+const ptr=new Map(); let pinch=0, moved=0, downAt=null;
+cv.addEventListener("pointerdown",e=>{cv.setPointerCapture(e.pointerId);ptr.set(e.pointerId,[e.clientX,e.clientY]);moved=0;downAt=[e.clientX,e.clientY];
+  if(ptr.size===2){const a=[...ptr.values()];pinch=Math.hypot(a[0][0]-a[1][0],a[0][1]-a[1][1]);}});
+cv.addEventListener("pointermove",e=>{
+  if(!ptr.has(e.pointerId))return; const p=ptr.get(e.pointerId);
+  if(ptr.size===1){V.ox+=e.clientX-p[0];V.oy+=e.clientY-p[1];moved+=Math.abs(e.clientX-p[0])+Math.abs(e.clientY-p[1]);}
+  else if(ptr.size===2){ptr.set(e.pointerId,[e.clientX,e.clientY]);const a=[...ptr.values()];const d=Math.hypot(a[0][0]-a[1][0],a[0][1]-a[1][1]);
+    const r=cv.getBoundingClientRect();zoomAt((a[0][0]+a[1][0])/2-r.left,(a[0][1]+a[1][1])/2-r.top,d/pinch);pinch=d;moved+=10;}
+  ptr.set(e.pointerId,[e.clientX,e.clientY]);});
+cv.addEventListener("pointerup",e=>{ptr.delete(e.pointerId);
+  if(moved<8&&downAt&&G){const r=cv.getBoundingClientRect();mapTap(e.clientX-r.left,e.clientY-r.top);}});
+cv.addEventListener("pointercancel",e=>ptr.delete(e.pointerId));
+cv.addEventListener("wheel",e=>{e.preventDefault();const r=cv.getBoundingClientRect();zoomAt(e.clientX-r.left,e.clientY-r.top,e.deltaY<0?1.2:1/1.2);},{passive:false});
+function mapTap(px,py){
+  let best=null,bd=22;
+  for(const i of G.incidents){const [x,y]=S2(...proj(i.lat,i.lon));const d=Math.hypot(x-px,y-py);if(d<bd){bd=d;best=["i",i];}}
+  for(const s of G.stations){const [x,y]=S2(...proj(s.lat,s.lon));const d=Math.hypot(x-px,y-py);if(d<bd){bd=d;best=["s",s];}}
+  if(!best)return;
+  if(best[0]==="i"){UI.tab="inc";UI.sel=best[1].id;UI.picks.clear();UI.fold=false;sig="";}
+  else{UI.tab="st";UI.stSel=best[1].id;UI.fold=false;sig="";}
+}
+function draw(now){
+  cx.fillStyle="#1e2733";cx.fillRect(0,0,W,H);
+  const fills={BE:"#222c39",FR:"#1d2632",DE:"#252f3d"};
+  for(const k of ["BE","FR","DE"]){cx.fillStyle=fills[k];for(const r of RINGS[k]){cx.beginPath();r.forEach((p,i)=>{const [x,y]=S2(p[0],p[1]);i?cx.lineTo(x,y):cx.moveTo(x,y);});cx.closePath();cx.fill();}}
+  cx.fillStyle="#2c3c50";cx.strokeStyle="#6fa8dc";cx.lineWidth=1.6;
+  for(const r of RINGS.LU){cx.beginPath();r.forEach((p,i)=>{const [x,y]=S2(p[0],p[1]);i?cx.lineTo(x,y):cx.moveTo(x,y);});cx.closePath();cx.fill();cx.stroke();}
+  // Ländernamen
+  cx.textAlign="center";cx.fillStyle="rgba(147,160,178,.28)";cx.font="700 "+Math.min(34,Math.max(12,V.s*3.2))+"px system-ui";
+  [["BELGIEN",49.93,5.5],["FRANKREICH",49.28,5.85],["DEUTSCHLAND",49.93,6.8],["LUXEMBURG",49.78,6.05]].forEach(([t,la,lo])=>{const [x,y]=S2(...proj(la,lo));cx.fillText(t,x,y);});
+  // Orte
+  cx.font="11px system-ui";
+  for(const p of PLACES){const [x,y]=S2(...proj(p[1],p[2]));if(x<-30||y<-10||x>W+30||y>H+10)continue;
+    if(p[4]==="c"||p[4]==="f"){const own=G&&G.stations.some(t=>t.place===p[0]);const r=p[4]==="c"?(own?4.5:3):2.5;
+      cx.fillStyle=p[4]==="f"?"#6b7a90":(own?"#ff6a4d":"#c25a4a");cx.fillRect(x-r,y-r,2*r,2*r);
+      if(V.s>(p[4]==="c"?12:16)){cx.fillStyle=p[4]==="f"?"#74839a":"#d9a79e";cx.fillText((p[4]==="c"?"CIS ":"")+p[0],x,y-7);}continue;}
+    const show=p[5]==="big"||V.s>9;
+    cx.fillStyle=p[3]==="LU"?"#7f93ab":"#5d6c80";cx.beginPath();cx.arc(x,y,2,0,7);cx.fill();
+    if(show){cx.fillStyle=p[3]==="LU"?"#a9b8cb":"#74839a";cx.fillText(p[0],x,y-6);}}
+  if(!G)return;
+  // Fahrwege
+  cx.lineWidth=1.2;cx.setLineDash([4,4]);
+  for(const v of G.vehicles){if(v.state!==3&&v.state!==1)continue;if(!v.path)continue;
+    const a=S2(...proj(...vPos(v))),b=S2(...proj(...v.path.to));cx.strokeStyle=v.state===3?"rgba(240,170,60,.7)":"rgba(147,160,178,.45)";
+    cx.beginPath();cx.moveTo(a[0],a[1]);cx.lineTo(b[0],b[1]);cx.stroke();}
+  cx.setLineDash([]);
+  // Wachen
+  for(const s of G.stations){const [x,y]=S2(...proj(s.lat,s.lon));
+    cx.fillStyle="#e5483a";cx.strokeStyle="#fff";cx.lineWidth=2;cx.beginPath();cx.arc(x,y,8,0,7);cx.fill();cx.stroke();
+    cx.fillStyle="#fff";cx.font="700 9px system-ui";cx.fillText("F",x,y+3.2);
+    cx.font="600 11px system-ui";cx.fillStyle="#ffd1cc";cx.fillText(s.name,x,y+22);}
+  // Einsätze
+  const pulse=(Math.sin(now/260)+1)/2;
+  for(const i of G.incidents){const [x,y]=S2(...proj(i.lat,i.lon));
+    const col=i.phase==="new"?"#e5483a":i.phase==="active"?"#f0a030":"#4a9be8";
+    if(i.phase==="new"){cx.strokeStyle="rgba(229,72,58,"+(.7-pulse*.6)+")";cx.lineWidth=3;cx.beginPath();cx.arc(x,y,15+pulse*10,0,7);cx.stroke();}
+    cx.fillStyle="#10151c";cx.strokeStyle=col;cx.lineWidth=3;cx.beginPath();cx.arc(x,y,14,0,7);cx.fill();cx.stroke();
+    cx.font="15px system-ui";cx.fillStyle="#fff";cx.fillText(i.sc.i,x,y+5.5);
+    if(UI.sel===i.id){cx.strokeStyle="#fff";cx.lineWidth=1.5;cx.beginPath();cx.arc(x,y,19,0,7);cx.stroke();}
+    if(i.phase==="work"){const f=Math.min(1,(G.t-i.workStart)/i.durSec);cx.strokeStyle="#3fb67a";cx.lineWidth=3;cx.beginPath();cx.arc(x,y,19,-Math.PI/2,-Math.PI/2+f*Math.PI*2);cx.stroke();}}
+  // Fahrzeuge
+  cx.font="700 8px system-ui";
+  for(const v of G.vehicles){if(v.state===2)continue;const p=vPos(v);const [x,y]=S2(...proj(p[0],p[1]));
+    let ox=0,oy=0; if(v.state===4){const k=(v.id%7)-3;ox=k*9;oy=20;}
+    cx.fillStyle=TYPES[v.type].col;cx.strokeStyle="#fff";cx.lineWidth=1.2;const tw=Math.max(20,cx.measureText(TYPES[v.type].n).width+8);cx.beginPath();cx.roundRect?cx.roundRect(x+ox-tw/2,y+oy-6,tw,12,3):cx.rect(x+ox-tw/2,y+oy-6,tw,12);cx.fill();cx.stroke();
+    cx.fillStyle="#fff";cx.fillText(TYPES[v.type].n,x+ox,y+oy+3);}
+  cx.textAlign="left";cx.fillStyle="rgba(147,160,178,.6)";cx.font="10px system-ui";
+  cx.fillText("Natural Earth · Wachen: OpenStreetMap · Fahrwege schematisch",8,H-8);
+}
+
+/* ============ AUDIO ============ */
+let AC=null;
+function beep(f){ if(!UI.sound)return; try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();
+  const o=AC.createOscillator(),g=AC.createGain();o.frequency.value=f||880;o.type="sine";g.gain.value=.05;o.connect(g);g.connect(AC.destination);
+  o.start();o.stop(AC.currentTime+.18);}catch(e){} }
+
+/* ============ UI ============ */
+let sig="";
+function toast(html,cls){const t=document.createElement("div");t.className="toast "+(cls||"");t.innerHTML=html;$("#toasts").appendChild(t);
+  setTimeout(()=>t.remove(),4200);while($("#toasts").children.length>2)$("#toasts").firstChild.remove();}
+function showModal(html){$("#mbox").innerHTML=html;$("#modal").classList.add("on");}
+function closeModal(){$("#modal").classList.remove("on");}
+$("#modal").addEventListener("click",e=>{if(e.target.id==="modal"&&G)closeModal();});
+
+function renderSpeeds(){
+  $("#speeds").innerHTML=[[0,"⏸"],[1,"1×"],[2,"2×"],[4,"4×"],[8,"8×"]].map(([s,l])=>`<button data-act="speed" data-v="${s}" class="${G&&G.speed===s?"on":""}">${l}</button>`).join("");
+}
+const stateName=v=>({2:"auf Wache",1:"Rückfahrt (frei)",3:"Anfahrt",4:"an Einsatzstelle"})[v.state];
+const vt=t=>`<span class="vt" style="background:${TYPES[t].col}">${TYPES[t].n}</span>`;
+
+function needRows(inc){
+  const need=inc.truth.need, assigned=inc.vehicles.map(id=>G.vehicles.find(v=>v.id===id)).filter(Boolean);
+  const onScene=assigned.filter(v=>v.state===4), mo=match(need,onScene), ma=match(need,assigned);
+  const rows=CLS.filter(c=>need[c]).map(c=>{const have=mo.fill[c]||0,en=(ma.fill[c]||0)-have;
+    return `<span class="chip ${have>=need[c]?"ok":""}">${CLSNAME[c]} ${have}/${need[c]}${en>0?` (+${en} unterwegs)`:""}</span>`;});
+  return rows.length?rows.join(""):`<span class="chip ok">Kein Kräftebedarf</span>`;
+}
+function ctxChips(inc){
+  let h="";
+  if(inc.ctx==="motorway")h+=`<span class="chip">🛣️ Autobahn: schnelle Anfahrt, Absicherung nötig</span>`;
+  if(inc.ctx==="cycleway")h+=`<span class="chip">🚴 Radweg: Zugang zu Fuß (+${Math.round(inc.walk/60)} min)</span>`;
+  if(inc.narrow)h+=`<span class="chip">↔️ Enge Zufahrt: große Fahrzeuge langsamer</span>`;
+  return h?`<div style="margin-top:6px">${h}</div>`:"";
+}
+function renderInc(){
+  if(UI.sel){const inc=incOf(UI.sel); if(!inc){UI.sel=null;return renderInc();}
+    const assigned=inc.vehicles.map(id=>G.vehicles.find(v=>v.id===id)).filter(Boolean);
+    const rem=remainingNeed(inc), missing=CLS.some(c=>rem[c]);
+    let h=`<div class="row" style="margin-bottom:8px"><button class="btn sm" data-act="back">← Liste</button><div class="sp"></div><button class="btn sm" data-act="center" data-id="${inc.id}">📍 Karte</button></div>
+    <div class="card"><div class="row"><div class="ico">${inc.sc.i}</div><div class="sp"><div class="t1">${inc.sc.n}</div><div class="t2">${inc.label}</div></div>
+    <span class="chip ${inc.phase==="new"?"new":inc.phase==="active"?"act":"wrk"}">${inc.phase==="new"?"Neu":inc.phase==="active"?"Läuft":"Abarbeitung"}</span></div>
+    <div class="t2" style="margin-top:8px">📞 „${inc.call}“</div>${ctxChips(inc)}`;
+    if(inc.revealed)h+=`<div style="margin-top:6px">📻 <b>Lage:</b> ${inc.truth.lage}</div><div style="margin-top:4px">${needRows(inc)}</div>`;
+    else h+=`<div class="t2" style="margin-top:6px">Empfehlung zum Stichwort: ${CLS.filter(c=>inc.sc.base.need[c]).map(c=>`<span class="chip">${inc.sc.base.need[c]}× ${CLSNAME[c]}</span>`).join("")}<br>Die Lage vor Ort kann abweichen – das erste Fahrzeug meldet sie.</div>`;
+    if(inc.phase==="work")h+=`<div class="bar" style="margin-top:8px"><i data-prog="${inc.id}"></i></div><div class="t2" style="margin-top:4px">Belohnung: ${inc.rew} ₡</div>`;
+    else h+=`<div class="t2" style="margin-top:4px">Belohnung: ${inc.rew} ₡</div>`;
+    h+=`</div>`;
+    if(assigned.length){h+=`<h3>Eingesetzte Fahrzeuge</h3><div class="card" style="padding:4px 10px">`+assigned.map(v=>`<div class="cand">${vt(v.type)}<div class="sp"><div>${stOf(v).name}</div><div class="t2">${stateName(v)}${v.state===3?` · <span data-eta="${v.id}"></span>`:""}</div></div>${inc.phase!=="work"?`<button class="btn sm" data-act="release" data-id="${v.id}">Zurück</button>`:""}</div>`).join("")+`</div>`;}
+    if(inc.phase!=="work"){
+      const cands=candidates(inc);
+      h+=`<h3>${missing||!inc.revealed?"Fahrzeuge alarmieren":"Verstärkung nachfordern"}</h3><div class="card" style="padding:4px 10px">`;
+      h+=cands.length?cands.slice(0,40).map(({v,eta})=>`<label class="cand"><input type="checkbox" data-act="pick" data-id="${v.id}" ${UI.picks.has(v.id)?"checked":""}>${vt(v.type)}<div class="sp"><div>${stOf(v).name}</div><div class="t2">${stateName(v)}</div></div><b>${fmtMin(eta)}</b></label>`).join(""):`<div class="t2" style="padding:10px 0">Kein Fahrzeug frei.</div>`;
+      h+=`</div><div class="sticky"><button class="btn" data-act="suggest">Vorschlag</button><button class="btn pri sp" data-act="alarm" ${UI.picks.size?"":"disabled"}>Alarmieren (${UI.picks.size})</button></div>`;
+    }
+    h+=`<div style="margin-top:10px"><button class="btn sm" data-act="abort" data-id="${inc.id}">Einsatz abbrechen</button></div>`;
+    return h;}
+  let h="";
+  const free=G.vehicles.filter(v=>v.state===1||v.state===2).length;
+  h+=`<div class="t2" style="margin-bottom:8px">Fahrzeuge: <b>${free}</b> frei · <b>${G.vehicles.length-free}</b> im Einsatz · erledigte Einsätze: <b>${G.done}</b></div>`;
+  if(!G.incidents.length)h+=`<div class="card t2">Keine laufenden Einsätze. Der nächste Notruf kommt bestimmt …<br>Tipp: Mit mehr Fahrzeugen kommen auch größere Einsätze.</div>`;
+  for(const i of G.incidents){h+=`<div class="card tap" data-act="open" data-id="${i.id}"><div class="row"><div class="ico">${i.sc.i}</div><div class="sp"><div class="t1">${i.sc.n}</div><div class="t2">${i.label}</div></div>
+    <div style="text-align:right"><span class="chip ${i.phase==="new"?"new":i.phase==="active"?"act":"wrk"}">${i.phase==="new"?"Neu":i.phase==="active"?"Läuft":"Abarbeitung"}</span><div class="t2">${i.vehicles.length} Fzg.</div></div></div></div>`;}
+  return h;
+}
+const MODS={
+ pad:{n:"Hubschrauber-Landeplatz",max:1,cost:[2500],ic:"🚁",d:l=>l?"vorhanden":"nötig für Air Rescue"}
+};
+const rdCost=st=>300+st.rd*120, MAX_RD=10;
+function facade(st){
+  const cells=[];for(let k=0;k<st.slots;k++)cells.push({kind:"fw",slot:k});for(let k=0;k<st.rd;k++)cells.push({kind:"rd",slot:100+k});
+  if(st.mod.pad)cells.push({kind:"pad",slot:900});
+  const per=6,rows=Math.max(1,Math.ceil(cells.length/per)),cw=56,W=per*cw+16,H=30+rows*58+8;
+  let g=`<svg class="fac" viewBox="0 0 ${W} ${H}" width="100%"><rect x="0" y="0" width="${W}" height="${H}" rx="8" fill="#1a212b"/>`
+   +`<rect x="4" y="4" width="${W-8}" height="22" rx="4" fill="#3b4656"/><text x="${W/2}" y="19" text-anchor="middle" fill="#fff" font-size="12" font-weight="700" font-family="system-ui">${st.name}</text>`
+   +"";
+  cells.forEach((c,i)=>{const x=8+(i%per)*cw,y=30+Math.floor(i/per)*58;
+    const v=G.vehicles.find(q=>q.st===st.id&&q.slot===c.slot);const home=v&&v.state===2;
+    const door=c.kind==="rd"?"#e8edf2":c.kind==="pad"?"#2c4a3a":"#7a2a24";
+    g+=`<g ${v?"":`data-act="buyveh" data-st="${st.id}" data-slot="${c.slot}"`} style="cursor:pointer"><rect x="${x}" y="${y}" width="${cw-4}" height="52" rx="4" fill="#0f141b" stroke="${v?"#56667c":"#44546a"}" ${v?"":'stroke-dasharray="4 3"'}/>`;
+    if(c.kind==="pad")g+=`<circle cx="${x+26}" cy="${y+26}" r="20" fill="none" stroke="#7cc79a" stroke-width="2"/><text x="${x+26}" y="${y+32}" text-anchor="middle" fill="#7cc79a" font-size="18" font-weight="700">H</text>`;
+    if(v){ if(home){g+=`<rect x="${x+2}" y="${y+2}" width="${cw-8}" height="4" fill="${door}"/>`+`<svg x="${x+1}" y="${y+10}" width="${cw-6}" height="30" viewBox="0 0 96 44">${vShape(v.type)}</svg>`;
+        g+=`<text x="${x+26}" y="${y+49}" text-anchor="middle" fill="#8fd6a2" font-size="9">${TYPES[v.type].n}</text>`;}
+      else g+=`<text x="${x+26}" y="${y+22}" text-anchor="middle" fill="#8a96a8" font-size="9">${TYPES[v.type].n}</text><text x="${x+26}" y="${y+36}" text-anchor="middle" fill="#8a96a8" font-size="9">im Einsatz</text>`; }
+    else if(c.kind!=="pad")g+=`<rect x="${x+2}" y="${y+2}" width="${cw-8}" height="4" fill="${door}" opacity=".55"/><text x="${x+26}" y="${y+33}" text-anchor="middle" fill="#8a96a8" font-size="20">＋</text><text x="${x+26}" y="${y+48}" text-anchor="middle" fill="#6d7a8c" font-size="8">${c.kind==="rd"?"RD":"FW"}-Platz</text>`;
+    else g+=`<text x="${x+26}" y="${y+48}" text-anchor="middle" fill="#6d7a8c" font-size="8">Landeplatz</text>`;
+    g+=`</g>`;});
+  return g+`</svg>`;
+}
+const slotCost=st=>250+Math.max(0,st.slots-2)*90;
+function renderSt(){
+  let h=`<div class="t2" style="margin-bottom:8px">Tippe auf ein freies Tor, um ein Fahrzeug zu kaufen. Rot = Feuerwehr, weiß = Rettungsdienst.</div>`;
+  for(const st of G.stations){
+    const nv=G.vehicles.filter(v=>v.st===st.id).length;
+    h+=`<div class="card" id="st${st.id}" ${UI.stSel===st.id?'style="border-color:var(--red)"':""}><div class="row"><div class="sp"><div class="t1">${st.name}</div><div class="t2">${nv} Fahrzeuge · Feuerwehr ${st.slots}/${MAX_SLOTS} · Rettungsdienst ${st.rd}/${MAX_RD}</div></div>
+    <button class="btn sm" data-act="center-st" data-id="${st.id}">📍</button></div>${facade(st)}
+    <div class="grid2" style="margin:6px 0"><button class="btn sm" data-act="buyslot" data-id="${st.id}" ${st.slots>=MAX_SLOTS||G.credits<slotCost(st)?"disabled":""}>🚒 FW-Tor · ${slotCost(st)} ₡</button><button class="btn sm" data-act="buyrd" data-id="${st.id}" ${st.rd>=MAX_RD||G.credits<rdCost(st)?"disabled":""}>🚑 RD-Tor · ${rdCost(st)} ₡</button></div>
+    <div class="t2" style="margin:4px 0">Ausbau</div>`;
+    for(const k in MODS){const M=MODS[k],l=st.mod[k]||0,done=l>=M.max,cost=M.cost[l];
+      h+=`<div class="row" style="padding:3px 0"><div class="ico" style="font-size:18px;width:26px">${M.ic}</div><div class="sp"><div style="font-size:13px">${M.n} ${M.max>1?`<span class="t2">Stufe ${l}/${M.max}</span>`:""}</div><div class="t2">${M.d(l)}${!done&&M.max>1?` → ${M.d(l+1)}`:""}</div></div>
+      <button class="btn sm" data-act="upmod" data-id="${st.id}" data-m="${k}" ${done||G.credits<cost?"disabled":""}>${done?"fertig":cost+" ₡"}</button></div>`;}
+    h+=`</div>`;}
+  return h;
+}
+const stationCost=()=>2500+(G.stations.length-1)*600;
+function renderBuild(){
+  let h=`<h3>Neue Wache eröffnen</h3><div class="t2" style="margin-bottom:6px">Kosten: <b>${stationCost()} ₡</b> (inkl. 2 Stellplätze).</div><div class="grid2">`;
+  const owned=new Set(G.stations.map(s=>s.place));
+  for(const p of CIS){if(owned.has(p[0]))continue;
+    const d=Math.min(...G.stations.map(s=>hav([s.lat,s.lon],[p[1],p[2]])));
+    h+=`<button class="btn" data-act="newst" data-name="${p[0]}" ${G.credits<stationCost()?"disabled":""}>${p[0]}<br><span class="small">${d.toFixed(0)} km entfernt</span></button>`;}
+  h+=`</div><h3>Einsatzarten</h3>`;
+  for(const s of SC){const m=missingOf(s.base.need);const ok=!Object.keys(m).length;
+    h+=`<div class="row" style="padding:3px 0"><div class="ico" style="font-size:18px;width:26px">${s.i}</div><div class="sp">${s.n}</div><div class="t2">${ok?"✔":"🔒 "+CLS.filter(c=>m[c]).map(c=>CLSNAME[c]).join(", ")}</div></div>`;}
+  return h;
+}
+function renderPanel(){
+  const newN=G.incidents.filter(i=>i.phase==="new").length;
+  $("#tabs").innerHTML=`<button data-act="tab" data-v="inc" class="${UI.tab==="inc"?"on":""}">Einsätze${newN?`<span class="bd">${newN}</span>`:""}</button><button data-act="tab" data-v="st" class="${UI.tab==="st"?"on":""}">Wachen</button><button data-act="tab" data-v="bld" class="${UI.tab==="bld"?"on":""}">Ausbau</button><button id="fold" data-act="fold">${UI.fold?"▲":"▼"}</button>`;
+  $("#panel").classList.toggle("min",UI.fold);
+  const body=$("#pbody"), sc=body.scrollTop;
+  body.innerHTML=UI.tab==="inc"?renderInc():UI.tab==="st"?renderSt():renderBuild();
+  body.scrollTop=sc;
+  if(UI.tab==="st"&&UI.stSel){const e=$("#st"+UI.stSel);if(e)e.scrollIntoView({block:"nearest"});}
+}
+function makeSig(){
+  return [UI.tab,UI.sel,UI.fold,UI.stSel,Math.floor(G.credits),G.stations.map(s=>s.id+":"+s.slots+":"+s.rd+":"+Object.values(s.mod).join("")).join(),
+   G.vehicles.map(v=>v.id+v.state+(v.inc||"")).join(),G.incidents.map(i=>i.id+i.phase+(i.revealed?1:0)+i.vehicles.length).join()].join("|");
+}
+function tickUi(){
+  $("#credits").textContent="₡ "+Math.floor(G.credits).toLocaleString("de-DE");
+  document.querySelectorAll("[data-eta]").forEach(e=>{const v=G.vehicles.find(x=>x.id==e.dataset.eta);if(v&&v.path){const left=v.path.t0+v.path.delay+v.path.dur-G.t;e.textContent="noch "+fmtMin(left);}});
+  document.querySelectorAll("[data-prog]").forEach(e=>{const i=incOf(+e.dataset.prog);if(i)e.style.width=Math.min(100,(G.t-i.workStart)/i.durSec*100)+"%";});
+}
+document.addEventListener("click",e=>{
+  const t=e.target.closest("[data-act]"); if(!t||!G&&t.dataset.act!=="start")return;
+  const a=t.dataset.act, id=+t.dataset.id;
+  if(a==="speed"){G.speed=+t.dataset.v;renderSpeeds();save();}
+  else if(a==="tab"){UI.tab=t.dataset.v;UI.sel=null;UI.fold=false;sig="";}
+  else if(a==="fold"){UI.fold=!UI.fold;sig="";}
+  else if(a==="open"){UI.sel=id;UI.picks.clear();sig="";const i=incOf(id);if(i)centerOn(i.lat,i.lon,Math.max(V.s,10));}
+  else if(a==="back"){UI.sel=null;UI.picks.clear();sig="";}
+  else if(a==="center"){const i=incOf(id);if(i)centerOn(i.lat,i.lon,Math.max(V.s,10));}
+  else if(a==="center-st"){const s=G.stations.find(x=>x.id===id);if(s)centerOn(s.lat,s.lon,Math.max(V.s,10));}
+  else if(a==="pick"){if(t.checked)UI.picks.add(id);else UI.picks.delete(id);sig="";}
+  else if(a==="suggest"){const i=incOf(UI.sel);if(i){UI.picks=suggest(i);sig="";}}
+  else if(a==="alarm"){const i=incOf(UI.sel);if(i)dispatch(i,[...UI.picks]);}
+  else if(a==="release"){const v=G.vehicles.find(x=>x.id===id);if(v){release(v);sig="";}}
+  else if(a==="abort"){const i=incOf(id);if(i)abort(i);}
+  else if(a==="buyslot"){const s=G.stations.find(x=>x.id===id);if(s&&s.slots<MAX_SLOTS&&G.credits>=slotCost(s)){G.credits-=slotCost(s);s.slots++;sig="";save();}}
+  else if(a==="buyveh"){openBuyVeh(+t.dataset.st,+t.dataset.slot);}
+  else if(a==="buyrd"){const s=G.stations.find(x=>x.id===id);if(s&&s.rd<MAX_RD&&G.credits>=rdCost(s)){G.credits-=rdCost(s);s.rd++;sig="";save();}}
+  else if(a==="upmod"){const s=G.stations.find(x=>x.id===id),M=MODS[t.dataset.m];if(s&&M){const l=s.mod[t.dataset.m]||0;if(l<M.max&&G.credits>=M.cost[l]){G.credits-=M.cost[l];s.mod[t.dataset.m]=l+1;toast(`🔧 ${M.n} ausgebaut`,"g");sig="";save();}}}
+  else if(a==="dobuy"){const st=+t.dataset.st,slot=+t.dataset.slot,ty=t.dataset.type;if(G.credits>=TYPES[ty].price){G.credits-=TYPES[ty].price;addVehicle(ty,st,slot);toast(`🚒 ${TYPES[ty].long} gekauft`,"g");closeModal();sig="";save();}}
+  else if(a==="newst"){const p=PLACES.find(x=>x[0]===t.dataset.name);if(p&&G.credits>=stationCost()){G.credits-=stationCost();const s=addStation(p);UI.tab="st";UI.stSel=s.id;toast(`🏢 ${s.name} eröffnet`,"g");sig="";save();centerOn(s.lat,s.lon,Math.max(V.s,8));}}
+  else if(a==="start"){newGame(t.dataset.name);closeModal();renderSpeeds();}
+  else if(a==="close"){closeModal();}
+  else if(a==="reset"){showStart();}
+  else if(a==="sound"){UI.sound=!UI.sound;openMenu();}
+  else if(a==="fit"){fitView();closeModal();}
+});
+function openBuyVeh(st,slot){
+  const S=G.stations.find(x=>x.id===st);
+  const fits=k=>{const T=TYPES[k];return slot===900?!!T.air:slot>=100?(T.grp==="RD"&&!T.air):T.grp==="FW";};
+  const spec=k=>{const T=TYPES[k];return `Besatzung ${T.crew} · ${T.gear}<br>Tempo ${Math.round(T.spd*100)} %${T.large?" · groß (enge Straßen langsamer)":""}`;};
+  const list=Object.keys(TYPES).filter(fits).map(k=>`<div class="card" style="padding:7px 10px"><div class="row">${vSvg(k,64,30)}<div class="sp"><div class="t1" style="font-size:14px">${TYPES[k].long}</div><div class="t2" style="font-size:11px">${spec(k)}</div></div><button class="btn grn sm" data-act="dobuy" data-st="${st}" data-slot="${slot}" data-type="${k}" ${G.credits<TYPES[k].price?"disabled":""}>${TYPES[k].price} ₡</button></div></div>`).join("");
+  showModal(`<h2>${slot===900?"Hubschrauber":slot>=100?"Rettungsdienst-Fahrzeug":"Feuerwehr-Fahrzeug"} kaufen</h2><div class="small">Guthaben: ${Math.floor(G.credits)} ₡</div>${list}<button class="btn" data-act="close" style="width:100%;margin-top:8px">Schließen</button>`);
+}
+function openMenu(){
+  showModal(`<h2>Menü</h2><div class="grid2"><button class="btn" data-act="fit">Karte zentrieren</button><button class="btn" data-act="sound">Ton: ${UI.sound?"an":"aus"}</button><button class="btn" data-act="reset">Neues Spiel</button><button class="btn" data-act="close">Schließen</button></div>
+  <h3>So funktioniert's</h3><div class="small">Neue Einsätze erscheinen in deinem Einsatzgebiet. Tippe auf einen Einsatz, wähle Fahrzeuge (Fahrzeit steht dabei) und alarmiere. Das erste Fahrzeug meldet die Lage vor Ort, die vom Notruf abweichen kann – dann fordere Verstärkung nach. Sind alle benötigten Fahrzeuge da, wird der Einsatz abgearbeitet und bringt Credits. Mit Credits kaufst du Fahrzeuge, Stellplätze und neue Wachen; größere Einsätze gibt es nur, wenn du die passenden Fahrzeuge besitzt.<br><br>Straßenkontext: Autobahn-Einsätze (schnellere Anfahrt), enge Zufahrten (große Fahrzeuge langsamer) und Radwege (Zugang zu Fuß). 1× entspricht Echtzeit. Personal, Ausbildung und Schichtplan sind noch nicht enthalten. Fahrwege sind noch Luftlinie ×1,3 – echte Straßengeometrie folgt, sobald OSM-Daten vorliegen.</div>`);
+}
+$("#menuBtn").addEventListener("click",()=>{if(G)openMenu();});
+function showStart(){
+  showModal(`<h2>CGDIS Départ</h2><div class="small" style="margin-bottom:10px">Wähle deine Startwache. Du beginnst mit einem HLF und zwei Stellplätzen und baust von dort aus aus.</div><div class="grid2">`+
+   CIS.slice().sort((a,b)=>a[0].localeCompare(b[0])).map(p=>`<button class="btn" data-act="start" data-name="${p[0]}">${p[0]}</button>`).join("")+`</div>`);
+}
+
+/* ============ SPEICHERN / LADEN ============ */
+function save(){try{localStorage.setItem(SAVE_KEY,JSON.stringify({credits:G.credits,uid:G.uid,done:G.done,speed:G.speed,stations:G.stations,
+  vehicles:G.vehicles.map(v=>({id:v.id,type:v.type,st:v.st,slot:v.slot}))}));}catch(e){}}
+function load(){try{const s=JSON.parse(localStorage.getItem(SAVE_KEY)||"null");if(!s||!s.stations||!s.stations.length)return false;
+  G={credits:s.credits,t:0,speed:(s.speed!==undefined?s.speed:1),uid:s.uid,done:s.done||0,stations:s.stations.map(x=>Object.assign({rd:0,mod:{}},x,{mod:Object.assign({pad:0},x.mod||{})})),incidents:[],nextSpawn:60,
+     vehicles:s.vehicles.map(v=>({id:v.id,type:v.type,st:v.st,slot:v.slot,state:2,inc:null,path:null}))};return true;}catch(e){return false;}}
+
+
+/* ============ PWA / AUTO-UPDATE ============ */
+let pendingReload=false;
+if("serviceWorker" in navigator && /^https?:$/.test(location.protocol)){
+  const had=!!navigator.serviceWorker.controller;
+  navigator.serviceWorker.register("sw.js").then(reg=>{
+    const chk=()=>{try{reg.update();}catch(e){}};
+    setInterval(chk,10*60*1000);
+    document.addEventListener("visibilitychange",()=>{if(!document.hidden)chk();});
+    window.addEventListener("online",chk);
+  }).catch(()=>{});
+  navigator.serviceWorker.addEventListener("controllerchange",()=>{if(had)pendingReload=true;});
+}
+
+/* ============ MAIN LOOP ============ */
+let last=performance.now(), saveT=0;
+function frame(now){
+  const dtR=Math.min(.2,(now-last)/1000);last=now;
+  if(pendingReload&&G&&!G.incidents.length&&!G.vehicles.some(v=>v.state===3||v.state===4)){try{save();}catch(e){}location.reload();return;}
+  if(G){ if(G.speed>0&&!$("#modal").classList.contains("on"))step(dtR*G.speed);
+    const s=makeSig(); if(s!==sig){sig=s;renderPanel();} tickUi(); saveT+=dtR; if(saveT>10){saveT=0;save();} }
+  draw(now); requestAnimationFrame(frame);
+}
+window.addEventListener("resize",()=>{resize();});
+resize();
+if(load()){renderSpeeds();fitView();}else{renderSpeeds();fitView();showStart();}
+window.__G=()=>G; window.__step=step;
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>
