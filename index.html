@@ -741,6 +741,12 @@ async function loadRoads(){
     buildRoads(JSON.parse(txt)); ROAD.ok=true; sig="";
   }catch(e){ROAD.ok=false;}
 }
+// Vollständiges Netz inkl. Grenzregion (wird per GitHub-Action aus OpenStreetMap erzeugt); sonst bleibt das eingebaute Luxemburg-Netz
+async function loadOsmRoads(){
+  try{const r=await fetch("osm_roads.json.gz");if(!r.ok)return;
+    const txt=await new Response(r.body.pipeThrough(new DecompressionStream("gzip"))).text();
+    const o=JSON.parse(txt);if(!o.E||o.E.length<5000)return;buildRoads(o);ROAD.full=true;ROAD.ok=true;sig="";}catch(e){}
+}
 function buildRoads(o){
   const nn=o.N.length/2, ne=o.E.length/5;
   const NLA=new Float32Array(nn),NLO=new Float32Array(nn);
@@ -881,17 +887,67 @@ function missingOf(need){const m=match(need,G.vehicles);const out={};CLS.forEach
 function needText(need){const a=CLS.filter(c=>need[c]).map(c=>need[c]+"× "+CLSNAME[c]);return a.length?a.join(", "):"—";}
 
 const nearAnyStation=(lat,lon,km)=>G.stations.some(st=>hav([st.lat,st.lon],[lat,lon])<=km);
+/* ---- Einsatzorte: echte Orte (OSM-POI) und echte Straßen ---- */
+let POI=null;const POIG={};
+async function loadPoi(){try{const r=await fetch("osm_poi.json");if(!r.ok)return;const o=await r.json();
+  for(const k in o){const g=new Map();for(const p of o[k]){const key=Math.floor(p[0]/.05)*10000+Math.floor(p[1]/.05);let b=g.get(key);if(!b)g.set(key,b=[]);b.push(p);}POIG[k]=g;}
+  POI=o;sig="";}catch(e){}}
+function poiNear(cat,lat,lon,km){const g=POIG[cat];if(!g)return[];const out=[],c0=Math.floor(lat/.05),c1=Math.floor(lon/.05),n=Math.ceil(km/3.4);
+  for(let i=-n;i<=n;i++)for(let j=-n;j<=n;j++){const b=g.get((c0+i)*10000+(c1+j));if(!b)continue;for(const p of b){const d=hav([lat,lon],[p[0],p[1]]);if(d<=km)out.push([p,d]);}}
+  return out;}
+// Einsatzart -> passende Orte. "road:x" = Straße als Ausweichort (x: res=Wohnstraße, main=Hauptstraße, rural=Landstraße, any=beliebig)
+const LOCMAP={mull:["road:res"],bma:["industrial","mall","school","hotel","nursing","hospital"],baum:["road:rural"],oel:["road:any"],
+ keller:["apartments","house","road:res"],aufzug:["apartments","hotel","mall","hospital"],tuer:["apartments","house","road:res"],med:["apartments","house","road:res"],sturz:["apartments","house","road:res"],
+ trage:["apartments","hotel"],vublech:["road:main"],vupers:["road:main"],pkw:["road:any"],kueche:["apartments","house","road:res"],wohnung:["apartments","house","road:res"],dach:["apartments","house"],
+ scheune:["farm"],wald:["forest"],hecke:["farmland","forest","road:rural"],gas:["apartments","house","road:res"],lkw:["road:main"],absturz:["construction"],katze:["house","road:res"],industrie:["industrial"],
+ wespe:["house","road:res"],co:["apartments","house","road:res"],kamin:["house","road:res"],heu:["farm"],tiefgarage:["parking_ug","apartments"],schule:["school"],kh:["hospital"],sturm:["house","apartments","road:res"],
+ sperrmull:["industrial"],reanim:["apartments","house","road:res"],schwer:["apartments"],gewaesser:["river"],chemie:["industrial"],kletter:["climb"],windrad:["wind"],kran:["construction"],hochhaus:["apartments"],
+ altenheim:["nursing"],bus:["road:main"],radweg:["cycleway"],mtb:["cycleway"],parkhaus:["parking_multi"],gstoff:["industrial"],gastransp:["road:main"],manv:["mall","sport"],gasexpl:["apartments","house"],
+ starkregen:["road:any"],wasser:["river","lake"],bahn:["rail"],pkwtunnel:["road:rural"],btram:["tram"],vutram:["tram"],bzug:["rail"],boot:["marina","lake"],gekentert:["lake"],eiseinbruch:["pond","lake"],
+ hoehenrettung:["tower"],schacht:["road:res"],baugrube:["construction"],lager:["industrial"],pvbrand:["house","industrial"],eauto:["house","apartments","parking_multi"],keller2:["apartments","house"],
+ hotel:["hotel"],einkauf:["mall"],gasleck:["construction","road:res"],ammoniak:["icerink","industrial"],strahlung:["industrial"],flaeche:["farmland"],trecker:["farm","farmland"],gross:["farm"],blitz:["house","road:res"],
+ oberleitung:["road:main"],geburt:["apartments","house","road:res"],fussgaenger:["road:main"],landeplatz:["sport","farmland"],tunnel:["tunnel"]};
+const POILBL={hotel:"Hotel",school:"Schule",hospital:"Krankenhaus",nursing:"Altenheim",mall:"Einkaufszentrum"};
+function roadLoc(kind,st,rad){
+  const R=ROAD;if(!R.ok)return null;
+  const cls={res:[5,6],main:[1,2,3],rural:[2,3,4],any:[2,3,4,5,6],hw:[0]}[kind]||[2,3,4,5,6];
+  const cl=Math.cos(st.lat*Math.PI/180),dl=rad/110.57,dn=rad/(111.32*cl);
+  const cand=[];
+  for(const c of cls)for(const e of R.BYCL[c]){const k=4*e;if(R.BB[k+1]<st.lat-dl||R.BB[k]>st.lat+dl||R.BB[k+3]<st.lon-dn||R.BB[k+2]>st.lon+dn)continue;cand.push(e);}
+  if(!cand.length)return null;
+  for(let t=0;t<12;t++){const e=cand[Math.floor(Math.random()*cand.length)],a=R.PST[e],b=R.PST[e+1],i=a+Math.floor(Math.random()*(b-a));
+    const lat=R.PLA[i],lon=R.PLO[i];if(hav([st.lat,st.lon],[lat,lon])<=rad&&countryOf(lat,lon))return {lat,lon};}
+  return null;}
 function hasLoc(sc){
+  const cats=LOCMAP[sc.id];
+  if(cats&&sc.ctx!=="motorway"&&!(sc.zone&&(sc.zp||1)>=1)){
+    const hasRoad=cats.some(c=>c.startsWith("road:"))&&ROAD.ok;
+    if(!POI)return hasRoad;
+    return cats.some(c=>!c.startsWith("road:")&&G.stations.some(st=>poiNear(c,st.lat,st.lon,10).length))||hasRoad;}
   if(sc.ctx==="motorway")return MWY.some(m=>m.pts.some(p=>nearAnyStation(p[0],p[1],12)));
   if(sc.zone&&(sc.zp||1)>=1){const z=ZONES[sc.zone];return nearAnyStation(z.lat,z.lon,z.r+6);}
   return true;
 }
 function pickLocation(sc){
+  if(sc.ctx==="motorway"&&ROAD.ok&&ROAD.full){for(let t=0;t<10;t++){const r=roadLoc("hw",pick(G.stations),12);if(r)return {lat:r.lat,lon:r.lon,hw:"Autobahn"};}}
   if(sc.ctx==="motorway"){
     for(let k=0;k<40;k++){const m=pick(MWY),i=Math.floor(Math.random()*(m.pts.length-1)),f=Math.random();
       const a=m.pts[i],b=m.pts[i+1],lat=a[0]+(b[0]-a[0])*f,lon=a[1]+(b[1]-a[1])*f;
       if(nearAnyStation(lat,lon,12))return {lat,lon,hw:m.n};}
     return null;}
+  const cats=LOCMAP[sc.id];
+  if(cats&&!(sc.zone&&nearAnyStation(ZONES[sc.zone].lat,ZONES[sc.zone].lon,ZONES[sc.zone].r+6)&&Math.random()<(sc.zp||1))){
+    const rad=Math.min(12,3+Math.pow(Math.random(),1.3)*(5+1.2*Math.min(G.stations.length,6)));
+    if(POI)for(let t=0;t<20;t++){const st=pick(G.stations),opts=[];
+      for(const c of cats){if(c.startsWith("road:"))continue;const l=poiNear(c,st.lat,st.lon,Math.max(rad,6));if(l.length)opts.push([c,l]);}
+      if(!opts.length)continue;
+      const [c,l]=pick(opts);let best=null,bw=-1;
+      for(let k=0;k<6;k++){const q=pick(l),w=Math.random()/(1+q[1]/3);if(w>bw){bw=w;best=q;}}
+      return {lat:best[0][0],lon:best[0][1],name:best[0][2]?((POILBL[c]&&!best[0][2].toLowerCase().includes(POILBL[c].toLowerCase().slice(0,5))?POILBL[c]+" ":"")+best[0][2]):null,poi:c};}
+    const rc=cats.find(c=>c.startsWith("road:"));
+    if(rc){for(let t=0;t<15;t++){const r=roadLoc(rc.slice(5),pick(G.stations),rad);if(r)return r;}}
+    if(POI&&!rc)return null;
+  }
   if(sc.zone&&nearAnyStation(ZONES[sc.zone].lat,ZONES[sc.zone].lon,ZONES[sc.zone].r+6)&&Math.random()<(sc.zp||1)){
     const z=ZONES[sc.zone];
     for(let k=0;k<30;k++){const [x,y]=proj(z.lat,z.lon),a=Math.random()*6.283,r=Math.sqrt(Math.random())*z.r;
@@ -935,7 +991,7 @@ function spawnIncident(){
   let label,ctx=sc.ctx||null,narrow=false,walk=0;
   if(ctx==="motorway")label=`${loc.hw} bei ${pl[0]}`;
   else if(ctx==="cycleway"){label=`Radweg bei ${pl[0]}${CTAG[c]}`;walk=rnd(240,480);}
-  else{label=(loc.zone?loc.zone+", ":"")+(d<1.2?pl[0]:"bei "+pl[0])+CTAG[c];
+  else{label=(loc.name?loc.name+", ":"")+(loc.zone?loc.zone+", ":"")+(d<1.2?pl[0]:"bei "+pl[0])+CTAG[c];
     if(!loc.zone&&d<1.5&&Math.random()<.35)narrow=true;}
   const inc={id:G.uid++,sc,truth,call:sc.call,calls:[sc.call],pend:extraCalls(sc,truth),lat,lon,label,phase:"new",born:G.t,revealed:false,vehicles:[],ctx,narrow,walk,
     durSec:rnd(truth.dur[0],truth.dur[1])*60,workStart:0,rew:Math.round(truth.rew*REW_MULT*(ctx==="motorway"?1.1:1))};
@@ -1796,7 +1852,7 @@ function catchUp(sec){
 
 
 /* ============ PWA / AUTO-UPDATE ============ */
-const BUILD="11-29 22:28 UTC";
+const BUILD="11-29 22:36 UTC";
 let pendingReload=false;
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&G)save();});window.addEventListener('pagehide',()=>{if(G)save();});
 if("serviceWorker" in navigator && /^https?:$/.test(location.protocol)){
@@ -1826,7 +1882,7 @@ window.addEventListener("resize",()=>{resize();});
 if(window.ResizeObserver)new ResizeObserver(()=>resize()).observe($("#mapwrap"));
 if(window.visualViewport)visualViewport.addEventListener("resize",()=>resize());
 resize();
-loadRoads();
+loadRoads().then(loadOsmRoads);loadPoi();
 if(load()){UI.wv=G.stations[0].id;renderSpeeds();fitView();}else{renderSpeeds();fitView();showStart();}
 window.__G=()=>G; window.__step=step;
 requestAnimationFrame(frame);

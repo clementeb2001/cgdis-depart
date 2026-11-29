@@ -1,0 +1,25 @@
+name: OSM-Daten aktualisieren
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "17 3 1 * *"
+permissions:
+  contents: write
+jobs:
+  osm:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Strassen und Orte laden
+        run: python3 tools/build_osm.py
+      - name: Ergebnis einchecken
+        run: |
+          git config user.name "osm-bot"
+          git config user.email "osm-bot@users.noreply.github.com"
+          git add osm_roads.json.gz osm_poi.json
+          git commit -m "OSM-Daten aktualisiert" || echo "keine Aenderung"
+          git push
