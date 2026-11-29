@@ -421,7 +421,8 @@ const ZONES = {
  kirchberg:{lat:49.630,lon:6.170,r:1.5,name:"Kirchberg"},
  findel:{lat:49.626,lon:6.211,r:1.8,name:"Flughafen Findel"},
  belval:{lat:49.503,lon:5.945,r:3,name:"Belval"},
- mertert:{lat:49.711,lon:6.486,r:2,name:"Hafen Mertert"}
+ mertert:{lat:49.711,lon:6.486,r:2,name:"Hafen Mertert"},
+ tram:{lat:49.612,lon:6.135,r:3.5,name:"Tram Luxemburg-Stadt"}
 };
 
 // need-Klassen: L=Löschfahrzeug(LF/HLF/TLF), H=HLF, T=TLF, D=DLK, R=RTW, Z=SRTW, S=SAMU, B=Hubschrauber, E=ELW,
@@ -616,7 +617,78 @@ const SC = [
   up:[{p:.25,lage:"Zug entgleist, mehrere Verletzte.",need:{H:2,L:2,U:1,R:5,S:2,E:1,M:1},dur:[44,66],rew:1250}]},
  {id:"pkwtunnel",n:"Verkehrsunfall mit Einklemmung",i:"🚧",w:5,call:"Auto gegen Baum, Fahrer sitzt noch drin und stöhnt.",
   base:{lage:"Fahrer eingeklemmt, Fahrzeug stabil.",need:{H:1,R:1,S:1},dur:[18,28],rew:300},
-  up:[{p:.2,lage:"Fahrzeug brennt, zwei Personen eingeklemmt.",need:{H:1,L:1,R:2,S:1,E:1},dur:[26,38],rew:540}]}
+  up:[{p:.2,lage:"Fahrzeug brennt, zwei Personen eingeklemmt.",need:{H:1,L:1,R:2,S:1,E:1},dur:[26,38],rew:540}]},
+ // ---- AAO-Erweiterung 2: Bahn/Tram, Wasser, Höhen-/Tiefenrettung, Großobjekte, Technik ----
+ {id:"btram",n:"Brand / Rauch in der Tram",i:"🚊",w:1.5,call:"In der Straßenbahn kommt Rauch aus dem Unterboden, die Fahrgäste steigen aus.",zone:"tram",zp:.8,
+  base:{lage:"Bremsenbrand am Drehgestell, Tram geräumt.",need:{L:1,E:1},dur:[12,20],rew:200},
+  up:[{p:.25,lage:"Tram im Vollbrand, Personen noch im Fahrzeug.",need:{L:2,D:1,E:1,R:2,A:1},dur:[22,34],rew:520}]},
+ {id:"vutram",n:"Verkehrsunfall mit Straßenbahn",i:"🚋",w:1.8,call:"Die Tram ist mit einem Auto zusammengestoßen, am Gleis liegen Teile herum!",zone:"tram",zp:.8,
+  base:{lage:"Pkw gegen Tram, zwei Leichtverletzte.",need:{H:1,R:2,E:1},dur:[16,26],rew:300},
+  up:[{p:.3,lage:"Person unter der Tram eingeklemmt.",need:{H:1,L:1,R:2,S:1,E:1,U:1},dur:[26,40],rew:640},
+      {p:.08,lage:"Tram entgleist, mehrere Schwerverletzte.",need:{H:2,L:2,U:1,R:5,S:2,E:1,M:1,C:1},dur:[44,66],rew:1300}]},
+ {id:"bzug",n:"Rauch aus Zug / Bahnhof",i:"🚉",w:1.2,call:"Im Bahnhof kommt Rauch aus einem Waggon, Leute rennen weg.",
+  base:{lage:"Schmorbrand am Radsatz, Bahnsteig geräumt.",need:{L:2,E:1,R:1},dur:[16,26],rew:300},
+  up:[{p:.25,lage:"Waggon im Vollbrand, Oberleitung betroffen.",need:{L:3,T:1,D:1,E:1,R:3,S:1,M:1},dur:[30,46],rew:760}]},
+ {id:"boot",n:"Bootsbrand",i:"⛵",w:1,call:"Am Steg brennt ein Motorboot, es könnte Leute an Bord geben.",zone:"mosel",zp:.5,
+  base:{lage:"Motorboot brennt am Liegeplatz, niemand an Bord.",need:{L:1,O:1},dur:[14,22],rew:240},
+  up:[{p:.3,lage:"Boot treibt brennend ab, zwei Personen im Wasser.",need:{L:2,O:2,R:2,S:1,E:1},dur:[26,40],rew:560}]},
+ {id:"gekentert",n:"Boot gekentert (Stausee)",i:"🛶",w:1,call:"Auf dem See ist ein Boot gekentert, zwei Leute halten sich daran fest!",zone:"sauer",zp:.7,
+  base:{lage:"Zwei Personen im Wasser, unterkühlt.",need:{O:1,R:2,S:1},dur:[16,26],rew:360},
+  up:[{p:.25,lage:"Eine Person vermisst, Suche mit Booten.",need:{O:2,L:1,R:2,S:1,E:1,B:1},dur:[30,46],rew:700}]},
+ {id:"eiseinbruch",n:"Person im Eis eingebrochen",i:"🧊",w:.8,call:"Ein Kind ist auf dem zugefrorenen Teich eingebrochen!",
+  base:{lage:"Kind im Eis, wird mit Rettungsmitteln erreicht.",need:{L:1,O:1,R:1,S:1},dur:[14,22],rew:320}},
+ {id:"hoehenrettung",n:"Person festsitzend in der Höhe",i:"🗼",w:1.5,call:"Ein Arbeiter hängt am Funkmast fest und kommt nicht mehr runter.",
+  base:{lage:"Arbeiter im Gurt, ansprechbar, Höhenrettung nötig.",need:{K:1,D:1,R:1,E:1},dur:[20,32],rew:380}},
+ {id:"schacht",n:"Person in Schacht / Kanal",i:"🕳️",w:1.2,call:"Ein Kollege ist in den Kanalschacht gestiegen und antwortet nicht mehr!",
+  base:{lage:"Person bewusstlos im Schacht, Atemschutz erforderlich.",need:{K:1,L:1,A:1,R:1,S:1,E:1},dur:[24,38],rew:520}},
+ {id:"baugrube",n:"Person verschüttet (Baugrube)",i:"⛏️",w:1,call:"In der Baugrube ist die Wand eingestürzt, ein Arbeiter ist verschüttet!",
+  base:{lage:"Arbeiter bis zur Brust verschüttet, Abstützung erforderlich.",need:{L:1,H:1,U:1,R:1,S:1,E:1},dur:[26,40],rew:520},
+  up:[{p:.25,lage:"Zwei Personen vollständig verschüttet.",need:{L:2,H:1,U:2,K:1,C:1,R:2,S:1,E:1},dur:[38,56],rew:900}]},
+ {id:"lager",n:"Lagerhallenbrand",i:"🏭",w:1,call:"Die große Lagerhalle brennt, die Flammen schlagen aus dem Dach!",
+  base:{lage:"Halle im Vollbrand, Wasserversorgung über lange Wegstrecke.",need:{L:3,T:1,D:1,A:2,E:1,W:1},dur:[34,52],rew:820},
+  up:[{p:.25,lage:"Übergreifen auf Nachbargebäude, Großschadenslage.",need:{L:5,T:2,D:2,A:3,E:1,W:2,R:2,M:1},dur:[50,72],rew:1500}]},
+ {id:"pvbrand",n:"Photovoltaik-Brand",i:"☀️",w:2,call:"Auf unserem Dach brennt die Solaranlage und es qualmt!",
+  base:{lage:"Wechselrichter brennt, Dachfläche betroffen.",need:{L:1,D:1,E:1},dur:[14,24],rew:240}},
+ {id:"eauto",n:"Elektrofahrzeug-Brand",i:"🔋",w:2,call:"Ein Elektroauto brennt in der Garage und es zischt ganz laut.",
+  base:{lage:"Hochvoltakku im Brand, Fahrzeug wird mit Wasser gekühlt.",need:{L:2,W:1,A:1},dur:[18,30],rew:340},
+  up:[{p:.2,lage:"Garage und Wohnhaus betroffen.",need:{L:3,T:1,D:1,A:2,E:1,W:1,R:1},dur:[28,44],rew:620}]},
+ {id:"keller2",n:"Kellerbrand",i:"🧯",w:3,call:"Aus dem Keller kommt dichter Rauch ins Treppenhaus.",
+  base:{lage:"Brand im Kellerabteil, Treppenhaus verraucht.",need:{L:2,A:1,E:1},dur:[14,24],rew:260},
+  up:[{p:.2,lage:"Bewohner im Haus eingeschlossen.",need:{L:2,D:1,A:2,E:1,R:2},dur:[22,36],rew:480}]},
+ {id:"hotel",n:"Brandmeldung Hotel",i:"🏨",w:1.5,call:"Im Hotel ist die Brandmeldeanlage ausgelöst, die Gäste kommen aus den Zimmern.",
+  base:{lage:"Rauch aus Zimmer im 2. OG, Gäste evakuiert.",need:{L:2,D:1,E:1},dur:[14,24],rew:320},
+  down:{p:.5,lage:"Fehlalarm durch Duschdampf.",need:{L:1},dur:[4,6],rew:60},
+  up:[{p:.12,lage:"Zimmerbrand, mehrere Gäste mit Rauchgasvergiftung.",need:{L:3,D:1,A:2,E:1,R:3,S:1},dur:[26,40],rew:700}]},
+ {id:"einkauf",n:"Brandmeldung Einkaufszentrum",i:"🛍️",w:1.2,call:"Im Einkaufszentrum läuft die Alarmanlage, die Leute werden rausgeschickt.",
+  base:{lage:"Rauch aus einem Geschäft, Räumung läuft.",need:{L:2,D:1,E:1,A:1},dur:[16,28],rew:380},
+  down:{p:.55,lage:"Fehlalarm, defekter Melder.",need:{L:1},dur:[4,6],rew:70}},
+ {id:"gasleck",n:"Gasleitung beschädigt (Baustelle)",i:"🏗️",w:2,call:"Der Bagger hat eine Leitung abgerissen, es zischt ganz laut und riecht nach Gas!",
+  base:{lage:"Erdgasleitung leck, Bereich wird abgesperrt.",need:{L:1,G:1,E:1},dur:[16,26],rew:300},
+  up:[{p:.2,lage:"Gasaustritt in Gebäudenähe, Evakuierung der Anwohner.",need:{L:2,G:1,E:1,M:1,R:1},dur:[26,40],rew:560}]},
+ {id:"ammoniak",n:"Ammoniak-Austritt (Eishalle)",i:"❄️",w:.6,call:"In der Eishalle riecht es überall stechend, die Augen brennen.",
+  base:{lage:"Leckage an der Kälteanlage, Halle wird geräumt.",need:{L:2,G:1,N:1,A:2,E:1,R:2},dur:[30,46],rew:760}},
+ {id:"strahlung",n:"Strahlungsfund / Messeinsatz",i:"☢️",w:.5,call:"Bei der Schrottkontrolle hat das Messgerät angeschlagen, da ist was Radioaktives dabei.",
+  base:{lage:"Radioaktive Quelle im Schrott, Messungen laufen.",need:{N:1,G:1,E:1,L:1},dur:[26,40],rew:620}},
+ {id:"flaeche",n:"Feldbrand (Erntemaschine)",i:"🌾",w:3,call:"Der Mähdrescher brennt und das Feuer breitet sich in der Stoppel aus!",
+  base:{lage:"Erntemaschine und Feld brennen, Wind aus West.",need:{L:2,T:1},dur:[16,26],rew:300},
+  up:[{p:.3,lage:"Flächenbrand auf mehreren Hektar, Waldrand bedroht.",need:{L:3,T:2,F:1,W:1,E:1},dur:[28,44],rew:640}]},
+ {id:"trecker",n:"Traktor umgestürzt",i:"🚜",w:2,call:"Der Traktor ist am Hang umgekippt, der Fahrer liegt darunter!",
+  base:{lage:"Fahrer teilweise eingeklemmt, Traktor wird gesichert.",need:{H:1,R:1,S:1},dur:[18,30],rew:340},
+  up:[{p:.2,lage:"Fahrer vollständig eingeklemmt, schwere Bergung.",need:{H:1,C:1,U:1,R:1,S:1,E:1,B:1},dur:[30,46],rew:620}]},
+ {id:"gross",n:"Großtier in Notlage",i:"🐄",w:2,call:"Eine Kuh ist in die Güllegrube gefallen und kommt nicht mehr raus!",
+  base:{lage:"Kuh in Güllegrube, Bergung mit Kran oder Hebezeug.",need:{L:1,H:1,A:1},dur:[16,28],rew:200}},
+ {id:"blitz",n:"Blitzeinschlag Gebäude",i:"⚡",w:2,call:"Der Blitz hat bei uns ins Dach eingeschlagen, es raucht aus dem Giebel!",
+  base:{lage:"Dachstuhl glimmt, Brandnester werden kontrolliert.",need:{L:1,D:1,E:1},dur:[14,24],rew:260},
+  up:[{p:.2,lage:"Dachstuhl in Flammen.",need:{L:2,D:1,A:1,E:1,W:1},dur:[24,38],rew:500}]},
+ {id:"oberleitung",n:"Heruntergefallene Oberleitung",i:"🔌",w:1,call:"Eine Stromleitung liegt auf der Straße und sprüht Funken!",
+  base:{lage:"Leitung auf Fahrbahn, Bereich wird großräumig gesperrt.",need:{L:1,E:1},dur:[10,18],rew:180}},
+ {id:"geburt",n:"Geburt zu Hause",i:"👶",w:2,call:"Bei meiner Frau haben die Wehen eingesetzt, das Baby kommt schon!",
+  base:{lage:"Geburt läuft, Notarzt zur Unterstützung.",need:{R:1,S:1},dur:[12,20],rew:200}},
+ {id:"fussgaenger",n:"Fußgänger angefahren",i:"🚶",w:3,call:"Ein Auto hat eine Frau auf dem Zebrastreifen erfasst, sie liegt auf der Straße!",
+  base:{lage:"Fußgängerin ansprechbar, Beinverletzung.",need:{R:1,H:1},dur:[12,20],rew:200},
+  up:[{p:.25,lage:"Schwere Kopfverletzung, Reanimation läuft.",need:{R:2,S:1,H:1,E:1},dur:[20,32],rew:420}]},
+ {id:"landeplatz",n:"Landeplatz sichern (Rettungshubschrauber)",i:"🚁",w:1,call:"Der Hubschrauber soll hier landen, der Platz muss freigehalten werden.",
+  base:{lage:"Landeplatz auf Wiese, Absicherung nötig.",need:{L:1,R:1,S:1,B:1},dur:[18,28],rew:360}}
 ];
 const REW_MULT = 1.5, MAX_SLOTS = 20, SAVE_KEY = "cgdis-depart-v3";
 
@@ -1724,7 +1796,7 @@ function catchUp(sec){
 
 
 /* ============ PWA / AUTO-UPDATE ============ */
-const BUILD="11-29 22:24 UTC";
+const BUILD="11-29 22:28 UTC";
 let pendingReload=false;
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&G)save();});window.addEventListener('pagehide',()=>{if(G)save();});
 if("serviceWorker" in navigator && /^https?:$/.test(location.protocol)){
