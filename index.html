@@ -370,146 +370,146 @@ const ZONES = {
 // A=GW-ARI, G=GW Gefahrgut, N=GIS NRBC, K=GRIMP, C=Kran, U=AB Rüst, W=AB Schlauch, F=AB Waldbrand, O=AB Hochwasser, M=AB MANV
 const AAOKW = {"mull": "B1", "bma": "BMA", "baum": "TH", "oel": "HL", "keller": "TH", "aufzug": "THRD", "tuer": "TH", "med": "A1", "sturz": "A1", "trage": "TH", "vublech": "VU1", "vupers": "VU3", "pkw": "B1", "kueche": "B1", "wohnung": "B2", "dach": "B3", "scheune": "B3", "wald": "BWF1", "hecke": "BVEG1", "gas": "GAS1", "lkw": "VU4", "absturz": "THRD", "katze": "TIER", "industrie": "B4", "wespe": "TH", "co": "GAS1", "schule": "BMA", "kh": "BMA", "sturm": "UNWET", "sperrmull": "B1", "reanim": "A3", "schwer": "THRD", "hochwasser": "UW", "gewaesser": "WVER1", "chemie": "GSTOFF1", "flug": "FLUG", "hafen": "B3", "kletter": "HRET", "windrad": "B3", "kran": "TH", "hochhaus": "B3", "altenheim": "B2", "bus": "VU4", "radweg": "VU1", "mtb": "HRET"};
 const SC = [
- {id:"mull",n:"Mülltonnenbrand",i:"🗑️",w:10,call:"Brennende Mülltonne neben einem Wohnhaus.",
+ {id:"mull",n:"Mülltonnenbrand",i:"🗑️",w:10,call:"Da brennt ne Mülltonne direkt neben dem Haus, ich hab Angst, dass es auf die Fassade geht.",
   base:{lage:"Zwei Tonnen brennen, keine Gefahr für das Gebäude.",need:{L:1},dur:[6,10],rew:55},
   up:[{p:.12,lage:"Feuer hat auf die Holzfassade übergegriffen.",need:{L:2},dur:[10,16],rew:110}]},
- {id:"bma",n:"Brandmeldeanlage",i:"🔔",w:12,call:"Brandmeldeanlage in einem Bürogebäude hat ausgelöst.",
+ {id:"bma",n:"Brandmeldeanlage",i:"🔔",w:12,call:"Hier ist die Brandmeldeanlage im Bürogebäude angesprungen, wir wissen nicht, warum.",
   base:{lage:"Schmorbrand im Technikraum, Gebäude geräumt.",need:{L:1},dur:[6,10],rew:80},
   down:{p:.55,lage:"Fehlalarm: Melder durch Staub ausgelöst.",need:{},dur:[3,5],rew:40},
   up:[{p:.08,lage:"Brand im Archiv, starke Verrauchung.",need:{L:2,R:1},dur:[14,22],rew:200}]},
- {id:"baum",n:"Baum auf Fahrbahn",i:"🌳",w:8,call:"Baum blockiert eine Landstraße.",
+ {id:"baum",n:"Baum auf Fahrbahn",i:"🌳",w:8,call:"Auf der Landstraße liegt ein umgestürzter Baum quer über beide Spuren.",
   base:{lage:"Baum auf der Fahrbahn, Verkehr gesperrt.",need:{L:1},dur:[8,14],rew:55},
   up:[{p:.15,lage:"Baum auf geparktem Auto, Person im Fahrzeug.",need:{H:1,R:1},dur:[14,22],rew:150}]},
- {id:"oel",n:"Ölspur",i:"🛢️",w:7,call:"Lange Ölspur auf einer Gemeindestraße.",
+ {id:"oel",n:"Ölspur",i:"🛢️",w:7,call:"Auf der Straße ist eine lange Ölspur, Motorradfahrer rutschen schon weg.",
   base:{lage:"Ölspur von ca. 300 m, Straße wird abgestreut.",need:{H:1},dur:[12,20],rew:65}},
- {id:"keller",n:"Wasser im Keller",i:"💧",w:8,call:"Keller steht nach Rohrbruch unter Wasser.",
+ {id:"keller",n:"Wasser im Keller",i:"💧",w:8,call:"Bei uns steht der Keller unter Wasser, wahrscheinlich ein Rohr geplatzt.",
   base:{lage:"Rohrbruch, Wasserstand ca. 20 cm.",need:{L:1},dur:[10,18],rew:55}},
- {id:"aufzug",n:"Person im Aufzug",i:"🛗",w:5,call:"Person in steckengebliebenem Aufzug eingeschlossen.",
+ {id:"aufzug",n:"Person im Aufzug",i:"🛗",w:5,call:"Ich stecke mit einem Kind im Aufzug fest, er bewegt sich nicht mehr.",
   base:{lage:"Person unverletzt, Befreiung mit Aufzugsschlüssel.",need:{L:1},dur:[6,10],rew:60},
   up:[{p:.2,lage:"Person ist kollabiert.",need:{L:1,R:1},dur:[10,16],rew:120}]},
- {id:"tuer",n:"Türöffnung (Notlage)",i:"🚪",w:7,call:"Person liegt vermutlich hilflos hinter verschlossener Tür.",
+ {id:"tuer",n:"Türöffnung (Notlage)",i:"🚪",w:7,call:"Meine Nachbarin macht nicht auf, ich höre sie rufen, aber die Tür ist zu.",
   base:{lage:"Person gestürzt, ansprechbar, Transport nötig.",need:{L:1,R:1},dur:[10,16],rew:110},
   down:{p:.15,lage:"Person wohlauf, Tür war nur zugefallen.",need:{L:1},dur:[4,6],rew:50},
   up:[{p:.15,lage:"Person reanimationspflichtig.",need:{L:1,R:1,S:1},dur:[16,24],rew:220}]},
- {id:"med",n:"Medizinischer Notfall",i:"🚑",w:14,call:"Person klagt über Brustschmerzen.",
+ {id:"med",n:"Medizinischer Notfall",i:"🚑",w:14,call:"Mein Mann hat starke Schmerzen in der Brust und ist ganz blass.",
   base:{lage:"Patient ansprechbar, Transport ins Krankenhaus.",need:{R:1},dur:[8,14],rew:90},
   down:{p:.1,lage:"Patient lehnt den Transport ab.",need:{R:1},dur:[4,6],rew:45},
   up:[{p:.2,lage:"Patient reanimationspflichtig.",need:{R:1,S:1},dur:[16,26],rew:200}]},
- {id:"sturz",n:"Sturz im Haushalt",i:"🩹",w:10,call:"Ältere Person ist gestürzt und kommt nicht hoch.",
+ {id:"sturz",n:"Sturz im Haushalt",i:"🩹",w:10,call:"Meine Mutter ist gestürzt und kommt nicht mehr hoch, sie hat Schmerzen im Bein.",
   base:{lage:"Person leicht verletzt, Transport.",need:{R:1},dur:[8,12],rew:75},
   up:[{p:.12,lage:"Schwere Verletzung, Notarzt erforderlich.",need:{R:1,S:1},dur:[14,22],rew:170}]},
- {id:"trage",n:"Tragehilfe Rettungsdienst",i:"🛏️",w:6,call:"Patient muss aus dem 3. Stock getragen werden.",
+ {id:"trage",n:"Tragehilfe Rettungsdienst",i:"🛏️",w:6,call:"Der Patient muss aus dem dritten Stock getragen werden, das Treppenhaus ist ganz eng.",
   base:{lage:"Enges Treppenhaus, Tragehilfe nötig.",need:{L:1,R:1},dur:[8,12],rew:85}},
- {id:"vublech",n:"Verkehrsunfall",i:"🚗",w:9,call:"Verkehrsunfall, laut Anrufer nur Blechschaden.",
+ {id:"vublech",n:"Verkehrsunfall",i:"🚗",w:9,call:"Hier hat es gekracht, glaube nur Blechschaden, aber die Straße ist blockiert.",
   base:{lage:"Zwei Fahrzeuge kollidiert, keine Verletzten, Fahrbahn wird gesichert.",need:{H:1},dur:[10,16],rew:90},
   up:[{p:.35,lage:"Eine leichtverletzte Person.",need:{H:1,R:1},dur:[12,18],rew:150},
       {p:.12,lage:"Person im Fahrzeug eingeklemmt.",need:{H:1,R:1,S:1},dur:[20,28],rew:300}]},
- {id:"vupers",n:"Verkehrsunfall mit Personen",i:"🚨",w:6,call:"Verkehrsunfall, mindestens eine Person verletzt.",
+ {id:"vupers",n:"Verkehrsunfall mit Personen",i:"🚨",w:6,call:"Unfall an der Kreuzung, mindestens eine Person ist verletzt und sitzt noch im Auto.",
   base:{lage:"Zwei Verletzte, Fahrzeuge auf der Seite.",need:{H:1,R:1},dur:[12,20],rew:170},
   up:[{p:.3,lage:"Eingeklemmte Person, Fahrzeugbrand droht.",need:{H:1,R:1,S:1,L:1},dur:[20,30],rew:360}]},
- {id:"pkw",n:"PKW-Brand",i:"🔥",w:7,call:"Fahrzeug brennt am Straßenrand.",
+ {id:"pkw",n:"PKW-Brand",i:"🔥",w:7,call:"Ein Auto brennt am Straßenrand, vorne kommt Rauch raus.",
   base:{lage:"Motorraumbrand, keine Personen im Fahrzeug.",need:{L:1},dur:[8,14],rew:100},
   up:[{p:.15,lage:"Fahrzeug in Carport, Feuer greift über.",need:{L:2},dur:[14,22],rew:190}]},
- {id:"kueche",n:"Küchenbrand",i:"🍳",w:6,call:"Es qualmt aus einem Fenster im 1. Stock, riecht nach Angebranntem.",
+ {id:"kueche",n:"Küchenbrand",i:"🍳",w:6,call:"Aus dem Fenster im ersten Stock qualmt es, riecht nach Angebranntem.",
   base:{lage:"Angebranntes Essen, Wohnung verraucht, Bewohner draußen.",need:{L:1},dur:[8,14],rew:80},
   up:[{p:.35,lage:"Wohnungsbrand, eine Person wird vermisst.",need:{L:2,R:1},dur:[14,22],rew:220},
       {p:.1,lage:"Mehrgeschossiger Wohnungsbrand, mehrere Personen betroffen.",need:{L:2,D:1,R:2,E:1},dur:[20,32],rew:420}]},
- {id:"wohnung",n:"Wohnungsbrand",i:"🏠",w:4,call:"Feuer in einem Mehrfamilienhaus im 2. Stock, Anrufer sagt, es sind noch Leute drin.",
+ {id:"wohnung",n:"Wohnungsbrand",i:"🏠",w:4,call:"Feuer in einem Mehrfamilienhaus im 2. Stock, es sind noch Leute drin!",
   base:{lage:"Vollbrand im 1. OG, eine Person gerettet.",need:{L:2,R:1},dur:[14,24],rew:250},
   up:[{p:.3,lage:"Treppenhaus verraucht, Evakuierung des Hauses.",need:{L:2,D:1,A:1,R:2,E:1},dur:[22,34],rew:450}]},
- {id:"dach",n:"Dachstuhlbrand",i:"🏚️",w:2,call:"Anrufer sieht Flammen und Rauch oben aus dem Dach.",
+ {id:"dach",n:"Dachstuhlbrand",i:"🏚️",w:2,call:"Aus dem Dach vom Haus schlagen Flammen, überall Rauch.",
   base:{lage:"Dachstuhl im Vollbrand, Wasserversorgung nötig.",need:{L:2,D:1,T:1,E:1,R:1},dur:[28,42],rew:550},
   up:[{p:.25,lage:"Großbrand, Nachbargebäude gefährdet.",need:{L:3,D:1,T:2,E:1,R:2,W:1},dur:[36,50],rew:900}]},
- {id:"scheune",n:"Scheunenbrand",i:"🌾",w:3,call:"Scheune eines Bauernhofs brennt.",
+ {id:"scheune",n:"Scheunenbrand",i:"🌾",w:3,call:"Bei dem Bauernhof brennt die Scheune, das Feuer ist schon durchs Dach.",
   base:{lage:"Scheune im Vollbrand, kein Hydrant in der Nähe.",need:{L:2,T:1,E:1},dur:[24,36],rew:420},
   up:[{p:.2,lage:"Tiere im angrenzenden Stall, Wasserförderung über lange Strecke.",need:{L:3,T:2,E:1,R:1,W:1},dur:[30,44],rew:650}]},
- {id:"wald",n:"Waldbrand",i:"🌲",w:3,call:"Rauch aus einem Waldstück, Flächenbrand befürchtet.",zone:"ardennen",zp:.5,
+ {id:"wald",n:"Waldbrand",i:"🌲",w:3,call:"Im Wald steigt Rauch auf, es riecht stark nach Feuer, und es ist trocken.",zone:"ardennen",zp:.5,
   base:{lage:"Bodenfeuer auf ca. 0,5 ha.",need:{L:2,T:1},dur:[20,32],rew:260},
   down:{p:.2,lage:"Unbeaufsichtigtes Lagerfeuer, schnell gelöscht.",need:{L:1},dur:[5,8],rew:70},
   up:[{p:.25,lage:"Feuer breitet sich im Trockenholz aus.",need:{L:3,T:2,E:1,F:1},dur:[30,45],rew:520}]},
- {id:"hecke",n:"Hecken- und Flächenbrand",i:"🌿",w:6,call:"Heckenbrand an einem Feldrand.",
+ {id:"hecke",n:"Hecken- und Flächenbrand",i:"🌿",w:6,call:"Am Feldrand brennt eine Hecke, der Wind treibt das Feuer weiter.",
   base:{lage:"Hecke auf 20 m Länge in Brand.",need:{L:1},dur:[8,12],rew:70},
   up:[{p:.15,lage:"Feuer läuft in ein Getreidefeld.",need:{L:2,T:1},dur:[16,24],rew:150}]},
- {id:"gas",n:"Gasgeruch",i:"☁️",w:5,call:"Starker Gasgeruch im Treppenhaus eines Mehrfamilienhauses.",
+ {id:"gas",n:"Gasgeruch",i:"☁️",w:5,call:"Im Treppenhaus riecht es stark nach Gas, uns wird schwindelig.",
   base:{lage:"Undichter Gasanschluss, Haus wird belüftet.",need:{L:1},dur:[10,16],rew:90},
   up:[{p:.25,lage:"Gasleckage im Keller, Evakuierung.",need:{L:2,E:1,R:1},dur:[18,28],rew:230}]},
- {id:"lkw",n:"LKW-Unfall",i:"🚛",w:3,call:"LKW umgekippt, Kraftstoff läuft aus.",
+ {id:"lkw",n:"LKW-Unfall",i:"🚛",w:3,call:"Ein LKW ist umgekippt, Diesel läuft aus, der Fahrer sitzt noch drin.",
   base:{lage:"LKW auf der Seite, Fahrer leicht verletzt, Diesel läuft aus.",need:{H:1,L:1,R:1},dur:[20,32],rew:300},
   up:[{p:.25,lage:"Fahrer im Führerhaus eingeklemmt, Bergung braucht Kran.",need:{H:1,L:1,R:1,S:1,E:1,C:1},dur:[28,40],rew:560}]},
- {id:"absturz",n:"Person in Notlage (Absturz)",i:"🧗",w:2,call:"Arbeiter von einem Gerüst gestürzt.",
+ {id:"absturz",n:"Person in Notlage (Absturz)",i:"🧗",w:2,call:"Auf der Baustelle ist ein Arbeiter vom Gerüst gefallen, er bewegt sich kaum.",
   base:{lage:"Schwer verletzte Person, schwieriger Zugang.",need:{H:1,R:1,S:1},dur:[18,28],rew:280}},
- {id:"katze",n:"Tierrettung",i:"🐈",w:4,call:"Katze sitzt seit Tagen auf einem Baum.",
+ {id:"katze",n:"Tierrettung",i:"🐈",w:4,call:"Unsere Katze sitzt seit gestern oben im Baum und kommt nicht runter.",
   base:{lage:"Katze in 4 m Höhe, Leiter reicht.",need:{L:1},dur:[6,10],rew:40},
   up:[{p:.2,lage:"Sehr hoher Baum, Leiterfahrzeug nötig.",need:{L:1,D:1},dur:[10,16],rew:90}]},
- {id:"industrie",n:"Industriebrand",i:"🏭",w:1.5,call:"Brand in einer Lagerhalle, dichter Rauch.",zone:"belval",zp:.4,
+ {id:"industrie",n:"Industriebrand",i:"🏭",w:1.5,call:"Bei der Firma brennt die Lagerhalle, schwarzer Rauch, die Leute rennen raus.",zone:"belval",zp:.4,
   base:{lage:"Lagerhalle im Vollbrand, Gebäude geräumt.",need:{L:3,D:1,T:1,E:1,R:1,A:1},dur:[35,55],rew:700},
   up:[{p:.3,lage:"Gefahrstoffe in der Halle, Großlage.",need:{L:4,D:1,T:2,E:1,R:2,S:1,A:2,G:1,N:1,W:1},dur:[45,65],rew:1300}]},
  // ---- neu: Alltag ----
- {id:"wespe",n:"Wespennest",i:"🐝",w:6,call:"Wespennest an einem Rollladenkasten.",
+ {id:"wespe",n:"Wespennest",i:"🐝",w:6,call:"Am Rollladenkasten hängt ein riesiges Wespennest, wir können nicht auf den Balkon.",
   base:{lage:"Nest in 3 m Höhe, Entfernung mit Leiter.",need:{L:1},dur:[5,9],rew:35}},
- {id:"co",n:"CO-Warnmelder",i:"⚠️",w:5,call:"CO-Melder in einer Wohnung schlägt Alarm, Bewohner klagen über Kopfschmerzen.",
+ {id:"co",n:"CO-Warnmelder",i:"⚠️",w:5,call:"Unser CO-Melder piept, und uns ist schlecht und schwindelig.",
   base:{lage:"Erhöhte CO-Werte durch defekte Heizung, zwei Personen leicht betroffen.",need:{L:1,R:1},dur:[10,16],rew:130},
   up:[{p:.2,lage:"Mehrere Personen bewusstlos, Mehrfamilienhaus wird geräumt.",need:{L:2,R:2,S:1,E:1,A:1},dur:[18,28],rew:330}]},
- {id:"kamin",n:"Kaminbrand",i:"🧱",w:5,call:"Funkenflug und Rauch aus einem Schornstein.",
+ {id:"kamin",n:"Kaminbrand",i:"🧱",w:5,call:"Aus dem Schornstein kommen Funken und dicker Rauch, im Dachboden knistert es.",
   base:{lage:"Rußbrand im Kamin, Kehrung durch Schornsteinfeger.",need:{L:1},dur:[10,16],rew:80},
   up:[{p:.2,lage:"Feuer im Dachbereich, Leiter nötig.",need:{L:2,D:1},dur:[16,24],rew:220}]},
- {id:"heu",n:"Heu- und Strohballenbrand",i:"🌾",w:3,call:"Gelagerte Strohballen am Feldrand brennen.",
+ {id:"heu",n:"Heu- und Strohballenbrand",i:"🌾",w:3,call:"Am Feldrand brennen gestapelte Strohballen.",
   base:{lage:"30 Ballen brennen, Wasser aus Tank nötig.",need:{L:1,T:1},dur:[16,26],rew:160},
   up:[{p:.2,lage:"Feuer greift auf Maschinenhalle über.",need:{L:2,T:1,E:1,W:1},dur:[24,36],rew:320}]},
- {id:"tiefgarage",n:"Tiefgaragenbrand",i:"🅿️",w:2.5,call:"Rauch aus der Tiefgarage eines Wohnblocks.",
+ {id:"tiefgarage",n:"Tiefgaragenbrand",i:"🅿️",w:2.5,call:"Aus der Tiefgarage vom Wohnblock kommt Rauch, der Alarm geht.",
   base:{lage:"Fahrzeugbrand in der Garage, starke Verrauchung.",need:{L:2,A:1,E:1},dur:[22,34],rew:380},
   up:[{p:.25,lage:"Mehrere Fahrzeuge brennen, Wohnhaus verraucht.",need:{L:3,A:2,D:1,E:1,R:2},dur:[30,44],rew:700}]},
- {id:"schule",n:"Brandmeldung Schule",i:"🏫",w:3,call:"Brandmeldeanlage in einer Schule ausgelöst.",
+ {id:"schule",n:"Brandmeldung Schule",i:"🏫",w:3,call:"In der Schule ist die Brandmeldeanlage ausgelöst, die Kinder stehen draußen.",
   base:{lage:"Rauch aus Chemieraum, Schule geräumt.",need:{L:1,E:1},dur:[10,16],rew:130},
   down:{p:.55,lage:"Fehlalarm durch Experiment im Unterricht.",need:{},dur:[3,5],rew:45},
   up:[{p:.08,lage:"Brand im Dachboden, Schule geräumt.",need:{L:2,D:1,E:1,R:1},dur:[20,30],rew:320}]},
- {id:"kh",n:"Brandmeldung Krankenhaus",i:"🏥",w:2,call:"Brandmeldeanlage im Krankenhaus ausgelöst.",
+ {id:"kh",n:"Brandmeldung Krankenhaus",i:"🏥",w:2,call:"Im Krankenhaus hat die Brandmeldeanlage ausgelöst, Station wird geräumt.",
   base:{lage:"Schmorbrand in der Wäscherei, Station betroffen.",need:{L:2,E:1},dur:[12,20],rew:220},
   down:{p:.6,lage:"Fehlalarm durch Staub in der Lüftung.",need:{L:1},dur:[4,6],rew:60}},
- {id:"sturm",n:"Sturmschäden (Dach)",i:"🌪️",w:4,call:"Dachziegel nach Sturm lose, drohen auf den Gehweg zu fallen.",
+ {id:"sturm",n:"Sturmschäden (Dach)",i:"🌪️",w:4,call:"Nach dem Sturm hängen Dachziegel lose und fallen auf den Gehweg.",
   base:{lage:"Teile des Daches abgedeckt, Absicherung mit Leiter.",need:{L:1,D:1},dur:[12,20],rew:120},
   up:[{p:.2,lage:"Dach großflächig abgedeckt, Notsicherung nötig.",need:{L:2,D:1,U:1},dur:[20,32],rew:260}]},
- {id:"sperrmull",n:"Brennender Container (Recyclingpark)",i:"♻️",w:3,call:"Müllcontainer auf einem Recyclinghof brennt.",
+ {id:"sperrmull",n:"Brennender Container (Recyclingpark)",i:"♻️",w:3,call:"Auf dem Recyclinghof brennt ein Container.",
   base:{lage:"Container im Vollbrand, Wasserversorgung über Tank.",need:{L:1,T:1},dur:[14,22],rew:150}},
- {id:"reanim",n:"Reanimation",i:"❤️",w:6,call:"Person bewusstlos, atmet nicht.",
+ {id:"reanim",n:"Reanimation",i:"❤️",w:6,call:"Mein Vater ist bewusstlos und atmet nicht!",
   base:{lage:"Laienreanimation läuft, Notarzt wird benötigt.",need:{R:1,S:1},dur:[14,24],rew:180}},
- {id:"schwer",n:"Schwerlasttransport",i:"🛌",w:3,call:"Sehr schwere Person muss liegend transportiert werden.",
+ {id:"schwer",n:"Schwerlasttransport",i:"🛌",w:3,call:"Sehr schwere Person, muss liegend transportiert werden, wir schaffen es nicht allein.",
   base:{lage:"Patient über 200 kg, Spezialtransport nötig.",need:{Z:1,L:1},dur:[12,20],rew:140}},
  // ---- neu: Luxemburg-spezifisch / Ortszonen ----
- {id:"hochwasser",n:"Hochwasser (Straße überflutet)",i:"🌊",w:3,call:"Straße an der Mosel wegen Hochwasser überflutet.",zone:"mosel",zp:.55,
+ {id:"hochwasser",n:"Hochwasser (Straße überflutet)",i:"🌊",w:3,call:"Die Straße an der Mosel steht unter Wasser, Autos kommen nicht mehr durch.",zone:"mosel",zp:.55,
   base:{lage:"Straße 40 cm unter Wasser, Keller laufen voll.",need:{L:1,O:1},dur:[20,32],rew:220},
   up:[{p:.25,lage:"Ortsteil großflächig betroffen, Evakuierung.",need:{L:2,O:1,W:1,E:1,R:1},dur:[30,46],rew:480}]},
- {id:"gewaesser",n:"Gewässerverschmutzung",i:"🐟",w:3,call:"Ölfilm auf der Alzette.",
+ {id:"gewaesser",n:"Gewässerverschmutzung",i:"🐟",w:3,call:"Auf der Alzette schwimmt ein Ölfilm, es stinkt nach Diesel.",
   base:{lage:"Öleintrag aus Regenüberlauf, Ölsperre wird gelegt.",need:{H:1,G:1},dur:[20,32],rew:220},
   up:[{p:.25,lage:"Großflächige Verunreinigung, Fischsterben.",need:{H:1,G:1,L:1,E:1,W:1},dur:[30,44],rew:420}]},
- {id:"chemie",n:"Chemieunfall im Gewerbebetrieb",i:"⚗️",w:2,call:"Austritt unbekannter Flüssigkeit in einer Produktionshalle.",
+ {id:"chemie",n:"Chemieunfall im Gewerbebetrieb",i:"⚗️",w:2,call:"In der Halle läuft eine unbekannte Flüssigkeit aus, es riecht stechend.",
   base:{lage:"Säure ausgetreten, ein Mitarbeiter verletzt.",need:{L:1,G:1,N:1,E:1,R:1},dur:[28,42],rew:560},
   up:[{p:.25,lage:"Giftige Dämpfe, mehrere Verletzte.",need:{L:2,G:1,N:1,E:1,R:2,S:1,A:1},dur:[36,52],rew:900}]},
- {id:"flug",n:"Flughafen Findel: Treibstoffaustritt",i:"✈️",w:1.2,call:"Kerosin tritt bei einem Betankungsfahrzeug aus.",zone:"findel",zp:1,
+ {id:"flug",n:"Flughafen Findel: Treibstoffaustritt",i:"✈️",w:1.2,call:"Beim Betankungsfahrzeug am Flughafen läuft Kerosin aus.",zone:"findel",zp:1,
   base:{lage:"Kerosinlache auf dem Vorfeld, Zündquellen gesichert.",need:{L:2,G:1,E:1},dur:[22,34],rew:420}},
- {id:"hafen",n:"Brand im Hafen Mertert",i:"🚢",w:1.2,call:"Containerbrand im Hafen Mertert.",zone:"mertert",zp:1,
+ {id:"hafen",n:"Brand im Hafen Mertert",i:"🚢",w:1.2,call:"Im Hafen brennen Container, schwarzer Rauch zieht übers Wasser.",zone:"mertert",zp:1,
   base:{lage:"Container mit unbekanntem Inhalt brennt.",need:{L:2,T:1,E:1,G:1},dur:[26,40],rew:480}},
- {id:"kletter",n:"Kletterunfall im Müllerthal",i:"🧗",w:2,call:"Kletterer in einer Felswand abgestürzt.",zone:"muellerthal",zp:1,
+ {id:"kletter",n:"Kletterunfall im Müllerthal",i:"🧗",w:2,call:"Ein Kletterer ist in der Felswand abgestürzt und liegt unten, wir kommen nicht hin.",zone:"muellerthal",zp:1,
   base:{lage:"Verletzter hängt im Seil, Zugang nur zu Fuß.",need:{K:1,R:1,S:1},dur:[26,40],rew:380},
   up:[{p:.3,lage:"Zwei Verletzte, Hubschrauber nötig.",need:{K:1,R:2,S:1,B:1,E:1},dur:[34,50],rew:620}]},
- {id:"windrad",n:"Brand Windkraftanlage",i:"🌬️",w:1,call:"Rauch aus der Gondel einer Windkraftanlage.",zone:"ardennen",zp:.6,
+ {id:"windrad",n:"Brand Windkraftanlage",i:"🌬️",w:1,call:"Aus der Gondel von dem Windrad kommt Rauch.",zone:"ardennen",zp:.6,
   base:{lage:"Gondelbrand in 90 m Höhe, Absperrung und Höhenrettung.",need:{L:1,K:1,E:1},dur:[28,42],rew:420}},
- {id:"kran",n:"Baukran umgestürzt",i:"🏗️",w:1.5,call:"Baukran auf einer Baustelle umgestürzt.",
+ {id:"kran",n:"Baukran umgestürzt",i:"🏗️",w:1.5,call:"Auf der Baustelle ist der Kran umgestürzt, mindestens ein Arbeiter ist darunter.",
   base:{lage:"Kran liegt auf Rohbau, eine Person verschüttet.",need:{H:1,C:1,R:1,E:1,U:1},dur:[30,46],rew:560}},
- {id:"hochhaus",n:"Hochhausbrand",i:"🏢",w:1,call:"Rauch aus mehreren Stockwerken eines Hochhauses.",zone:"kirchberg",zp:1,
+ {id:"hochhaus",n:"Hochhausbrand",i:"🏢",w:1,call:"Im Hochhaus kommt aus mehreren Stockwerken Rauch, Leute stehen an den Fenstern.",zone:"kirchberg",zp:1,
   base:{lage:"Brand im 8. OG, Treppenhaus verraucht.",need:{L:3,T:1,D:1,A:2,E:1,R:2},dur:[34,50],rew:900},
   up:[{p:.25,lage:"Vollbrand mehrerer Etagen, Massenanfall.",need:{L:4,T:2,D:1,A:3,E:1,R:3,S:1,M:1,W:1},dur:[46,66],rew:1500}]},
- {id:"altenheim",n:"Brand im Altenheim",i:"🏡",w:1.5,call:"Brandmeldung und Rauch in einer Seniorenresidenz.",
+ {id:"altenheim",n:"Brand im Altenheim",i:"🏡",w:1.5,call:"Im Seniorenheim löst die Brandmeldeanlage aus, im Flur riecht es nach Rauch.",
   base:{lage:"Zimmerbrand, mehrere Bewohner betroffen.",need:{L:2,D:1,A:1,E:1,R:2},dur:[24,36],rew:620},
   up:[{p:.25,lage:"Evakuierung der gesamten Etage, viele Verletzte.",need:{L:3,D:1,A:2,E:1,R:3,S:1,M:1},dur:[34,50],rew:1000}]},
- {id:"bus",n:"Busunfall",i:"🚌",w:1.5,call:"Linienbus mit Pkw kollidiert, mehrere Verletzte.",
+ {id:"bus",n:"Busunfall",i:"🚌",w:1.5,call:"Ein Linienbus ist mit einem Auto zusammengestoßen, mehrere Leute schreien.",
   base:{lage:"Bus in Böschung, acht Verletzte.",need:{H:2,R:3,S:1,E:1},dur:[28,42],rew:640},
   up:[{p:.25,lage:"Massenanfall Verletzter, mehrere Schwerverletzte.",need:{H:2,L:1,R:4,S:2,E:1,M:1,B:1},dur:[38,56],rew:1100}]},
  // ---- neu: Radweg (Zugang zu Fuß) ----
- {id:"radweg",n:"Fahrradunfall auf dem Radweg",i:"🚴",w:6,call:"Radfahrer auf der Piste cyclable gestürzt.",ctx:"cycleway",
+ {id:"radweg",n:"Fahrradunfall auf dem Radweg",i:"🚴",w:6,call:"Auf dem Radweg ist ein Radfahrer gestürzt und liegt regungslos da.",ctx:"cycleway",
   base:{lage:"Radfahrer mit Beinverletzung, nur mit der Trage erreichbar.",need:{R:1},dur:[10,16],rew:100},
   up:[{p:.2,lage:"Schwere Kopfverletzung, Notarzt gefordert.",need:{R:1,S:1},dur:[16,26],rew:200}]},
- {id:"mtb",n:"Mountainbiker verunglückt",i:"🚵",w:3,call:"Mountainbiker auf einem Waldweg gestürzt.",ctx:"cycleway",
+ {id:"mtb",n:"Mountainbiker verunglückt",i:"🚵",w:3,call:"Auf dem Waldweg ist ein Mountainbiker gestürzt, er kann nicht aufstehen.",ctx:"cycleway",
   base:{lage:"Verletzter ansprechbar, Waldweg für Fahrzeuge zu eng.",need:{R:1,L:1},dur:[14,22],rew:150},
   up:[{p:.25,lage:"Schwere Verletzungen, Abtransport per Hubschrauber.",need:{R:1,S:1,L:1,B:1},dur:[20,32],rew:360}]},
  // ---- neu: Autobahn ----
@@ -741,6 +741,18 @@ function pickLocation(sc){
   }
   return null;
 }
+function extraCalls(sc,truth){
+  const n=truth.need||{},tot=Object.values(n).reduce((a,b)=>a+b,0);
+  if(truth===sc.base&&tot<5)return [];
+  if(tot<3)return [];
+  const k=tot>=9?3:tot>=6?2:1, fire=(n.D||n.T||(n.L||0)>=2||n.A), acc=n.H||n.C, med=(n.R||0)+(n.S||0)>=2;
+  const pool=fire?["Weiterer Anrufer: Flammen schlagen jetzt aus mehreren Fenstern, starker Rauch.","Ein weiterer Anrufer meldet, dass noch Personen eingeschlossen sind.","Mehrere Anrufer: Das Feuer breitet sich auf das Nachbargebäude aus."]
+   :acc?["Weiterer Anrufer: Person ist eingeklemmt, Fahrzeug läuft aus.","Weitere Anrufer melden mehrere Verletzte an der Unfallstelle.","Anrufer: Es riecht stark nach Kraftstoff, Funken sichtbar."]
+   :med?["Weiterer Anrufer: Es sind mehrere Personen betroffen.","Anrufer meldet, die Person reagiert nicht mehr."]
+   :["Weiterer Anrufer bestätigt: Lage ist ernster als gemeldet.","Mehrere Anrufer melden dasselbe, es wird schlimmer."];
+  const out=[];let t=rnd(40,90);for(let i=0;i<k;i++){out.push({at:t,text:pool[i%pool.length]});t+=rnd(40,100);}
+  return out;
+}
 function spawnIncident(){
   const active=G.incidents.filter(i=>i.phase!=="done").length;
   if(active>=G.vehicles.length+2) return;
@@ -759,7 +771,7 @@ function spawnIncident(){
   else if(ctx==="cycleway"){label=`Radweg bei ${pl[0]}${CTAG[c]}`;walk=rnd(240,480);}
   else{label=(loc.zone?loc.zone+", ":"")+(d<1.2?pl[0]:"bei "+pl[0])+CTAG[c];
     if(!loc.zone&&d<1.5&&Math.random()<.35)narrow=true;}
-  const inc={id:G.uid++,sc,truth,call:sc.call,lat,lon,label,phase:"new",born:G.t,revealed:false,vehicles:[],ctx,narrow,walk,
+  const inc={id:G.uid++,sc,truth,call:sc.call,calls:[sc.call],pend:extraCalls(sc,truth),lat,lon,label,phase:"new",born:G.t,revealed:false,vehicles:[],ctx,narrow,walk,
     durSec:rnd(truth.dur[0],truth.dur[1])*60,workStart:0,rew:Math.round(truth.rew*REW_MULT*(ctx==="motorway"?1.1:1))};
   G.incidents.push(inc);
   toast(`${sc.i} <b>${sc.n}</b><br><span class="small">${label}</span>`,"r"); beep(); sig="";
@@ -813,6 +825,7 @@ function step(dt){
     }
     if(v.state===1&&v.path&&G.t>=v.path.t0+v.path.dur){v.state=2;v.path=null;sig="";}
   }
+  for(const inc of G.incidents){if(inc.pend&&inc.pend.length&&!inc.revealed&&G.t-inc.born>=inc.pend[0].at){const c=inc.pend.shift();(inc.calls=inc.calls||[inc.call]).push(c.text);toast(`📞 <b>Weiterer Anruf</b> – ${inc.sc.n}<br><span class="small">${c.text}</span>`,"r");beep(760);sig="";}}
   for(const inc of G.incidents.slice()){
     if(inc.phase==="new"&&G.t-inc.born>40*60){toast(`${inc.sc.i} ${inc.sc.n}: Meldung erledigt (Selbsthilfe)`,""); G.incidents=G.incidents.filter(i=>i!==inc); if(UI.sel===inc.id)UI.sel=null; sig=""; continue;}
     if(inc.phase==="active"&&inc.revealed){
@@ -966,7 +979,7 @@ function renderInc(){
     let h=`<div class="row" style="margin-bottom:8px"><button class="btn sm" data-act="back">← Liste</button><div class="sp"></div><button class="btn sm" data-act="center" data-id="${inc.id}">📍 Karte</button></div>
     <div class="card"><div class="row"><div class="ico">${inc.sc.i}</div><div class="sp"><div class="t1">${inc.sc.n}</div><div class="t2">${inc.label}</div></div>
     <span class="chip ${inc.phase==="new"?"new":inc.phase==="active"?"act":"wrk"}">${inc.phase==="new"?"Neu":inc.phase==="active"?"Läuft":"Abarbeitung"}</span></div>
-    <div class="t2" style="margin-top:8px">📞 „${inc.call}“</div>${ctxChips(inc)}`;
+    <div class="t2" style="margin-top:8px">${(inc.calls||[inc.call]).map((c,i)=>`📞 ${i?"Weiterer Anruf":"Anruf"}: „${c}“`).join("<br>")}</div>${ctxChips(inc)}`;
     if(inc.revealed)h+=`<div style="margin-top:6px">📻 <b>Meldung Gruppenführer:</b> ${inc.truth.lage}</div><div style="margin-top:4px">${needRows(inc)}</div>`;
     else h+=`<div class="t2" style="margin-top:6px">Noch keine Rückmeldung von der Einsatzstelle. Welche Fahrzeuge du schickst, entscheidest du – der Anruf kann falsch oder unvollständig sein. Der erste Gruppenführer meldet die Lage.</div>`;
     if(inc.phase==="work")h+=`<div class="bar" style="margin-top:8px"><i data-prog="${inc.id}"></i></div><div class="t2" style="margin-top:4px">Belohnung: ${inc.rew} ₡</div>`;
