@@ -1,27 +1,18 @@
 #!/usr/bin/env python3
-"""Laedt OpenStreetMap-Daten (Overpass) fuer Luxemburg + Grenzregion und schreibt
+"""Baut aus Geofabrik-Auszuegen (siehe tools/fetch_osm.sh) zwei Dateien fuers Spiel:
    osm_roads.json.gz (Strassennetz im Spielformat) und osm_poi.json (Orte fuer Einsaetze).
-   Aufruf: python3 tools/build_osm.py [--fake datei.json]  (--fake = Test ohne Netz)"""
-import json, gzip, math, sys, time, random, urllib.request, urllib.parse, os
+   Aufruf: python3 tools/build_osm.py WORKDIR [OUTDIR]  (WORKDIR enthaelt roads.geojsonseq, poi.geojsonseq)"""
+import json, gzip, math, sys, random, os
 
-S, W, N, E = 49.30, 5.45, 50.25, 6.75            # Luxemburg + ca. 15-20 km Grenzregion
-LU = (49.40, 5.70, 50.22, 6.57)                   # Bereich, in dem auch Wohnstrassen geladen werden
-ENDPOINTS = ["https://overpass-api.de/api/interpreter",
-             "https://overpass.kumi.systems/api/interpreter",
-             "https://overpass.private.coffee/api/interpreter"]
-UA = {"User-Agent": "depart-luxemburg-pwa/1.0 (github.com/clementeb2001/cgdis-depart)"}
+LU = (49.40, 5.70, 50.22, 6.57)     # in diesem Bereich werden auch Wohnstrassen uebernommen
 
-def overpass(q, tries=6):
-    for t in range(tries):
-        ep = ENDPOINTS[t % len(ENDPOINTS)]
-        try:
-            req = urllib.request.Request(ep, data=urllib.parse.urlencode({"data": q}).encode(), headers=UA)
-            with urllib.request.urlopen(req, timeout=900) as r:
-                return json.loads(r.read().decode("utf-8"))
-        except Exception as e:
-            print("Overpass-Fehler", ep, str(e)[:120], file=sys.stderr)
-            time.sleep(15 + 10 * t)
-    raise SystemExit("Overpass nicht erreichbar")
+def read_seq(path):
+    with open(path, encoding="utf-8") as f:
+        for line in f:
+            line = line.strip("\x1e\n ")
+            if not line: continue
+            try: yield json.loads(line)
+            except Exception: pass
 
 # ---------------- Strassen ----------------
 CLASS = {"motorway": 0, "motorway_link": 0, "trunk": 0, "trunk_link": 0,
@@ -62,36 +53,20 @@ def rdp(pts, eps):
         return rdp(pts[:bi + 1], eps)[:-1] + rdp(pts[bi:], eps)
     return [pts[0], pts[-1]]
 
-def fetch_roads(fake=None):
-    ways = {}
-    if fake:
-        for w in fake["elements"]:
-            if w.get("type") == "way": ways[w["id"]] = w
-        return ways
-    lat_s = [S + (N - S) * i / 4 for i in range(5)]
-    lon_s = [W + (E - W) * i / 3 for i in range(4)]
-    hw = "motorway|motorway_link|trunk|trunk_link|primary|primary_link|secondary|secondary_link|tertiary|tertiary_link|unclassified|living_street|residential"
-    for i in range(4):
-        for j in range(3):
-            q = f'[out:json][timeout:900][maxsize:2000000000];way["highway"~"^({hw})$"]({lat_s[i]:.4f},{lon_s[j]:.4f},{lat_s[i+1]:.4f},{lon_s[j+1]:.4f});out tags geom;'
-            print("Strassen-Kachel", i, j, flush=True)
-            for w in overpass(q)["elements"]:
-                if w.get("type") == "way" and w.get("geometry"): ways[w["id"]] = w
-            time.sleep(5)
-    return ways
-
-def build_roads(ways):
-    # Knoten (gerundete Koordinaten) und Nutzungszaehler
+def build_roads(feats):
+    # Knoten = gerundete Koordinaten (gleiche Koordinate = gleicher Knoten); Nutzungszaehler
     use = {}
     segs = []
-    for w in ways.values():
-        g = w.get("geometry")
-        if not g or len(g) < 2: continue
-        t = w.get("tags", {})
+    for ft in feats:
+        geo = ft.get("geometry") or {}
+        if geo.get("type") != "LineString": continue
+        g = geo["coordinates"]
+        if len(g) < 2: continue
+        t = ft.get("properties") or {}
         mid = g[len(g) // 2]
-        cl = keep(t, mid["lat"], mid["lon"])
+        cl = keep(t, mid[1], mid[0])
         if cl is None: continue
-        pts = [(round(p["lat"], 6), round(p["lon"], 6)) for p in g]
+        pts = [(round(p[1], 6), round(p[0], 6)) for p in g]
         ow = 0
         if t.get("oneway") in ("yes", "1", "true") or t.get("junction") == "roundabout" or (t.get("highway") in ("motorway", "motorway_link") and t.get("oneway") != "no"): ow = 1
         elif t.get("oneway") == "-1": ow = 1; pts.reverse()
@@ -139,33 +114,71 @@ POI_Q = {
 }
 NAMED = {"hotel", "school", "hospital", "nursing", "mall"}
 
-def fetch_poi(fake=None):
-    out = {}
-    for cat, (sel, cap) in POI_Q.items():
-        if fake is not None: els = fake.get("poi", {}).get(cat, []); 
-        else:
-            parts = sel.split(";")
-            body = "".join(f"{p}({S},{W},{N},{E});" for p in parts)
-            print("POI", cat, flush=True)
-            els = overpass(f"[out:json][timeout:600];({body});out center tags;")["elements"]; time.sleep(4)
-        pts = []
-        for e in els:
-            la = e.get("lat") or (e.get("center") or {}).get("lat"); lo = e.get("lon") or (e.get("center") or {}).get("lon")
-            if la is None or lo is None: continue
-            row = [round(la, 4), round(lo, 4)]
-            if cat in NAMED and e.get("tags", {}).get("name"): row.append(e["tags"]["name"][:40])
-            pts.append(row)
-        if len(pts) > cap:
-            random.Random(42).shuffle(pts); pts = pts[:cap]
-        out[cat] = pts
+POI_RULES = {   # Kategorie -> Pruefung der Tags
+ "apartments": lambda t: t.get("building") == "apartments",
+ "hotel": lambda t: t.get("tourism") in ("hotel", "motel", "hostel", "guest_house"),
+ "school": lambda t: t.get("amenity") in ("school", "kindergarten", "college", "university"),
+ "hospital": lambda t: t.get("amenity") == "hospital",
+ "nursing": lambda t: t.get("amenity") == "nursing_home" or t.get("social_facility") in ("nursing_home", "assisted_living"),
+ "mall": lambda t: t.get("shop") in ("mall", "supermarket", "department_store"),
+ "industrial": lambda t: t.get("building") in ("industrial", "warehouse", "factory") or t.get("man_made") == "works",
+ "parking_multi": lambda t: t.get("amenity") == "parking" and t.get("parking") == "multi-storey",
+ "parking_ug": lambda t: t.get("amenity") == "parking" and t.get("parking") == "underground",
+ "rail": lambda t: t.get("railway") in ("station", "halt"),
+ "tram": lambda t: t.get("railway") == "tram_stop",
+ "marina": lambda t: t.get("leisure") in ("marina", "slipway"),
+ "lake": lambda t: t.get("natural") == "water" and t.get("water") in ("lake", "reservoir"),
+ "pond": lambda t: t.get("natural") == "water" and t.get("water") == "pond",
+ "river": lambda t: t.get("waterway") in ("river", "canal"),
+ "wind": lambda t: t.get("generator:source") == "wind",
+ "farm": lambda t: t.get("building") in ("barn", "farm", "stable", "cowshed", "farm_auxiliary") or t.get("landuse") == "farmyard",
+ "farmland": lambda t: t.get("landuse") == "farmland",
+ "forest": lambda t: t.get("natural") == "wood" or t.get("landuse") == "forest",
+ "tower": lambda t: t.get("man_made") in ("tower", "mast", "communications_tower"),
+ "construction": lambda t: t.get("landuse") == "construction" or t.get("building") == "construction",
+ "climb": lambda t: t.get("sport") == "climbing" or t.get("natural") == "cliff",
+ "cycleway": lambda t: t.get("highway") == "cycleway",
+ "icerink": lambda t: t.get("leisure") == "ice_rink",
+ "sport": lambda t: t.get("leisure") in ("pitch", "sports_centre", "stadium"),
+}
+CAPS = {"apartments": 9000, "hotel": 3000, "school": 3000, "hospital": 500, "nursing": 800, "mall": 3000, "industrial": 6000,
+        "parking_multi": 800, "parking_ug": 1500, "rail": 800, "tram": 300, "marina": 300, "lake": 1500, "pond": 2500, "river": 3000,
+        "wind": 400, "farm": 5000, "farmland": 4000, "forest": 4000, "tower": 800, "construction": 1500, "climb": 800,
+        "cycleway": 5000, "icerink": 100, "sport": 3000}
+NAMED = {"hotel", "school", "hospital", "nursing", "mall"}
+
+def centroid(geo):
+    t, c = geo.get("type"), geo.get("coordinates")
+    if t == "Point": return c[1], c[0]
+    if t == "LineString": p = c[len(c) // 2]; return p[1], p[0]
+    if t == "Polygon": ring = c[0]
+    elif t == "MultiPolygon": ring = c[0][0]
+    elif t == "MultiLineString": ring = c[0]
+    else: return None
+    xs = [p[0] for p in ring]; ys = [p[1] for p in ring]
+    return (min(ys) + max(ys)) / 2, (min(xs) + max(xs)) / 2
+
+def build_poi(feats):
+    out = {k: [] for k in POI_RULES}
+    for ft in feats:
+        t = ft.get("properties") or {}
+        c = centroid(ft.get("geometry") or {})
+        if not c: continue
+        for cat, rule in POI_RULES.items():
+            if rule(t):
+                row = [round(c[0], 4), round(c[1], 4)]
+                if cat in NAMED and t.get("name"): row.append(t["name"][:40])
+                out[cat].append(row)
+    for cat, pts in out.items():
+        if len(pts) > CAPS[cat]:
+            random.Random(42).shuffle(pts); out[cat] = pts[:CAPS[cat]]
     return out
 
 if __name__ == "__main__":
-    fake = None
-    if "--fake" in sys.argv: fake = json.load(open(sys.argv[sys.argv.index("--fake") + 1]))
-    out = sys.argv[sys.argv.index("--out") + 1] if "--out" in sys.argv else "."
-    roads = build_roads(fetch_roads(fake))
+    work = sys.argv[1] if len(sys.argv) > 1 else "work"
+    out = sys.argv[2] if len(sys.argv) > 2 else "."
+    roads = build_roads(read_seq(os.path.join(work, "roads.geojsonseq")))
     with gzip.open(os.path.join(out, "osm_roads.json.gz"), "wt", compresslevel=9) as f: json.dump(roads, f, separators=(",", ":"))
-    poi = fetch_poi(fake)
+    poi = build_poi(read_seq(os.path.join(work, "poi.geojsonseq")))
     json.dump(poi, open(os.path.join(out, "osm_poi.json"), "w"), ensure_ascii=False, separators=(",", ":"))
     print("Kanten", len(roads["E"]) // 5, "Knoten", len(roads["N"]) // 2, {k: len(v) for k, v in poi.items()})
