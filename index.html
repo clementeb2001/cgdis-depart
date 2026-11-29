@@ -750,24 +750,24 @@ function needText(need){const a=CLS.filter(c=>need[c]).map(c=>need[c]+"× "+CLSN
 
 const nearAnyStation=(lat,lon,km)=>G.stations.some(st=>hav([st.lat,st.lon],[lat,lon])<=km);
 function hasLoc(sc){
-  if(sc.ctx==="motorway")return MWY.some(m=>m.pts.some(p=>nearAnyStation(p[0],p[1],22)));
-  if(sc.zone&&(sc.zp||1)>=1){const z=ZONES[sc.zone];return nearAnyStation(z.lat,z.lon,z.r+12);}
+  if(sc.ctx==="motorway")return MWY.some(m=>m.pts.some(p=>nearAnyStation(p[0],p[1],12)));
+  if(sc.zone&&(sc.zp||1)>=1){const z=ZONES[sc.zone];return nearAnyStation(z.lat,z.lon,z.r+6);}
   return true;
 }
 function pickLocation(sc){
   if(sc.ctx==="motorway"){
     for(let k=0;k<40;k++){const m=pick(MWY),i=Math.floor(Math.random()*(m.pts.length-1)),f=Math.random();
       const a=m.pts[i],b=m.pts[i+1],lat=a[0]+(b[0]-a[0])*f,lon=a[1]+(b[1]-a[1])*f;
-      if(nearAnyStation(lat,lon,22))return {lat,lon,hw:m.n};}
+      if(nearAnyStation(lat,lon,12))return {lat,lon,hw:m.n};}
     return null;}
-  if(sc.zone&&nearAnyStation(ZONES[sc.zone].lat,ZONES[sc.zone].lon,ZONES[sc.zone].r+12)&&Math.random()<(sc.zp||1)){
+  if(sc.zone&&nearAnyStation(ZONES[sc.zone].lat,ZONES[sc.zone].lon,ZONES[sc.zone].r+6)&&Math.random()<(sc.zp||1)){
     const z=ZONES[sc.zone];
     for(let k=0;k<30;k++){const [x,y]=proj(z.lat,z.lon),a=Math.random()*6.283,r=Math.sqrt(Math.random())*z.r;
       const [lat,lon]=unproj(x+Math.cos(a)*r,y+Math.sin(a)*r); if(countryOf(lat,lon))return {lat,lon,zone:z.name};}
   }
   for(let k=0;k<30;k++){
     const st=pick(G.stations);
-    const rad=1.5+Math.pow(Math.random(),1.4)*(7+2.5*Math.min(G.stations.length,6));
+    const rad=1+Math.pow(Math.random(),1.6)*(4+1.5*Math.min(G.stations.length,6));
     const ang=Math.random()*Math.PI*2;
     const [x,y]=proj(st.lat,st.lon);
     const [lat,lon]=unproj(x+Math.cos(ang)*rad,y+Math.sin(ang)*rad);
