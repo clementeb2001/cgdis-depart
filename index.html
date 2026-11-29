@@ -1176,7 +1176,7 @@ function draw(now){
     cx.fillStyle=TYPES[v.type].col;cx.strokeStyle="#fff";cx.lineWidth=1.2;const tw=Math.max(20,cx.measureText(TYPES[v.type].n).width+8);cx.beginPath();cx.roundRect?cx.roundRect(x+ox-tw/2,y+oy-6,tw,12,3):cx.rect(x+ox-tw/2,y+oy-6,tw,12);cx.fill();cx.stroke();
     cx.fillStyle="#fff";cx.fillText(TYPES[v.type].n,x+ox,y+oy+3);}
   cx.textAlign="left";cx.fillStyle="rgba(90,72,40,.7)";cx.font="10px system-ui";
-  cx.fillText("Natural Earth · Wachen: OpenStreetMap · Straßen: OpenStreetMap (Luxemburg)",8,H-8);
+  cx.fillText("Natural Earth · Wachen: OpenStreetMap · Straßen & Orte: OpenStreetMap (Luxemburg + Grenzregion)",8,H-8);
 }
 
 /* ============ AUDIO ============ */
@@ -1852,7 +1852,7 @@ function catchUp(sec){
 
 
 /* ============ PWA / AUTO-UPDATE ============ */
-const BUILD="11-29 22:36 UTC";
+const BUILD="11-29 23:05 UTC";
 let pendingReload=false;
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&G)save();});window.addEventListener('pagehide',()=>{if(G)save();});
 if("serviceWorker" in navigator && /^https?:$/.test(location.protocol)){
