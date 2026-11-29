@@ -2,7 +2,7 @@
 <html lang="de">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Départ Luxemburg</title>
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#fbf3df">
@@ -15,11 +15,11 @@
 :root{--gh:calc(58px + env(safe-area-inset-bottom))}
 :root{--bg:#f1e6c6;--panel:#fbf3df;--card:#fffaf0;--line:#e3cf98;--txt:#3b2f1a;--mut:#7a6a48;--red:#c4201e;--org:#e0a010;--grn:#2e9e62;--blu:#2f7fc4;--gold:#e0b020}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html,body{margin:0;height:100%;background:var(--bg);color:var(--txt);font:15px/1.35 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;overflow:hidden;overscroll-behavior:none}
-#app{display:flex;flex-direction:column;height:100%;padding-bottom:var(--gh)}
-#mapwrap{position:relative;flex:1;min-height:0;background:#e9dec0}
+html,body{margin:0;height:100%;height:100dvh;background:var(--bg);color:var(--txt);font:15px/1.35 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;overflow:hidden;overscroll-behavior:none}
+#app{display:flex;flex-direction:column;height:100%;height:100dvh;padding-bottom:var(--gh)}
+#mapwrap{position:relative;flex:1;min-height:0;overflow:hidden;background:#e9dec0}
 #map{position:absolute;inset:0;width:100%;height:100%;touch-action:none;display:block}
-#top{position:absolute;left:8px;right:8px;top:8px;display:flex;gap:6px;align-items:center;pointer-events:none;z-index:5}
+#top{position:absolute;left:8px;right:8px;top:calc(8px + env(safe-area-inset-top));display:flex;gap:6px;align-items:center;pointer-events:none;z-index:5}
 #top>*{pointer-events:auto}
 .pill{background:rgba(251,243,223,.96);border:2px solid var(--gold);box-shadow:0 2px 6px rgba(80,60,10,.2);border-radius:999px;padding:6px 12px;font-weight:600;white-space:nowrap}
 #credits{color:#9a6b00}
@@ -76,6 +76,7 @@ h3{margin:12px 0 6px;font-size:13px;color:var(--mut);text-transform:uppercase;le
 #gnav button.mid.on span.i{background:#e0392f}
 #gnav .bd{position:absolute;top:2px;left:calc(50% + 8px);background:#e0392f;color:#fff;border-radius:9px;font-size:10px;padding:0 5px;min-width:16px}
 #mbox h2{margin:2px 0 8px;font-size:18px}
+.grid2 .btn{font-size:13px;padding:9px 4px;white-space:nowrap}
 .grid2{display:grid;grid-template-columns:1fr 1fr;gap:6px}
 .small{font-size:12px;color:var(--mut)}
 </style>
@@ -951,21 +952,22 @@ function step(dt){
 const cv=$("#map"), cx=cv.getContext("2d");
 let W=0,H=0,DPR=1; const V={s:6,ox:0,oy:0,min:3,max:400};
 const RINGS={}; for(const k in GEO)RINGS[k]=GEO[k].map(r=>r.map(p=>proj(p[1],p[0])));
-function resize(){const r=cv.getBoundingClientRect();DPR=Math.min(2,window.devicePixelRatio||1);W=r.width;H=r.height;cv.width=W*DPR;cv.height=H*DPR;cx.setTransform(DPR,0,0,DPR,0,0);}
+function resize(){const r=cv.getBoundingClientRect();const ow=W,oh=H,had=ow>0&&V.s>0;DPR=Math.min(2,window.devicePixelRatio||1);W=r.width;H=r.height;cv.width=W*DPR;cv.height=H*DPR;cx.setTransform(DPR,0,0,DPR,0,0);
+  if(had&&(ow!==W||oh!==H)){if(V.fitted)fitView();else{V.ox+=(W-ow)/2;V.oy+=(H-oh)/2;}}}
 function fitView(){
   const [x0,y0]=proj(50.2,5.7),[x1,y1]=proj(49.43,6.56);
   const s=Math.min(W/(x1-x0+14),H/(y1-y0+14)); V.s=s; V.min=s*.5; V.max=s*60;
-  V.ox=W/2-((x0+x1)/2)*s; V.oy=H/2-((y0+y1)/2)*s;
+  V.ox=W/2-((x0+x1)/2)*s; V.oy=H/2-((y0+y1)/2)*s; V.fitted=true;
 }
-function centerOn(lat,lon,minS){const [x,y]=proj(lat,lon); if(minS&&V.s<minS)V.s=minS; V.ox=W/2-x*V.s; V.oy=H/2-y*V.s;}
+function centerOn(lat,lon,minS){V.fitted=false;const [x,y]=proj(lat,lon); if(minS&&V.s<minS)V.s=minS; V.ox=W/2-x*V.s; V.oy=H/2-y*V.s;}
 const S2=(x,y)=>[V.ox+x*V.s,V.oy+y*V.s];
-function zoomAt(px,py,f){const ns=Math.min(V.max,Math.max(V.min,V.s*f));f=ns/V.s;V.ox=px-(px-V.ox)*f;V.oy=py-(py-V.oy)*f;V.s=ns;}
+function zoomAt(px,py,f){V.fitted=false;const ns=Math.min(V.max,Math.max(V.min,V.s*f));f=ns/V.s;V.ox=px-(px-V.ox)*f;V.oy=py-(py-V.oy)*f;V.s=ns;}
 const ptr=new Map(); let pinch=0, moved=0, downAt=null;
 cv.addEventListener("pointerdown",e=>{cv.setPointerCapture(e.pointerId);ptr.set(e.pointerId,[e.clientX,e.clientY]);moved=0;downAt=[e.clientX,e.clientY];
   if(ptr.size===2){const a=[...ptr.values()];pinch=Math.hypot(a[0][0]-a[1][0],a[0][1]-a[1][1]);}});
 cv.addEventListener("pointermove",e=>{
   if(!ptr.has(e.pointerId))return; const p=ptr.get(e.pointerId);
-  if(ptr.size===1){V.ox+=e.clientX-p[0];V.oy+=e.clientY-p[1];moved+=Math.abs(e.clientX-p[0])+Math.abs(e.clientY-p[1]);}
+  if(ptr.size===1){V.fitted=false;V.ox+=e.clientX-p[0];V.oy+=e.clientY-p[1];moved+=Math.abs(e.clientX-p[0])+Math.abs(e.clientY-p[1]);}
   else if(ptr.size===2){ptr.set(e.pointerId,[e.clientX,e.clientY]);const a=[...ptr.values()];const d=Math.hypot(a[0][0]-a[1][0],a[0][1]-a[1][1]);
     const r=cv.getBoundingClientRect();zoomAt((a[0][0]+a[1][0])/2-r.left,(a[0][1]+a[1][1])/2-r.top,d/pinch);pinch=d;moved+=10;}
   ptr.set(e.pointerId,[e.clientX,e.clientY]);});
@@ -1702,7 +1704,7 @@ function catchUp(sec){
 
 
 /* ============ PWA / AUTO-UPDATE ============ */
-const BUILD="11-29 21:52 UTC";
+const BUILD="11-29 21:56 UTC";
 let pendingReload=false;
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&G)save();});window.addEventListener('pagehide',()=>{if(G)save();});
 if("serviceWorker" in navigator && /^https?:$/.test(location.protocol)){
@@ -1729,6 +1731,8 @@ function frame(now){
   draw(now); if(UI.wv)drawWV(); requestAnimationFrame(frame);
 }
 window.addEventListener("resize",()=>{resize();});
+if(window.ResizeObserver)new ResizeObserver(()=>resize()).observe($("#mapwrap"));
+if(window.visualViewport)visualViewport.addEventListener("resize",()=>resize());
 resize();
 loadRoads();
 if(load()){UI.wv=G.stations[0].id;renderSpeeds();fitView();}else{renderSpeeds();fitView();showStart();}
