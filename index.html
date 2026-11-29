@@ -410,14 +410,14 @@ const SC = [
  {id:"pkw",n:"PKW-Brand",i:"🔥",w:7,call:"Fahrzeug brennt am Straßenrand.",
   base:{lage:"Motorraumbrand, keine Personen im Fahrzeug.",need:{L:1},dur:[8,14],rew:100},
   up:[{p:.15,lage:"Fahrzeug in Carport, Feuer greift über.",need:{L:2},dur:[14,22],rew:190}]},
- {id:"kueche",n:"Küchenbrand",i:"🍳",w:6,call:"Rauch aus dem Fenster einer Wohnung, vermutlich Küche.",
+ {id:"kueche",n:"Küchenbrand",i:"🍳",w:6,call:"Es qualmt aus einem Fenster im 1. Stock, riecht nach Angebranntem.",
   base:{lage:"Angebranntes Essen, Wohnung verraucht, Bewohner draußen.",need:{L:1},dur:[8,14],rew:80},
   up:[{p:.35,lage:"Wohnungsbrand, eine Person wird vermisst.",need:{L:2,R:1},dur:[14,22],rew:220},
       {p:.1,lage:"Mehrgeschossiger Wohnungsbrand, mehrere Personen betroffen.",need:{L:2,D:1,R:2,E:1},dur:[20,32],rew:420}]},
- {id:"wohnung",n:"Wohnungsbrand",i:"🏠",w:4,call:"Wohnungsbrand, Personen werden vermisst.",
+ {id:"wohnung",n:"Wohnungsbrand",i:"🏠",w:4,call:"Feuer in einem Mehrfamilienhaus im 2. Stock, Anrufer sagt, es sind noch Leute drin.",
   base:{lage:"Vollbrand im 1. OG, eine Person gerettet.",need:{L:2,R:1},dur:[14,24],rew:250},
   up:[{p:.3,lage:"Treppenhaus verraucht, Evakuierung des Hauses.",need:{L:2,D:1,A:1,R:2,E:1},dur:[22,34],rew:450}]},
- {id:"dach",n:"Dachstuhlbrand",i:"🏚️",w:2,call:"Flammen schlagen aus dem Dach eines Hauses.",
+ {id:"dach",n:"Dachstuhlbrand",i:"🏚️",w:2,call:"Anrufer sieht Flammen und Rauch oben aus dem Dach.",
   base:{lage:"Dachstuhl im Vollbrand, Wasserversorgung nötig.",need:{L:2,D:1,T:1,E:1,R:1},dur:[28,42],rew:550},
   up:[{p:.25,lage:"Großbrand, Nachbargebäude gefährdet.",need:{L:3,D:1,T:2,E:1,R:2,W:1},dur:[36,50],rew:900}]},
  {id:"scheune",n:"Scheunenbrand",i:"🌾",w:3,call:"Scheune eines Bauernhofs brennt.",
@@ -808,7 +808,7 @@ function step(dt){
   for(const v of G.vehicles){
     if(v.state===3&&v.path&&G.t>=v.path.t0+v.path.delay+v.path.dur){
       v.state=4; v.path=null; const inc=incOf(v.inc);
-      if(inc){ if(!inc.revealed){inc.revealed=true; toast(`📻 <b>Lage vor Ort</b> – ${inc.sc.n}<br><span class="small">${inc.truth.lage}</span>`,"b"); beep(660);}
+      if(inc){ if(!inc.revealed){inc.revealed=true; toast(`📻 <b>Gruppenführer meldet</b> – ${inc.sc.n}<br><span class="small">${inc.truth.lage}</span>`,"b"); beep(660);}
         sig=""; }
     }
     if(v.state===1&&v.path&&G.t>=v.path.t0+v.path.dur){v.state=2;v.path=null;sig="";}
@@ -964,11 +964,11 @@ function renderInc(){
     const assigned=inc.vehicles.map(id=>G.vehicles.find(v=>v.id===id)).filter(Boolean);
     const rem=remainingNeed(inc), missing=CLS.some(c=>rem[c]);
     let h=`<div class="row" style="margin-bottom:8px"><button class="btn sm" data-act="back">← Liste</button><div class="sp"></div><button class="btn sm" data-act="center" data-id="${inc.id}">📍 Karte</button></div>
-    <div class="card"><div class="row"><div class="ico">${inc.sc.i}</div><div class="sp"><div class="t1">${AAOKW[inc.sc.id]?`<span class="chip">${AAOKW[inc.sc.id]}</span> `:""}${inc.sc.n}</div><div class="t2">${inc.label}</div></div>
+    <div class="card"><div class="row"><div class="ico">${inc.sc.i}</div><div class="sp"><div class="t1">${inc.sc.n}</div><div class="t2">${inc.label}</div></div>
     <span class="chip ${inc.phase==="new"?"new":inc.phase==="active"?"act":"wrk"}">${inc.phase==="new"?"Neu":inc.phase==="active"?"Läuft":"Abarbeitung"}</span></div>
     <div class="t2" style="margin-top:8px">📞 „${inc.call}“</div>${ctxChips(inc)}`;
-    if(inc.revealed)h+=`<div style="margin-top:6px">📻 <b>Lage:</b> ${inc.truth.lage}</div><div style="margin-top:4px">${needRows(inc)}</div>`;
-    else h+=`<div class="t2" style="margin-top:6px">AAO-Stichwort ${AAOKW[inc.sc.id]||""} – Mindestbedarf (Fahrzeugtypen): ${CLS.filter(c=>inc.sc.base.need[c]).map(c=>`<span class="chip">${inc.sc.base.need[c]}× ${CLSNAME[c]}</span>`).join("")}<br>Welche Fahrzeuge du schickst, entscheidest du. Die Lage vor Ort kann abweichen – das erste Fahrzeug meldet sie.</div>`;
+    if(inc.revealed)h+=`<div style="margin-top:6px">📻 <b>Meldung Gruppenführer:</b> ${inc.truth.lage}</div><div style="margin-top:4px">${needRows(inc)}</div>`;
+    else h+=`<div class="t2" style="margin-top:6px">Noch keine Rückmeldung von der Einsatzstelle. Welche Fahrzeuge du schickst, entscheidest du – der Anruf kann falsch oder unvollständig sein. Der erste Gruppenführer meldet die Lage.</div>`;
     if(inc.phase==="work")h+=`<div class="bar" style="margin-top:8px"><i data-prog="${inc.id}"></i></div><div class="t2" style="margin-top:4px">Belohnung: ${inc.rew} ₡</div>`;
     else h+=`<div class="t2" style="margin-top:4px">Belohnung: ${inc.rew} ₡</div>`;
     h+=`</div>`;
