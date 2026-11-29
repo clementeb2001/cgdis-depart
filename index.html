@@ -67,6 +67,7 @@ h3{margin:12px 0 6px;font-size:13px;color:var(--mut);text-transform:uppercase;le
 #modal.on{display:flex}
 #mbox{background:var(--panel);border:3px solid var(--gold);border-radius:14px;max-width:520px;width:100%;max-height:88vh;overflow-y:auto;padding:14px}
 #wv{display:none;position:fixed;inset:0 0 var(--gh) 0;z-index:30;background:#b9d27f;flex-direction:column}#wv.on{display:flex}#wv .wvh{display:flex;align-items:center;gap:8px;padding:10px 12px;background:rgba(251,243,223,.97);border-bottom:3px solid var(--gold);color:var(--txt);padding-top:max(10px,env(safe-area-inset-top))}#wvc{flex:1;min-height:0;width:100%;touch-action:none;display:block}#wvb{background:var(--panel);border-top:1px solid var(--line);padding:10px 12px calc(14px + env(safe-area-inset-bottom));max-height:40vh;overflow-y:auto}#wvn{display:flex;background:#fbf3df;border-top:3px solid #e0b020;padding-bottom:env(safe-area-inset-bottom)}#wvn button{flex:1;background:none;border:0;padding:8px 2px;font:700 11px system-ui;color:#6b5a3a;display:flex;flex-direction:column;align-items:center;gap:2px}#wvn button span{font-size:20px}#wvn button.on{color:#c4201e;background:#f3e3b8}#modal{z-index:40}
+#prevbar{position:fixed;left:8px;right:8px;bottom:calc(var(--gh) + 8px);z-index:34;display:none;background:var(--panel);border:2px solid var(--gold);border-radius:14px;padding:10px 12px;box-shadow:0 4px 14px rgba(80,60,10,.3)}#prevbar.on{display:block}
 #gnav{position:fixed;left:0;right:0;bottom:0;z-index:35;height:var(--gh);display:flex;align-items:stretch;background:#fbf3df;border-top:3px solid #e0b020;padding-bottom:var(--sb);box-shadow:0 -2px 8px rgba(0,0,0,.25)}
 #gnav button{flex:1;position:relative;background:none;border:0;padding:3px 2px 2px;font:700 10.5px system-ui;color:#6b5a3a;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:1px}
 #gnav button span.i{font-size:20px;line-height:1}#gnav button.on{color:#c4201e}
@@ -90,6 +91,7 @@ h3{margin:12px 0 6px;font-size:13px;color:var(--mut);text-transform:uppercase;le
       <div class="pill" id="menuBtn">☰</div>
     </div>
     <div id="toasts"></div>
+    <div id="prevbar"></div>
   </div>
   <div id="panel">
         <div id="pbody"></div>
@@ -1024,6 +1026,7 @@ function draw(now){
     else{const b=S2(...proj(...v.path.to));cx.lineTo(b[0],b[1]);}
     cx.stroke();}
   cx.setLineDash([]);
+  if(UI.prev){const p=PLACES.find(x=>x[0]===UI.prev);if(p){const [x,y]=S2(...proj(p[1],p[2]));cx.setLineDash([4,3]);cx.strokeStyle="#c4201e";cx.lineWidth=2;cx.fillStyle="rgba(196,32,30,.25)";cx.beginPath();cx.arc(x,y,11+Math.sin(now/200)*2,0,7);cx.fill();cx.stroke();cx.setLineDash([]);cx.font="700 12px system-ui";cx.fillStyle="#8f1513";cx.fillText("CIS "+p[0],x,y+26);}}
   // Wachen
   for(const s of G.stations){const [x,y]=S2(...proj(s.lat,s.lon));
     cx.fillStyle="#e5483a";cx.strokeStyle="#fff";cx.lineWidth=2;cx.beginPath();cx.arc(x,y,8,0,7);cx.fill();cx.stroke();
@@ -1571,12 +1574,12 @@ function renderWV(){
   const sv=UI.wvVeh&&vs.find(v=>v.id===UI.wvVeh);let h="";
   if(sv){const T=TYPES[sv.type],inc=incOf(sv.inc);
     h+=`<div class="card"><div class="row">${vSvg(sv.type,84,40)}<div class="sp"><div class="t1">${vName(sv)} <button class="btn sm" data-act="rename" data-id="${sv.id}" style="padding:2px 8px">✏️</button></div><div class="t2">${T.long} · Besatzung ${T.crew} · Tempo ${Math.round(T.spd*100)} %${T.large?" · groß":""}</div><div class="t2">${T.gear}</div></div></div>
-    <div style="margin-top:6px">Status: <b>${stateName(sv)}</b>${inc?` · ${inc.sc.n}`:""}${sv.state===7||sv.state===8?` · ${sv.hosp||""}`:""}</div></div>`;}
+    <div style="margin-top:6px">Status: <b>${stateName(sv)}</b>${inc?` · ${inc.sc.n}`:""}${sv.state===7||sv.state===8?` · ${sv.hosp||""}`:""}${sv.state===3||sv.state===7||sv.state===1?` · <span data-eta="${sv.id}"></span>`:""}${sv.state!==2?` <button class="btn sm" data-act="vcenter" data-id="${sv.id}" style="margin-left:6px">📍 Auf Karte</button>`:""}</div></div>`;}
   h+=`<div class="grid2"><button class="btn" data-act="buyslot" data-id="${st.id}" ${st.slots>=MAX_SLOTS||G.credits<slotCost(st)?"disabled":""}>🚒 Erweitern FW · ${slotCost(st)} ₡</button><button class="btn" data-act="buyrd" data-id="${st.id}" ${st.rd>=MAX_RD||G.credits<rdCost(st)?"disabled":""}>🚑 Erweitern RD · ${rdCost(st)} ₡</button></div>`;
   for(const k in MODS){const M=MODS[k],l=st.mod[k]||0,done=l>=M.max,cost=M.cost[l];
     h+=`<div class="row" style="padding:6px 0"><div class="ico" style="font-size:18px;width:26px">${M.ic}</div><div class="sp"><div style="font-size:13px">${M.n}</div><div class="t2">${M.d(l)}</div></div><button class="btn sm" data-act="upmod" data-id="${st.id}" data-m="${k}" ${done||G.credits<cost?"disabled":""}>${done?"fertig":cost+" ₡"}</button></div>`;}
   h+=`<div class="t2" style="margin-top:4px">Tippe auf ein Fahrzeug für Details, auf ein „+“ für einen Kauf. Ziehen = verschieben, zwei Finger = zoomen.</div>`;
-  if(UI.wvList){h=`<h3 style="margin:0 0 6px">Alle Fahrzeuge (${G.vehicles.length})</h3>`+G.vehicles.map(v=>{const S=G.stations.find(x=>x.id===v.st);return `<div class="cand tap" data-act="wvlistopen" data-id="${v.id}" data-st="${v.st}">${vSvg(v.type,72,34)}<div class="sp"><div>${vName(v)}</div><div class="t2">${S?S.name:""} · ${stateName(v)}</div></div></div>`;}).join("");}
+  if(UI.wvList){h=`<h3 style="margin:0 0 6px">Alle Fahrzeuge (${G.vehicles.length})</h3>`+G.vehicles.map(v=>{const S=G.stations.find(x=>x.id===v.st);return `<div class="cand tap" data-act="wvlistopen" data-id="${v.id}" data-st="${v.st}">${vSvg(v.type,72,34)}<div class="sp"><div>${vName(v)}</div><div class="t2">${S?S.name:""} · ${stateName(v)}${incOf(v.inc)?" · "+incOf(v.inc).sc.n:""}</div></div></div>`;}).join("");}
   if(UI.wvProg){const mins=Math.floor(G.t/60);h=`<h3 style="margin:0 0 8px">⭐ Fortschritt &amp; Ausbau</h3><div class="grid2">`+[["Erledigte Einsätze",G.done],["Credits","₡ "+Math.floor(G.credits)],["Wachen",G.stations.length],["Fahrzeuge",G.vehicles.length],["Stellplätze",G.stations.reduce((a,s)=>a+s.slots+s.rd,0)],["Spielzeit",Math.floor(mins/60)+" h "+(mins%60)+" min"]].map(([k,v])=>`<div class="card" style="margin:0"><div class="t2">${k}</div><div class="t1" style="font-size:18px">${v}</div></div>`).join("")+`</div>`+renderBuild();}
   $("#wvb").innerHTML=h;
   el.classList.add("on");wvInit();
@@ -1602,7 +1605,7 @@ function renderBuild(){
   const owned=new Set(G.stations.map(s=>s.place));
   for(const p of CIS){if(owned.has(p[0]))continue;
     const d=Math.min(...G.stations.map(s=>hav([s.lat,s.lon],[p[1],p[2]])));
-    h+=`<button class="btn" data-act="newst" data-name="${p[0]}" ${G.credits<stationCost()?"disabled":""}>${p[0]}<br><span class="small">${d.toFixed(0)} km entfernt</span></button>`;}
+    h+=`<button class="btn" data-act="prevst" data-name="${p[0]}" ${G.credits<stationCost()?"disabled":""}>${p[0]}<br><span class="small">${d.toFixed(0)} km entfernt</span></button>`;}
   h+=`</div><h3>Einsatzarten</h3>`;
   for(const s of SC){const m=missingOf(s.base.need);const ok=!Object.keys(m).length;
     h+=`<div class="row" style="padding:3px 0"><div class="ico" style="font-size:18px;width:26px">${s.i}</div><div class="sp">${s.n}</div><div class="t2">${ok?"✔":"🔒 "+CLS.filter(c=>m[c]).map(c=>CLSNAME[c]).join(", ")}</div></div>`;}
@@ -1615,13 +1618,17 @@ function renderPanel(){
   body.innerHTML=renderInc();
   body.scrollTop=sc;
   if(UI.tab==="st"&&UI.stSel){const e=$("#st"+UI.stSel);if(e)e.scrollIntoView({block:"nearest"});}
-  renderWV();renderGnav();
+  renderWV();renderGnav();renderPrev();
 }
+function renderPrev(){const el=$("#prevbar");if(!UI.prev||UI.wv){el.classList.remove("on");return;}
+  const p=PLACES.find(x=>x[0]===UI.prev);if(!p){UI.prev=null;el.classList.remove("on");return;}
+  const d=Math.min(...G.stations.map(s=>hav([s.lat,s.lon],[p[1],p[2]])));
+  el.innerHTML=`<div class="t1">CIS ${p[0]} eröffnen?</div><div class="t2">${d.toFixed(1)} km von deiner nächsten Wache · Kosten ${stationCost()} ₡ (inkl. 2 Stellplätze)</div><div class="grid2" style="margin-top:8px"><button class="btn" data-act="prevcancel">Abbrechen</button><button class="btn pri" data-act="newst" data-name="${p[0]}" ${G.credits<stationCost()?"disabled":""}>Eröffnen</button></div>`;el.classList.add("on");}
 function renderGnav(){const newN=G?G.incidents.filter(i=>i.phase==="new").length:0,w=UI.wv;
   const b=[["gmap","🗺️","Karte",!w&&UI.fold,0],["ginc","🚨","Einsätze",!w&&!UI.fold,newN],["gwv","🏠","Wache",w&&!UI.wvList&&!UI.wvProg,0,1],["gveh","🚒","Fahrzeuge",w&&UI.wvList,0],["gprog","⭐","Fortschritt",w&&UI.wvProg,0]];
   $("#gnav").innerHTML=b.map(([a,i,l,on,n,mid])=>`<button data-act="${a}" class="${on?"on":""}${mid?" mid":""}"><span class="i">${i}</span>${l}${n?`<span class="bd">${n}</span>`:""}</button>`).join("");}
 function makeSig(){
-  return [UI.wv,UI.wvVeh,UI.wvList,UI.wvProg,UI.tab,UI.sel,UI.fold,UI.stSel,Math.floor(G.credits),G.stations.map(s=>s.id+":"+s.slots+":"+s.rd+":"+Object.values(s.mod).join("")).join(),
+  return [UI.wv,UI.wvVeh,UI.wvList,UI.wvProg,UI.tab,UI.sel,UI.fold,UI.stSel,Math.floor(G.credits),UI.prev,G.stations.map(s=>s.id+":"+s.slots+":"+s.rd+":"+Object.values(s.mod).join("")).join(),
    G.vehicles.map(v=>v.id+v.state+(v.inc||"")).join(),G.incidents.map(i=>i.id+i.phase+(i.revealed?1:0)+i.vehicles.length).join()].join("|");
 }
 function tickUi(){
@@ -1656,13 +1663,16 @@ document.addEventListener("click",e=>{
   else if(a==="wvlist"){UI.wvList=true;sig="";}
   else if(a==="wvlistopen"){UI.wv=+t.dataset.st;UI.wvVeh=id;UI.wvList=false;sig="";}
   else if(a==="rename"){const v=G.vehicles.find(x=>x.id===id);if(v){const n=prompt("Name des Fahrzeugs (leer = Standard):",vName(v));if(n!==null){v.name=n.trim().slice(0,28)||null;save();sig="";}}}
+  else if(a==="vcenter"){const v=G.vehicles.find(x=>x.id===id);if(v){UI.wv=null;UI.fold=true;const p=vPos(v);centerOn(p[0],p[1],Math.max(V.s,10));sig="";renderWV();}}
   else if(a==="wvveh"){UI.wvVeh=id;sig="";}
   else if(a==="wvnav"){const i=G.stations.findIndex(x=>x.id===UI.wv),n=G.stations.length;UI.wv=G.stations[(i+(+t.dataset.d)+n)%n].id;UI.wvVeh=null;sig="";}
   else if(a==="buyveh"){openBuyVeh(+t.dataset.st,+t.dataset.slot);}
   else if(a==="buyrd"){const s=G.stations.find(x=>x.id===id);if(s&&s.rd<MAX_RD&&G.credits>=rdCost(s)){G.credits-=rdCost(s);s.rd++;sig="";save();}}
   else if(a==="upmod"){const s=G.stations.find(x=>x.id===id),M=MODS[t.dataset.m];if(s&&M){const l=s.mod[t.dataset.m]||0;if(l<M.max&&G.credits>=M.cost[l]){G.credits-=M.cost[l];s.mod[t.dataset.m]=l+1;toast(`🔧 ${M.n} ausgebaut`,"g");sig="";save();}}}
   else if(a==="dobuy"){const st=+t.dataset.st,slot=+t.dataset.slot,ty=t.dataset.type;if(G.credits>=TYPES[ty].price){G.credits-=TYPES[ty].price;addVehicle(ty,st,slot);toast(`🚒 ${TYPES[ty].long} gekauft`,"g");closeModal();sig="";save();}}
-  else if(a==="newst"){const p=PLACES.find(x=>x[0]===t.dataset.name);if(p&&G.credits>=stationCost()){G.credits-=stationCost();const s=addStation(p);UI.tab="st";UI.stSel=s.id;toast(`🏢 ${s.name} eröffnet`,"g");sig="";save();centerOn(s.lat,s.lon,Math.max(V.s,8));}}
+  else if(a==="prevst"){const p=PLACES.find(x=>x[0]===t.dataset.name);if(p){UI.prev=p[0];UI.wv=null;UI.wvProg=false;UI.wvList=false;UI.fold=true;centerOn(p[1],p[2],14);sig="";renderWV();}}
+  else if(a==="prevcancel"){UI.prev=null;sig="";}
+  else if(a==="newst"){UI.prev=null;const p=PLACES.find(x=>x[0]===t.dataset.name);if(p&&G.credits>=stationCost()){G.credits-=stationCost();const s=addStation(p);UI.tab="st";UI.stSel=s.id;toast(`🏢 ${s.name} eröffnet`,"g");sig="";save();centerOn(s.lat,s.lon,Math.max(V.s,8));}}
   else if(a==="start"){newGame(t.dataset.name);UI.wv=G.stations[0].id;UI.wvVeh=null;sig="";closeModal();renderSpeeds();}
   else if(a==="close"){closeModal();}
   else if(a==="reset"){showStart();}
@@ -1714,7 +1724,7 @@ function catchUp(sec){
 
 
 /* ============ PWA / AUTO-UPDATE ============ */
-const BUILD="11-29 22:21 UTC";
+const BUILD="11-29 22:24 UTC";
 let pendingReload=false;
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&G)save();});window.addEventListener('pagehide',()=>{if(G)save();});
 if("serviceWorker" in navigator && /^https?:$/.test(location.protocol)){
