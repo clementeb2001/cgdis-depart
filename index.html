@@ -66,7 +66,7 @@ h3{margin:12px 0 6px;font-size:13px;color:var(--mut);text-transform:uppercase;le
 #modal{position:fixed;inset:0;background:rgba(0,0,0,.6);display:none;align-items:center;justify-content:center;z-index:20;padding:12px}
 #modal.on{display:flex}
 #mbox{background:var(--panel);border:1px solid var(--line);border-radius:14px;max-width:520px;width:100%;max-height:88vh;overflow-y:auto;padding:14px}
-#wv{display:none;position:fixed;inset:0;z-index:30;background:linear-gradient(#2a3a52,#1b2533 45%,#10151c);overflow-y:auto;-webkit-overflow-scrolling:touch}#wv.on{display:block}#wv .wvh{position:sticky;top:0;z-index:2;display:flex;align-items:center;gap:8px;padding:10px 12px;background:rgba(16,21,28,.92);border-bottom:1px solid var(--line)}#wv .wvb{padding:10px 12px 40px;max-width:560px;margin:0 auto}#modal{z-index:40}
+#wv{display:none;position:fixed;inset:0;z-index:30;background:#b9d27f;flex-direction:column}#wv.on{display:flex}#wv .wvh{display:flex;align-items:center;gap:8px;padding:10px 12px;background:rgba(16,21,28,.94);border-bottom:1px solid var(--line);padding-top:max(10px,env(safe-area-inset-top))}#wvc{flex:1;min-height:0;width:100%;touch-action:none;display:block}#wvb{background:var(--panel);border-top:1px solid var(--line);padding:10px 12px calc(14px + env(safe-area-inset-bottom));max-height:40vh;overflow-y:auto}#modal{z-index:40}
 #mbox h2{margin:2px 0 8px;font-size:18px}
 .grid2{display:grid;grid-template-columns:1fr 1fr;gap:6px}
 .small{font-size:12px;color:var(--mut)}
@@ -1062,54 +1062,153 @@ function facade(st){
 }
 const slotCost=st=>250+Math.max(0,st.slots-2)*90;
 
-/* ============ WACHANSICHT (wie Départ Secours) ============ */
-function wvBuilding(st){
-  const cells=[];for(let k=0;k<st.slots;k++)cells.push({kind:"fw",slot:k});for(let k=0;k<st.rd;k++)cells.push({kind:"rd",slot:100+k});if(st.mod.pad)cells.push({kind:"pad",slot:900});
-  const W=360,per=2,cw=168,ch=104,rows=Math.max(1,Math.ceil(cells.length/per)),top=64,H=top+rows*(ch+14)+40;
-  let g=`<svg viewBox="0 0 ${W} ${H}" width="100%" style="display:block">`
-   +`<defs><linearGradient id="wl" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7d8794"/><stop offset="1" stop-color="#5e6877"/></linearGradient></defs>`
-   +`<polygon points="0,${top-6} 14,${top-44} ${W-14},${top-44} ${W},${top-6}" fill="#8a2a24"/><rect x="0" y="${top-6}" width="${W}" height="10" fill="#6e1f1a"/>`
-   +`<text x="${W/2}" y="${top-18}" text-anchor="middle" fill="#fff" font-size="15" font-weight="800" font-family="system-ui">${st.name}</text>`
-   +`<text x="${W/2}" y="${top-6}" text-anchor="middle" fill="#f3c6c0" font-size="9" font-family="system-ui" letter-spacing="2">CGDIS · LËTZEBUERG</text>`
-   +`<rect x="0" y="${top+4}" width="${W}" height="${H-top-30}" fill="url(#wl)"/>`;
-  cells.forEach((c,i)=>{const x=8+(i%per)*(cw+8),y=top+14+Math.floor(i/per)*(ch+14);
-    const v=G.vehicles.find(q=>q.st===st.id&&q.slot===c.slot),home=v&&v.state===2;
-    const frame=c.kind==="rd"?"#e8edf2":c.kind==="pad"?"#3d7a58":"#c23a30";
-    g+=`<g data-act="${v?"wvveh":"buyveh"}" data-st="${st.id}" data-slot="${c.slot}" data-id="${v?v.id:0}" style="cursor:pointer">`
-     +`<rect x="${x-3}" y="${y-3}" width="${cw+6}" height="${ch+6}" rx="6" fill="${frame}"/><rect x="${x}" y="${y}" width="${cw}" height="${ch}" rx="4" fill="${v&&!home?"#0b0f14":"#1b222c"}"/>`;
-    if(c.kind==="pad"){g+=`<circle cx="${x+cw/2}" cy="${y+ch/2}" r="34" fill="none" stroke="#7cc79a" stroke-width="3"/><text x="${x+cw/2}" y="${y+ch/2+13}" text-anchor="middle" fill="#7cc79a" font-size="38" font-weight="800">H</text>`;}
-    if(home){g+=`<rect x="${x}" y="${y+ch-14}" width="${cw}" height="14" fill="#2a323e"/><svg x="${x+8}" y="${y+14}" width="${cw-16}" height="${ch-30}" viewBox="0 0 96 44">${vShape(v.type)}</svg>`
-      +`<text x="${x+cw/2}" y="${y+ch-3}" text-anchor="middle" fill="#8fd6a2" font-size="11" font-weight="700" font-family="system-ui">${TYPES[v.type].n}</text>`;}
-    else if(v){const T=TYPES[v.type];g+=`<rect x="${x}" y="${y}" width="${cw}" height="${ch}" rx="4" fill="#0b0f14"/><text x="${x+cw/2}" y="${y+ch/2-4}" text-anchor="middle" fill="#9aa6b8" font-size="13" font-weight="700" font-family="system-ui">${T.n}</text><text x="${x+cw/2}" y="${y+ch/2+14}" text-anchor="middle" fill="#e5a13a" font-size="11" font-family="system-ui">${v.state===3?"im Einsatz":v.state===4?"an Einsatzstelle":"Rückfahrt"}</text>`;}
-    else if(c.kind!=="pad"){g+=`<text x="${x+cw/2}" y="${y+ch/2+8}" text-anchor="middle" fill="#8a96a8" font-size="34" font-family="system-ui">＋</text><text x="${x+cw/2}" y="${y+ch-8}" text-anchor="middle" fill="#6d7a8c" font-size="10" font-family="system-ui">${c.kind==="rd"?"Rettungsdienst":"Feuerwehr"} · Fahrzeug kaufen</text>`;}
-    else if(!v)g+=`<text x="${x+cw/2}" y="${y+ch-8}" text-anchor="middle" fill="#6d7a8c" font-size="10" font-family="system-ui">Landeplatz frei</text>`;
-    if(c.kind==="rd")g+=`<rect x="${x}" y="${y}" width="${cw}" height="5" fill="#e8edf2" opacity=".85"/>`;
-    g+=`</g>`;});
-  g+=`<rect x="0" y="${H-30}" width="${W}" height="30" fill="#2b2f36"/><rect x="0" y="${H-31}" width="${W}" height="3" fill="#a8b0bb"/>`
-   +`<g stroke="#d8c25a" stroke-width="2" stroke-dasharray="14 12"><line x1="0" y1="${H-14}" x2="${W}" y2="${H-14}"/></g></svg>`;
-  return g;
+/* ============ WACHANSICHT (isometrisch, eigene Grafik) ============ */
+const WV={S:30,ox:0,oy:0,fit:true,cells:[],ptr:new Map(),moved:0,t0:0,pinch:0,cv:null,cx:null};
+const WP=1.25,WT=2.4,WL=10;               // Buchtenabstand, Flügeltiefe, Flügellänge
+const WINGS=[{n:"Aile sur rue",k:"front"},{n:"Aile gauche",k:"left"},{n:"Aile droite",k:"right"},{n:"Aile du fond",k:"back"}];
+const wIso=(x,y,z)=>[WV.ox+(x-y)*WV.S,WV.oy+(x+y)*WV.S*.5-(z||0)*WV.S*.8];
+function wCells(st){
+  const c=[];for(let k=0;k<st.slots;k++)c.push({kind:"fw",slot:k});for(let k=0;k<st.rd;k++)c.push({kind:"rd",slot:100+k});
+  c.forEach((q,n)=>{const w=Math.floor(n/8)%4,j=n%8,k=WINGS[w].k;q.n=n;q.wing=k;
+    const a=(j+.5)*WP;
+    if(k==="front"){q.cx=a;q.cy=WL+WT/2;q.ax="y";q.s=-1;}
+    else if(k==="back"){q.cx=a;q.cy=-WT/2;q.ax="y";q.s=1;}
+    else if(k==="left"){q.cx=-WT/2;q.cy=a;q.ax="x";q.s=1;}
+    else{q.cx=WL+WT/2;q.cy=a;q.ax="x";q.s=-1;}
+    q.w=q.ax==="y"?WP:WT;q.h=q.ax==="y"?WT:WP;});
+  if(st.mod.pad)c.push({kind:"pad",slot:900,n:99,cx:WL/2,cy:WL/2,w:5,h:5,ax:"y",s:-1,wing:"court"});
+  return c;
+}
+const shade=(hex,f)=>{const n=parseInt(hex.slice(1),16),r=Math.min(255,Math.round((n>>16)*f)),g=Math.min(255,Math.round(((n>>8)&255)*f)),b=Math.min(255,Math.round((n&255)*f));return `rgb(${r},${g},${b})`;};
+function wquad(c,pts,fill,stroke){c.beginPath();pts.forEach((p,i)=>i?c.lineTo(p[0],p[1]):c.moveTo(p[0],p[1]));c.closePath();c.fillStyle=fill;c.fill();if(stroke){c.strokeStyle=stroke;c.lineWidth=1;c.stroke();}}
+function wbox(c,x0,y0,x1,y1,z0,z1,col,topc){
+  const T=topc||shade(col,1.18);
+  wquad(c,[wIso(x1,y0,z0),wIso(x1,y1,z0),wIso(x1,y1,z1),wIso(x1,y0,z1)],shade(col,.9));        // +x
+  wquad(c,[wIso(x0,y1,z0),wIso(x1,y1,z0),wIso(x1,y1,z1),wIso(x0,y1,z1)],shade(col,.72));       // +y
+  wquad(c,[wIso(x0,y0,z1),wIso(x1,y0,z1),wIso(x1,y1,z1),wIso(x0,y1,z1)],T);                      // oben
+}
+function wveh(c,cell,t,ghost){
+  const T=TYPES[t],cx=cell.cx,cy=cell.cy,len=2.0,wid=.95,hw=wid/2,hl=len/2;
+  c.save();if(ghost)c.globalAlpha=.28;
+  if(T.air){const [x,y]=wIso(cx,cy,.1);c.fillStyle=T.col;c.beginPath();c.ellipse(x,y-WV.S*.5,WV.S*.9,WV.S*.45,0,0,7);c.fill();c.strokeStyle="#ddd";c.lineWidth=2;c.beginPath();c.moveTo(x-WV.S*1.8,y-WV.S*1.1);c.lineTo(x+WV.S*1.8,y);c.stroke();c.restore();return;}
+  const ax=cell.ax,s=cell.s,rd=T.grp==="RD";
+  const col=rd?"#f1f3f5":T.col,bodyH=1.0,cabH=.8;
+  const ext=(a0,a1)=>ax==="y"?{x0:cx-hw,x1:cx+hw,y0:cy+a0,y1:cy+a1}:{x0:cx+a0,x1:cx+a1,y0:cy-hw,y1:cy+hw};
+  const cabLen=len*.34;
+  const body=s>0?ext(-hl,hl-cabLen):ext(-hl+cabLen,hl),cab=s>0?ext(hl-cabLen,hl):ext(-hl,-hl+cabLen);
+  wbox(c,body.x0,body.y0,body.x1,body.y1,.25,bodyH,col);
+  // Streifen
+  const stripe=rd?"#2f9a5a":"#e8b21c";
+  wquad(c,[wIso(body.x1,body.y0,.42),wIso(body.x1,body.y1,.42),wIso(body.x1,body.y1,.54),wIso(body.x1,body.y0,.54)],shade(stripe,.9));
+  wquad(c,[wIso(body.x0,body.y1,.42),wIso(body.x1,body.y1,.42),wIso(body.x1,body.y1,.54),wIso(body.x0,body.y1,.54)],shade(stripe,.72));
+  wbox(c,cab.x0,cab.y0,cab.x1,cab.y1,.25,cabH,rd?"#f1f3f5":T.col);
+  // Windschutzscheibe: dunkles Feld auf der Kabine zum Hof hin
+  const gl={x0:cab.x0,x1:cab.x1,y0:cab.y0,y1:cab.y1};
+  if(ax==="y"){if(s>0)gl.y0=gl.y1-.18;else gl.y1=gl.y0+.18;}else{if(s>0)gl.x0=gl.x1-.18;else gl.x1=gl.x0+.18;}
+  wbox(c,gl.x0+.04,gl.y0+.02,gl.x1-.04,gl.y1-.02,.7,.82,"#3a5a78");
+  // Blaulicht
+  wbox(c,(cab.x0+cab.x1)/2-.1,(cab.y0+cab.y1)/2-.1,(cab.x0+cab.x1)/2+.1,(cab.y0+cab.y1)/2+.1,cabH,cabH+.12,"#3f8cff");
+  if(T.n==="DLK"||T.n==="TMF"){const m=ax==="y"?{x0:cx-.12,x1:cx+.12,y0:cy-hl+.1,y1:cy+hl-.55}:{x0:cx-hl+.1,x1:cx+hl-.55,y0:cy-.12,y1:cy+.12};
+    if(s<0&&ax==="y"){m.y0=cy-hl+.5;m.y1=cy+hl-.1;} if(s<0&&ax==="x"){m.x0=cx-hl+.5;m.x1=cx+hl-.1;}
+    wbox(c,m.x0,m.y0,m.x1,m.y1,bodyH,bodyH+.14,"#b9bec6");}
+  if(T.n.startsWith("AB")||T.n==="Kran"||T.n==="GW-Gef"){const k=ax==="y"?{x0:body.x0+.08,x1:body.x1-.08,y0:body.y0+.08,y1:body.y1-.08}:{x0:body.x0+.08,x1:body.x1-.08,y0:body.y0+.08,y1:body.y1-.08};
+    wbox(c,k.x0,k.y0,k.x1,k.y1,bodyH,bodyH+.35,T.col);}
+  c.restore();
+}
+function wlabel(c,cell,txt,home,sel){
+  const [x,y0]=wIso(cell.cx,cell.cy,2.0),y=y0-((cell.n||0)%2)*22;c.font="700 11px system-ui";const tw=c.measureText(txt).width+22;
+  c.fillStyle=sel?"#fff":"rgba(255,251,240,.96)";c.strokeStyle=sel?"#e5483a":"#c9b98a";c.lineWidth=sel?2:1;c.beginPath();c.roundRect(x-tw/2,y-10,tw,20,10);c.fill();c.stroke();
+  c.fillStyle=home?"#2fa86a":"#e5a13a";c.beginPath();c.arc(x-tw/2+9,y,4,0,7);c.fill();
+  c.fillStyle="#2a2a2a";c.textAlign="center";c.fillText(txt,x+5,y+4);
+}
+function wTree(c,x,y){const [sx,sy]=wIso(x,y,0);c.fillStyle="#6b4a2a";c.fillRect(sx-1.5,sy-WV.S*.3,3,WV.S*.3);c.fillStyle="#3f8a4a";c.beginPath();c.moveTo(sx,sy-WV.S*1.5);c.lineTo(sx+WV.S*.45,sy-WV.S*.25);c.lineTo(sx-WV.S*.45,sy-WV.S*.25);c.fill();}
+function wHouse(c,x,y,w,d){wbox(c,x,y,x+w,y+d,0,1.2,"#e8dcc8");const a=wIso(x+w/2,y+d/2,2.3);const p=[wIso(x,y,1.2),wIso(x+w,y,1.2),wIso(x+w,y+d,1.2),wIso(x,y+d,1.2)];
+  wquad(c,[p[1],p[2],a],"#b6532f");wquad(c,[p[3],p[2],a],"#96401f");wquad(c,[p[0],p[1],a],"#c4623a");wquad(c,[p[0],p[3],a],"#a84a28");}
+function drawWV(){
+  const el=WV.cv; if(!UI.wv||!G||!el)return;const st=G.stations.find(x=>x.id===UI.wv);if(!st)return;
+  const r=el.getBoundingClientRect(),dpr=Math.min(2,window.devicePixelRatio||1),w=Math.round(r.width*dpr),h=Math.round(r.height*dpr);
+  if(el.width!==w||el.height!==h){el.width=w;el.height=h;WV.fit=true;}
+  const c=WV.cx;c.setTransform(dpr,0,0,dpr,0,0);const cw=r.width,ch=r.height;
+  if(WV.fit){const cs=wCells(st).filter(q=>q.kind!=="pad"),n=Math.max(1,cs.length);let fx=cs.reduce((t,q)=>t+q.cx,0)/n,fy=cs.reduce((t,q)=>t+q.cy,0)/n;fx=fx*.8+WL/2*.2;fy=fy*.8+WL/2*.2;
+    WV.S=Math.min(cw/12.5,40);WV.ox=0;WV.oy=0;const q=wIso(fx,fy,.6);WV.ox=cw/2-q[0];WV.oy=ch*.5-q[1];WV.fit=false;}
+  c.fillStyle="#b9d27f";c.fillRect(0,0,cw,ch);
+  // Gelände
+  const G0=[-14,-14,30,34];
+  wquad(c,[wIso(G0[0],G0[1],0),wIso(G0[2],G0[1],0),wIso(G0[2],G0[3],0),wIso(G0[0],G0[3],0)],"#a9c871");
+  // Straße vor der Wache
+  const ry0=WL+WT+3,ry1=ry0+3.2;wquad(c,[wIso(G0[0],ry0,0),wIso(G0[2],ry0,0),wIso(G0[2],ry1,0),wIso(G0[0],ry1,0)],"#4c4f57");
+  c.strokeStyle="#e9e3c8";c.lineWidth=2;c.setLineDash([WV.S*.6,WV.S*.6]);c.beginPath();let a=wIso(G0[0],(ry0+ry1)/2,0),b=wIso(G0[2],(ry0+ry1)/2,0);c.moveTo(a[0],a[1]);c.lineTo(b[0],b[1]);c.stroke();c.setLineDash([]);
+  // Vorplatz + Hof
+  wquad(c,[wIso(-WT,WL+WT,0),wIso(WL+WT,WL+WT,0),wIso(WL+WT,ry0,0),wIso(-WT,ry0,0)],"#6a6d75");
+  wquad(c,[wIso(0,0,0),wIso(WL,0,0),wIso(WL,WL,0),wIso(0,WL,0)],"#5d6068");
+  if(st.mod.pad){c.strokeStyle="#e5d27a";c.lineWidth=2;c.setLineDash([6,6]);const [px,py]=wIso(WL/2,WL/2,0);c.beginPath();c.ellipse(px,py,WV.S*3.4,WV.S*1.7,0,0,7);c.stroke();c.setLineDash([]);c.fillStyle="#e5d27a";c.font="800 "+(WV.S*1.4)+"px system-ui";c.textAlign="center";c.fillText("H",px,py+WV.S*.5);}
+  // Flügel-Böden
+  const wingRect={front:[0,WL,WL,WL+WT],back:[0,-WT,WL,0],left:[-WT,0,0,WL],right:[WL,0,WL+WT,WL]};
+  const cells=wCells(st);WV.cells=cells;const used={};cells.forEach(q=>used[q.wing]=(used[q.wing]||0)+1);
+  for(const k in wingRect){const [x0,y0,x1,y1]=wingRect[k];const has=used[k];
+    wquad(c,[wIso(x0,y0,0),wIso(x1,y0,0),wIso(x1,y1,0),wIso(x0,y1,0)],has?"#d6cfc0":"rgba(160,150,120,.35)");
+    if(!has){c.setLineDash([5,4]);c.strokeStyle="#9a8e6a";c.lineWidth=1.2;c.stroke();c.setLineDash([]);}}
+  // Szene sortiert zeichnen
+  const items=[];
+  for(const [x,y,w,d] of [[-12,6,3,3],[-12,-4,3,3],[18,-6,3,3],[19,18,3,3],[6,ry1+3,3,3],[-9,ry1+4,3,3]])items.push({d:x+y+w,f:()=>wHouse(c,x,y,w,d)});
+  for(const [x,y] of [[-8,-9],[-3,-10],[12,-9],[17,-4],[-10,12],[20,6],[24,2],[2,ry1+2],[14,ry1+2],[-5,-6]])items.push({d:x+y,f:()=>wTree(c,x,y)});
+  // Parkplatz rechts: Pkw-Boxen
+  [["#2c3a58",0],["#a43232",1.3],["#d8dde3",2.6],["#2c3a58",3.9]].forEach(([col,o])=>items.push({d:WL+WT+4+WL+1+o,f:()=>wbox(c,WL+WT+3,WL-6+o,WL+WT+4.6,WL-5+o,0,.6,col)}));
+  // Außenwände (Brüstung)
+  for(const k in wingRect){if(!used[k])continue;const [x0,y0,x1,y1]=wingRect[k];const lo=k==="front"||k==="right";
+    const wall=k==="front"?[x0,y1-.18,x1,y1]:k==="back"?[x0,y0,x1,y0+.18]:k==="left"?[x0,y0,x0+.18,y1]:[x1-.18,y0,x1,y1];
+    items.push({d:(wall[0]+wall[2]+wall[1]+wall[3])/2+(lo?.01:0),f:()=>wbox(c,wall[0],wall[1],wall[2],wall[3],0,lo?.55:1.0,"#efe7d6","#c4372e")});}
+  cells.forEach(q=>{const v=G.vehicles.find(z=>z.st===st.id&&z.slot===q.slot),home=v&&v.state===2;
+    items.push({d:q.cx+q.cy+.3,f:()=>{
+      if(q.kind!=="pad"){const rect=[q.cx-q.w/2,q.cy-q.h/2,q.cx+q.w/2,q.cy+q.h/2];
+        wquad(c,[wIso(rect[0],rect[1],.01),wIso(rect[2],rect[1],.01),wIso(rect[2],rect[3],.01),wIso(rect[0],rect[3],.01)],q.kind==="rd"?"rgba(255,255,255,.35)":"rgba(255,255,255,.12)","rgba(120,110,90,.55)");}
+      if(v){wveh(c,q,v.type,!home);}
+      else if(q.kind!=="pad"){const [x,y]=wIso(q.cx,q.cy,.1);c.fillStyle="rgba(60,60,60,.55)";c.font="700 "+(WV.S*1.2)+"px system-ui";c.textAlign="center";c.fillText("+",x,y+WV.S*.3);}
+    }});});
+  items.sort((a,b)=>a.d-b.d).forEach(i=>i.f());
+  // Beschriftungen oben drüber
+  cells.forEach(q=>{const v=G.vehicles.find(z=>z.st===st.id&&z.slot===q.slot);
+    if(q.kind==="pad"){if(v)wlabel(c,q,"H · "+TYPES[v.type].n,v.state===2,UI.wvVeh===v.id);return;}
+    if(!v)return;wlabel(c,q,(q.n+1)+" · "+TYPES[v.type].n+(v.state===2?"":" ▸"),v.state===2,UI.wvVeh===v.id);});
+}
+function wScreenToWorld(px,py){const a=(px-WV.ox)/WV.S,b=(py-WV.oy)/(WV.S*.5);return [(a+b)/2,(b-a)/2];}
+function wTap(px,py){
+  const st=G.stations.find(x=>x.id===UI.wv);if(!st)return;
+  // Fahrzeuge zuerst (hoch gezeichnet): Treffer-Test an Bodenpunkt, 1 Tile nach unten verschoben
+  let best=null,bd=1e9;
+  for(const q of WV.cells){const [sx,sy]=wIso(q.cx,q.cy,.6);const d=Math.hypot(px-sx,py-sy);if(d<WV.S*1.5&&d<bd){bd=d;best=q;}}
+  if(!best)return;const v=G.vehicles.find(z=>z.st===st.id&&z.slot===best.slot);
+  if(v){UI.wvVeh=v.id;sig="";}else{UI.wvVeh=null;openBuyVeh(st.id,best.slot);}
+}
+function wvInit(){
+  const el=$("#wvc");if(!el||WV.cv===el)return;WV.cv=el;WV.cx=el.getContext("2d");
+  el.addEventListener("pointerdown",e=>{el.setPointerCapture(e.pointerId);WV.ptr.set(e.pointerId,[e.clientX,e.clientY]);WV.moved=0;WV.t0=Date.now();WV.pinch=0;});
+  el.addEventListener("pointermove",e=>{const p=WV.ptr.get(e.pointerId);if(!p)return;const r=el.getBoundingClientRect();
+    if(WV.ptr.size===1){const dx=e.clientX-p[0],dy=e.clientY-p[1];WV.moved+=Math.abs(dx)+Math.abs(dy);WV.ox+=dx;WV.oy+=dy;WV.ptr.set(e.pointerId,[e.clientX,e.clientY]);}
+    else if(WV.ptr.size===2){WV.ptr.set(e.pointerId,[e.clientX,e.clientY]);const [a,b]=[...WV.ptr.values()],d=Math.hypot(a[0]-b[0],a[1]-b[1]);
+      if(WV.pinch){const f=d/WV.pinch,mx=(a[0]+b[0])/2-r.left,my=(a[1]+b[1])/2-r.top,ns=Math.min(90,Math.max(10,WV.S*f));const g=ns/WV.S;WV.ox=mx-(mx-WV.ox)*g;WV.oy=my-(my-WV.oy)*g;WV.S=ns;}WV.pinch=d;WV.moved+=10;}});
+  const up=e=>{const had=WV.ptr.has(e.pointerId);WV.ptr.delete(e.pointerId);if(had&&WV.moved<8&&Date.now()-WV.t0<500&&WV.ptr.size===0){const r=el.getBoundingClientRect();wTap(e.clientX-r.left,e.clientY-r.top);}};
+  el.addEventListener("pointerup",up);el.addEventListener("pointercancel",e=>WV.ptr.delete(e.pointerId));
+  el.addEventListener("wheel",e=>{e.preventDefault();const r=el.getBoundingClientRect(),mx=e.clientX-r.left,my=e.clientY-r.top,ns=Math.min(90,Math.max(10,WV.S*(e.deltaY<0?1.12:.89))),g=ns/WV.S;WV.ox=mx-(mx-WV.ox)*g;WV.oy=my-(my-WV.oy)*g;WV.S=ns;},{passive:false});
 }
 function renderWV(){
   const el=$("#wv"); if(!UI.wv||!G){el.classList.remove("on");return;}
   const st=G.stations.find(x=>x.id===UI.wv); if(!st){UI.wv=null;el.classList.remove("on");return;}
-  const sc=el.scrollTop, idx=G.stations.indexOf(st), n=G.stations.length;
-  const vs=G.vehicles.filter(v=>v.st===st.id);
-  let h=`<div class="wvh"><button class="btn sm" data-act="wvclose">← Karte</button><div class="sp t1" style="flex:1;text-align:center">${st.name}</div>`
-   +(n>1?`<button class="btn sm" data-act="wvnav" data-d="-1">‹</button><button class="btn sm" data-act="wvnav" data-d="1">›</button>`:"")
-   +`<b style="color:var(--org)">₡ ${Math.floor(G.credits)}</b></div><div class="wvb">${wvBuilding(st)}`;
-  h+=`<div class="grid2" style="margin:10px 0"><button class="btn" data-act="buyslot" data-id="${st.id}" ${st.slots>=MAX_SLOTS||G.credits<slotCost(st)?"disabled":""}>🚒 FW-Tor · ${slotCost(st)} ₡</button><button class="btn" data-act="buyrd" data-id="${st.id}" ${st.rd>=MAX_RD||G.credits<rdCost(st)?"disabled":""}>🚑 RD-Tor · ${rdCost(st)} ₡</button></div>`;
-  const sv=UI.wvVeh&&vs.find(v=>v.id===UI.wvVeh);
+  const n=G.stations.length, vs=G.vehicles.filter(v=>v.st===st.id), total=st.slots+st.rd;
+  if(!$("#wvc")){el.innerHTML=`<div class="wvh" id="wvh"></div><canvas id="wvc"></canvas><div id="wvb"></div>`;WV.cv=null;}
+  $("#wvh").innerHTML=`<button class="btn sm" data-act="wvclose">← Karte</button><div style="flex:1;text-align:center"><div class="t1">${st.name}</div><div class="t2">${total}${st.mod.pad?"+1":""} Plätze · ${vs.length} Fahrzeuge</div></div>`
+   +(n>1?`<button class="btn sm" data-act="wvnav" data-d="-1">‹</button><button class="btn sm" data-act="wvnav" data-d="1">›</button>`:"")+`<b style="color:#f0a030">₡ ${Math.floor(G.credits)}</b>`;
+  const sv=UI.wvVeh&&vs.find(v=>v.id===UI.wvVeh);let h="";
   if(sv){const T=TYPES[sv.type],inc=incOf(sv.inc);
-    h+=`<div class="card"><div class="row">${vSvg(sv.type,96,44)}<div class="sp"><div class="t1">${T.long}</div><div class="t2">Besatzung ${T.crew}</div></div></div>
-    <div class="t2" style="margin-top:6px">${T.gear}<br>Tempo ${Math.round(T.spd*100)} %${T.large?" · groß (enge Straßen langsamer)":""}</div>
+    h+=`<div class="card"><div class="row">${vSvg(sv.type,84,40)}<div class="sp"><div class="t1">${T.long}</div><div class="t2">Besatzung ${T.crew} · Tempo ${Math.round(T.spd*100)} %${T.large?" · groß":""}</div><div class="t2">${T.gear}</div></div></div>
     <div style="margin-top:6px">Status: <b>${stateName(sv)}</b>${inc?` · ${inc.sc.n}`:""}</div></div>`;}
-  h+=`<h3>Fahrzeuge (${vs.length})</h3><div class="card" style="padding:4px 10px">`+(vs.length?vs.map(v=>`<div class="cand tap" data-act="wvveh" data-id="${v.id}">${vt(v.type)}<div class="sp"><div>${TYPES[v.type].long}</div><div class="t2">${stateName(v)}</div></div></div>`).join(""):`<div class="t2" style="padding:10px 0">Noch keine Fahrzeuge.</div>`)+`</div>`;
-  h+=`<h3>Ausbau</h3>`;
+  h+=`<div class="grid2"><button class="btn" data-act="buyslot" data-id="${st.id}" ${st.slots>=MAX_SLOTS||G.credits<slotCost(st)?"disabled":""}>🚒 Agrandir FW · ${slotCost(st)} ₡</button><button class="btn" data-act="buyrd" data-id="${st.id}" ${st.rd>=MAX_RD||G.credits<rdCost(st)?"disabled":""}>🚑 Agrandir RD · ${rdCost(st)} ₡</button></div>`;
   for(const k in MODS){const M=MODS[k],l=st.mod[k]||0,done=l>=M.max,cost=M.cost[l];
-    h+=`<div class="card"><div class="row"><div class="ico">${M.ic}</div><div class="sp"><div class="t1" style="font-size:14px">${M.n}</div><div class="t2">${M.d(l)}${!done&&M.max>1?` → ${M.d(l+1)}`:""}</div></div><button class="btn sm" data-act="upmod" data-id="${st.id}" data-m="${k}" ${done||G.credits<cost?"disabled":""}>${done?"fertig":cost+" ₡"}</button></div></div>`;}
-  h+=`</div>`;
-  el.innerHTML=h;el.classList.add("on");el.scrollTop=sc;
+    h+=`<div class="row" style="padding:6px 0"><div class="ico" style="font-size:18px;width:26px">${M.ic}</div><div class="sp"><div style="font-size:13px">${M.n}</div><div class="t2">${M.d(l)}</div></div><button class="btn sm" data-act="upmod" data-id="${st.id}" data-m="${k}" ${done||G.credits<cost?"disabled":""}>${done?"fertig":cost+" ₡"}</button></div>`;}
+  h+=`<div class="t2" style="margin-top:4px">Tippe auf ein Fahrzeug für Details, auf ein „+“ für einen Kauf. Ziehen = verschieben, zwei Finger = zoomen.</div>`;
+  $("#wvb").innerHTML=h;el.classList.add("on");wvInit();
 }
+
 function renderSt(){
   let h=`<div class="t2" style="margin-bottom:8px">Tippe auf ein freies Tor, um ein Fahrzeug zu kaufen. Rot = Feuerwehr, weiß = Rettungsdienst.</div>`;
   for(const st of G.stations){
@@ -1230,7 +1329,7 @@ function catchUp(sec){
 
 
 /* ============ PWA / AUTO-UPDATE ============ */
-const BUILD="11-29 20:09 UTC";
+const BUILD="11-29 20:17 UTC";
 let pendingReload=false;
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&G)save();});window.addEventListener('pagehide',()=>{if(G)save();});
 if("serviceWorker" in navigator && /^https?:$/.test(location.protocol)){
@@ -1254,7 +1353,7 @@ function frame(now){
   if(pendingReload&&G&&!$("#modal").classList.contains("on")){try{save();}catch(e){}location.reload();return;}
   if(G){ if(G.speed>0&&!$("#modal").classList.contains("on"))step(dtR*G.speed);
     const s=makeSig(); if(s!==sig){sig=s;renderPanel();} tickUi(); saveT+=dtR; if(saveT>10){saveT=0;save();} }
-  draw(now); requestAnimationFrame(frame);
+  draw(now); if(UI.wv)drawWV(); requestAnimationFrame(frame);
 }
 window.addEventListener("resize",()=>{resize();});
 resize();
