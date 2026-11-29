@@ -12,7 +12,7 @@
 <meta name="apple-mobile-web-app-title" content="Départ Luxemburg">
 <link rel="apple-touch-icon" href="icon-180.png">
 <style>
-:root{--gh:calc(58px + env(safe-area-inset-bottom))}
+:root{--sb:calc(env(safe-area-inset-bottom)*.55);--gh:calc(50px + var(--sb))}
 :root{--bg:#f1e6c6;--panel:#fbf3df;--card:#fffaf0;--line:#e3cf98;--txt:#3b2f1a;--mut:#7a6a48;--red:#c4201e;--org:#e0a010;--grn:#2e9e62;--blu:#2f7fc4;--gold:#e0b020}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;height:100%;height:100dvh;background:var(--bg);color:var(--txt);font:15px/1.35 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;overflow:hidden;overscroll-behavior:none}
@@ -32,15 +32,14 @@ html,body{margin:0;height:100%;height:100dvh;background:var(--bg);color:var(--tx
 .toast.g{border-left-color:var(--grn)}.toast.r{border-left-color:var(--red)}.toast.b{border-left-color:var(--blu)}
 @keyframes ti{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}
 #panel{background:var(--panel);border-top:1px solid var(--line);height:46vh;display:flex;flex-direction:column;min-height:0}
-#panel.min{height:auto}
-#panel.min #pbody{display:none}
+#panel.min{display:none}
 #tabs{display:flex;border-bottom:1px solid var(--line);flex:none}
 #tabs button{flex:1;background:none;border:0;color:var(--mut);font:600 14px system-ui;padding:11px 4px;border-bottom:3px solid transparent;position:relative}
 #tabs button.on{color:var(--txt);border-bottom-color:var(--red)}
 #tabs .bd{display:inline-block;min-width:18px;background:var(--red);color:#fff;border-radius:9px;font-size:11px;padding:1px 5px;margin-left:5px}
 #tabs #fold{flex:none;width:44px;font-size:16px}
 #pbody{flex:1;overflow-y:auto;padding:10px;-webkit-overflow-scrolling:touch}
-@media(min-width:900px){#app{flex-direction:row}#panel{width:420px;height:100%;border-top:0;border-left:1px solid var(--line)}#panel.min{height:100%}#panel.min #pbody{display:block}#fold{display:none}}
+@media(min-width:900px){#app{flex-direction:row}#panel{width:420px;height:100%;border-top:0;border-left:1px solid var(--line)}#panel.min{display:flex;height:100%}#fold{display:none}}
 .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-bottom:8px}
 .card.tap{cursor:pointer}.card.tap:active{background:#f3e3b8}
 .row{display:flex;align-items:center;gap:8px}
@@ -68,11 +67,11 @@ h3{margin:12px 0 6px;font-size:13px;color:var(--mut);text-transform:uppercase;le
 #modal.on{display:flex}
 #mbox{background:var(--panel);border:3px solid var(--gold);border-radius:14px;max-width:520px;width:100%;max-height:88vh;overflow-y:auto;padding:14px}
 #wv{display:none;position:fixed;inset:0 0 var(--gh) 0;z-index:30;background:#b9d27f;flex-direction:column}#wv.on{display:flex}#wv .wvh{display:flex;align-items:center;gap:8px;padding:10px 12px;background:rgba(251,243,223,.97);border-bottom:3px solid var(--gold);color:var(--txt);padding-top:max(10px,env(safe-area-inset-top))}#wvc{flex:1;min-height:0;width:100%;touch-action:none;display:block}#wvb{background:var(--panel);border-top:1px solid var(--line);padding:10px 12px calc(14px + env(safe-area-inset-bottom));max-height:40vh;overflow-y:auto}#wvn{display:flex;background:#fbf3df;border-top:3px solid #e0b020;padding-bottom:env(safe-area-inset-bottom)}#wvn button{flex:1;background:none;border:0;padding:8px 2px;font:700 11px system-ui;color:#6b5a3a;display:flex;flex-direction:column;align-items:center;gap:2px}#wvn button span{font-size:20px}#wvn button.on{color:#c4201e;background:#f3e3b8}#modal{z-index:40}
-#gnav{position:fixed;left:0;right:0;bottom:0;z-index:35;height:var(--gh);display:flex;align-items:stretch;background:#fbf3df;border-top:3px solid #e0b020;padding-bottom:env(safe-area-inset-bottom);box-shadow:0 -2px 8px rgba(0,0,0,.25)}
-#gnav button{flex:1;position:relative;background:none;border:0;padding:5px 2px 3px;font:700 11px system-ui;color:#6b5a3a;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:1px}
-#gnav button span.i{font-size:22px;line-height:1}#gnav button.on{color:#c4201e}
+#gnav{position:fixed;left:0;right:0;bottom:0;z-index:35;height:var(--gh);display:flex;align-items:stretch;background:#fbf3df;border-top:3px solid #e0b020;padding-bottom:var(--sb);box-shadow:0 -2px 8px rgba(0,0,0,.25)}
+#gnav button{flex:1;position:relative;background:none;border:0;padding:3px 2px 2px;font:700 10.5px system-ui;color:#6b5a3a;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:1px}
+#gnav button span.i{font-size:20px;line-height:1}#gnav button.on{color:#c4201e}
 #gnav button.on:not(.mid){background:#f3e3b8}
-#gnav button.mid span.i{width:56px;height:56px;border-radius:50%;background:#c4201e;border:4px solid #e0b020;display:flex;align-items:center;justify-content:center;font-size:26px;margin-top:-26px;box-shadow:0 3px 6px rgba(0,0,0,.35)}
+#gnav button.mid span.i{width:48px;height:48px;border-radius:50%;background:#c4201e;border:4px solid #e0b020;display:flex;align-items:center;justify-content:center;font-size:23px;margin-top:-22px;box-shadow:0 3px 6px rgba(0,0,0,.35)}
 #gnav button.mid.on span.i{background:#e0392f}
 #gnav .bd{position:absolute;top:2px;left:calc(50% + 8px);background:#e0392f;color:#fff;border-radius:9px;font-size:10px;padding:0 5px;min-width:16px}
 #mbox h2{margin:2px 0 8px;font-size:18px}
@@ -93,8 +92,7 @@ h3{margin:12px 0 6px;font-size:13px;color:var(--mut);text-transform:uppercase;le
     <div id="toasts"></div>
   </div>
   <div id="panel">
-    <div id="tabs"></div>
-    <div id="pbody"></div>
+        <div id="pbody"></div>
   </div>
 </div>
 <div id="wv"></div>
@@ -653,6 +651,7 @@ function addStation(p){
   const st = {id:G.uid++, name:"CIS "+p[0], place:p[0], lat:p[1], lon:p[2], slots:2, rd:0, mod:{pad:0}};
   G.stations.push(st); return st;
 }
+const vName=v=>v.name||TYPES[v.type].long;
 function addVehicle(type, stId, slot){
   const v = {id:G.uid++, type, st:stId, slot, state:2, inc:null, path:null};
   G.vehicles.push(v); return v;
@@ -1004,7 +1003,8 @@ function draw(now){
   // Orte
   cx.font="11px system-ui";
   for(const p of PLACES){const [x,y]=S2(...proj(p[1],p[2]));if(x<-30||y<-10||x>W+30||y>H+10)continue;
-    if(p[4]==="c"||p[4]==="f"){const own=G&&G.stations.some(t=>t.place===p[0]);const r=p[4]==="c"?(own?4.5:3):2.5;
+    if(p[4]==="c"||p[4]==="f")continue;
+    if(0){const own=G&&G.stations.some(t=>t.place===p[0]);const r=p[4]==="c"?(own?4.5:3):2.5;
       cx.fillStyle=p[4]==="f"?"#9a8a68":(own?"#c4201e":"#c97a5a");cx.fillRect(x-r,y-r,2*r,2*r);
       if(V.s>(p[4]==="c"?12:16)){cx.fillStyle=p[4]==="f"?"#8a7a58":"#8a4a34";cx.fillText((p[4]==="c"?"CIS ":"")+p[0],x,y-7);}continue;}
     const show=p[5]==="big"||V.s>9;
@@ -1092,11 +1092,11 @@ function renderInc(){
     if(inc.phase==="work")h+=`<div class="bar" style="margin-top:8px"><i data-prog="${inc.id}"></i></div><div class="t2" style="margin-top:4px">Belohnung: ${inc.rew} ₡</div>`;
     else h+=`<div class="t2" style="margin-top:4px">Belohnung: ${inc.rew} ₡</div>`;
     h+=`</div>`;
-    if(assigned.length){h+=`<h3>Eingesetzte Fahrzeuge</h3><div class="card" style="padding:4px 10px">`+assigned.map(v=>`<div class="cand">${vt(v.type)}<div class="sp"><div>${stOf(v).name}</div><div class="t2">${stateName(v)}${v.state===3?` · <span data-eta="${v.id}"></span>`:""}</div></div>${inc.phase!=="work"?`<button class="btn sm" data-act="release" data-id="${v.id}">Zurück</button>`:""}</div>`).join("")+`</div>`;}
+    if(assigned.length){h+=`<h3>Eingesetzte Fahrzeuge</h3><div class="card" style="padding:4px 10px">`+assigned.map(v=>`<div class="cand">${vt(v.type)}<div class="sp"><div>${vName(v)}</div><div class="t2">${stOf(v).name}</div><div class="t2"><div class="t2">${stateName(v)}${v.state===3?` · <span data-eta="${v.id}"></span>`:""}</div></div>${inc.phase!=="work"?`<button class="btn sm" data-act="release" data-id="${v.id}">Zurück</button>`:""}</div>`).join("")+`</div>`;}
     if(inc.phase!=="work"){
       const cands=candidates(inc);
       h+=`<h3>${missing||!inc.revealed?"Fahrzeuge alarmieren":"Verstärkung nachfordern"}</h3><div class="card" style="padding:4px 10px">`;
-      h+=cands.length?cands.slice(0,40).map(({v,eta,off})=>`<label class="cand" ${off?'style="opacity:.45"':""}><input type="checkbox" data-act="pick" data-id="${v.id}" ${UI.picks.has(v.id)?"checked":""} ${off?"disabled":""}>${vt(v.type)}<div class="sp"><div>${stOf(v).name}</div><div class="t2">${off?"kein freier WLF auf der Wache":stateName(v)+(isAB(v)?" · WLF lädt auf":"")}</div></div><b>${fmtMin(eta)}</b></label>`).join(""):`<div class="t2" style="padding:10px 0">Kein Fahrzeug frei.</div>`;
+      h+=cands.length?cands.slice(0,40).map(({v,eta,off})=>`<label class="cand" ${off?'style="opacity:.45"':""}><input type="checkbox" data-act="pick" data-id="${v.id}" ${UI.picks.has(v.id)?"checked":""} ${off?"disabled":""}>${vt(v.type)}<div class="sp"><div>${vName(v)}</div><div class="t2">${stOf(v).name} · ${off?"kein freier WLF auf der Wache":stateName(v)+(isAB(v)?" · WLF lädt auf":"")}</div></div><b>${fmtMin(eta)}</b></label>`).join(""):`<div class="t2" style="padding:10px 0">Kein Fahrzeug frei.</div>`;
       h+=`</div><div class="sticky"><button class="btn pri sp" data-act="alarm" ${UI.picks.size?"":"disabled"}>Alarmieren (${UI.picks.size})</button></div>`;
     }
     h+=`<div style="margin-top:10px"><button class="btn sm" data-act="abort" data-id="${inc.id}">Einsatz abbrechen</button></div>`;
@@ -1491,11 +1491,11 @@ function drawWV(){
   const xw0=nL?-WT:0,xw1=nR?WLEN+WT:L1,H=1.7,WC="#efe9dc",RC="#c4201e";
   for(let k=0;k<Math.ceil((xw1-xw0)/WP);k++){const a=xw0+k*WP,b=Math.min(xw1,a+WP);add((a+b)/2+y1+.1,()=>{wbox(c,a,y1,b,y1+.22,0,H,WC,RC);wquad(c,[wIso(a+.35,y1+.22,1.0),wIso(b-.35,y1+.22,1.0),wIso(b-.35,y1+.22,1.5),wIso(a+.35,y1+.22,1.5)],"#3d5a73");});}   // Rückwand
   if(nL){for(let k=0;k<nL+Math.round(WT/WP);k++){const a=y1+k*WP,b=Math.min(yF+nL*WP,a+WP);if(b<=a)break;add(-WT+(a+b)/2,()=>{wbox(c,-WT,a,-WT+.22,b,0,H,WC,RC);wquad(c,[wIso(-WT+.22,a+.35,1.0),wIso(-WT+.22,b-.35,1.0),wIso(-WT+.22,b-.35,1.5),wIso(-WT+.22,a+.35,1.5)],"#3d5a73");});}
-    add(-WT/2+yF+nL*WP,()=>wbox(c,-WT,yF+nL*WP-.1,0,yF+nL*WP+.1,0,.5,WC,RC));}
+    add(-WT/2+yF+nL*WP,()=>wbox(c,-WT,yF+nL*WP-.1,0,yF+nL*WP+.1,0,.14,WC,RC));}
   else add(.2+yF/2,()=>wbox(c,-.1,y1,.1,yF,0,H,WC,RC));
-  if(nR){for(let k=0;k<nR+Math.round(WT/WP);k++){const a=y1+k*WP,b=Math.min(yF+nR*WP,a+WP);if(b<=a)break;add(WLEN+WT+(a+b)/2,()=>wbox(c,WLEN+WT-.22,a,WLEN+WT,b,0,.55,WC,RC));}
-    add(WLEN+WT/2+yF+nR*WP,()=>wbox(c,WLEN,yF+nR*WP-.1,WLEN+WT,yF+nR*WP+.1,0,.5,WC,RC));}
-  else add(L1+yF/2,()=>wbox(c,L1-.1,y1,L1+.1,yF,0,.5,WC,RC));
+  if(nR){for(let k=0;k<nR+Math.round(WT/WP);k++){const a=y1+k*WP,b=Math.min(yF+nR*WP,a+WP);if(b<=a)break;add(WLEN+WT+(a+b)/2,()=>wbox(c,WLEN+WT-.22,a,WLEN+WT,b,0,.14,WC,RC));}
+    add(WLEN+WT/2+yF+nR*WP,()=>wbox(c,WLEN,yF+nR*WP-.1,WLEN+WT,yF+nR*WP+.1,0,.14,WC,RC));}
+  else add(L1+yF/2,()=>wbox(c,L1-.1,y1,L1+.1,yF,0,.14,WC,RC));
   // Zwischenpfosten nur niedrig, damit die Fahrzeuge nicht verdeckt werden
   for(let k=0;k<=n1;k++)add(k*WP+yF+.05,()=>wbox(c,k*WP-.07,yF-.12,k*WP+.07,yF,0,.45,"#d9d2c2"));
   for(let k=1;k<=nL;k++)add(yF+k*WP,()=>wbox(c,-.12,yF+k*WP-.07,0,yF+k*WP+.07,0,.45,"#d9d2c2"));
@@ -1556,18 +1556,18 @@ function renderWV(){
   const st=G.stations.find(x=>x.id===UI.wv); if(!st){UI.wv=null;el.classList.remove("on");return;}
   const n=G.stations.length, vs=G.vehicles.filter(v=>v.st===st.id), total=st.slots+st.rd;
   if(!$("#wvc")){el.innerHTML=`<div class="wvh" id="wvh"></div><canvas id="wvc"></canvas><div id="wvb"></div>`;WV.cv=null;}
-  $("#wvh").innerHTML=`<button class="btn sm" data-act="wvclose">← Karte</button><div style="flex:1;text-align:center"><div class="t1">${st.name}</div><div class="t2">${total}${st.mod.pad?"+1":""} Plätze · ${vs.length} Fahrzeuge</div></div>`
+  $("#wvh").innerHTML=`<div style="flex:1;text-align:center"><div class="t1">${st.name}</div><div class="t2">${total}${st.mod.pad?"+1":""} Plätze · ${vs.length} Fahrzeuge</div></div>`
    +(n>1?`<button class="btn sm" data-act="wvnav" data-d="-1">‹</button><button class="btn sm" data-act="wvnav" data-d="1">›</button>`:"")+`<b style="color:#f0a030">₡ ${Math.floor(G.credits)}</b>`;
   const sv=UI.wvVeh&&vs.find(v=>v.id===UI.wvVeh);let h="";
   if(sv){const T=TYPES[sv.type],inc=incOf(sv.inc);
-    h+=`<div class="card"><div class="row">${vSvg(sv.type,84,40)}<div class="sp"><div class="t1">${T.long}</div><div class="t2">Besatzung ${T.crew} · Tempo ${Math.round(T.spd*100)} %${T.large?" · groß":""}</div><div class="t2">${T.gear}</div></div></div>
+    h+=`<div class="card"><div class="row">${vSvg(sv.type,84,40)}<div class="sp"><div class="t1">${vName(sv)} <button class="btn sm" data-act="rename" data-id="${sv.id}" style="padding:2px 8px">✏️</button></div><div class="t2">${T.long} · Besatzung ${T.crew} · Tempo ${Math.round(T.spd*100)} %${T.large?" · groß":""}</div><div class="t2">${T.gear}</div></div></div>
     <div style="margin-top:6px">Status: <b>${stateName(sv)}</b>${inc?` · ${inc.sc.n}`:""}</div></div>`;}
   h+=`<div class="grid2"><button class="btn" data-act="buyslot" data-id="${st.id}" ${st.slots>=MAX_SLOTS||G.credits<slotCost(st)?"disabled":""}>🚒 Erweitern FW · ${slotCost(st)} ₡</button><button class="btn" data-act="buyrd" data-id="${st.id}" ${st.rd>=MAX_RD||G.credits<rdCost(st)?"disabled":""}>🚑 Erweitern RD · ${rdCost(st)} ₡</button></div>`;
   for(const k in MODS){const M=MODS[k],l=st.mod[k]||0,done=l>=M.max,cost=M.cost[l];
     h+=`<div class="row" style="padding:6px 0"><div class="ico" style="font-size:18px;width:26px">${M.ic}</div><div class="sp"><div style="font-size:13px">${M.n}</div><div class="t2">${M.d(l)}</div></div><button class="btn sm" data-act="upmod" data-id="${st.id}" data-m="${k}" ${done||G.credits<cost?"disabled":""}>${done?"fertig":cost+" ₡"}</button></div>`;}
   h+=`<div class="t2" style="margin-top:4px">Tippe auf ein Fahrzeug für Details, auf ein „+“ für einen Kauf. Ziehen = verschieben, zwei Finger = zoomen.</div>`;
-  if(UI.wvList){h=`<h3 style="margin:0 0 6px">Alle Fahrzeuge (${G.vehicles.length})</h3>`+G.vehicles.map(v=>{const S=G.stations.find(x=>x.id===v.st);return `<div class="cand tap" data-act="wvlistopen" data-id="${v.id}" data-st="${v.st}">${vt(v.type)}<div class="sp"><div>${TYPES[v.type].long}</div><div class="t2">${S?S.name:""} · ${stateName(v)}</div></div></div>`;}).join("");}
-  if(UI.wvProg){const mins=Math.floor(G.t/60);h=`<h3 style="margin:0 0 8px">⭐ Fortschritt</h3><div class="grid2">`+[["Erledigte Einsätze",G.done],["Credits","₡ "+Math.floor(G.credits)],["Wachen",G.stations.length],["Fahrzeuge",G.vehicles.length],["Stellplätze",G.stations.reduce((a,s)=>a+s.slots+s.rd,0)],["Spielzeit",Math.floor(mins/60)+" h "+(mins%60)+" min"]].map(([k,v])=>`<div class="card" style="margin:0"><div class="t2">${k}</div><div class="t1" style="font-size:18px">${v}</div></div>`).join("")+`</div>`;}
+  if(UI.wvList){h=`<h3 style="margin:0 0 6px">Alle Fahrzeuge (${G.vehicles.length})</h3>`+G.vehicles.map(v=>{const S=G.stations.find(x=>x.id===v.st);return `<div class="cand tap" data-act="wvlistopen" data-id="${v.id}" data-st="${v.st}">${vt(v.type)}<div class="sp"><div>${vName(v)}</div><div class="t2">${S?S.name:""} · ${stateName(v)}</div></div></div>`;}).join("");}
+  if(UI.wvProg){const mins=Math.floor(G.t/60);h=`<h3 style="margin:0 0 8px">⭐ Fortschritt &amp; Ausbau</h3><div class="grid2">`+[["Erledigte Einsätze",G.done],["Credits","₡ "+Math.floor(G.credits)],["Wachen",G.stations.length],["Fahrzeuge",G.vehicles.length],["Stellplätze",G.stations.reduce((a,s)=>a+s.slots+s.rd,0)],["Spielzeit",Math.floor(mins/60)+" h "+(mins%60)+" min"]].map(([k,v])=>`<div class="card" style="margin:0"><div class="t2">${k}</div><div class="t1" style="font-size:18px">${v}</div></div>`).join("")+`</div>`+renderBuild();}
   $("#wvb").innerHTML=h;
   el.classList.add("on");wvInit();
 }
@@ -1600,10 +1600,9 @@ function renderBuild(){
 }
 function renderPanel(){
   const newN=G.incidents.filter(i=>i.phase==="new").length;
-  $("#tabs").innerHTML=`<button data-act="tab" data-v="inc" class="${UI.tab==="inc"?"on":""}">Einsätze${newN?`<span class="bd">${newN}</span>`:""}</button><button data-act="tab" data-v="st" class="${UI.tab==="st"?"on":""}">Wache</button><button data-act="tab" data-v="bld" class="${UI.tab==="bld"?"on":""}">Ausbau</button><button id="fold" data-act="fold">${UI.fold?"▲":"▼"}</button>`;
   $("#panel").classList.toggle("min",UI.fold);
   const body=$("#pbody"), sc=body.scrollTop;
-  body.innerHTML=UI.tab==="inc"?renderInc():UI.tab==="st"?renderSt():renderBuild();
+  body.innerHTML=renderInc();
   body.scrollTop=sc;
   if(UI.tab==="st"&&UI.stSel){const e=$("#st"+UI.stSel);if(e)e.scrollIntoView({block:"nearest"});}
   renderWV();renderGnav();
@@ -1646,6 +1645,7 @@ document.addEventListener("click",e=>{
   else if(a==="wvhome"){UI.wvList=false;sig="";}
   else if(a==="wvlist"){UI.wvList=true;sig="";}
   else if(a==="wvlistopen"){UI.wv=+t.dataset.st;UI.wvVeh=id;UI.wvList=false;sig="";}
+  else if(a==="rename"){const v=G.vehicles.find(x=>x.id===id);if(v){const n=prompt("Name des Fahrzeugs (leer = Standard):",vName(v));if(n!==null){v.name=n.trim().slice(0,28)||null;save();sig="";}}}
   else if(a==="wvveh"){UI.wvVeh=id;sig="";}
   else if(a==="wvnav"){const i=G.stations.findIndex(x=>x.id===UI.wv),n=G.stations.length;UI.wv=G.stations[(i+(+t.dataset.d)+n)%n].id;UI.wvVeh=null;sig="";}
   else if(a==="buyveh"){openBuyVeh(+t.dataset.st,+t.dataset.slot);}
@@ -1681,10 +1681,10 @@ const tkey=i=>i.truth===i.sc.base?"b":i.truth===i.sc.down?"d":"u"+(i.sc.up||[]).
 function save(){try{localStorage.setItem(SAVE_KEY,JSON.stringify({credits:G.credits,uid:G.uid,done:G.done,speed:G.speed,stations:G.stations,
   t:G.t,nextSpawn:G.nextSpawn,savedAt:Date.now(),
   incidents:G.incidents.map(i=>{const o=Object.assign({},i);o.sc=i.sc.id;o.tr=tkey(i);delete o.truth;return o;}),
-  vehicles:G.vehicles.map(v=>({id:v.id,type:v.type,st:v.st,slot:v.slot,state:v.state,inc:v.inc,path:v.path,pair:v.pair||null}))}));}catch(e){}}
+  vehicles:G.vehicles.map(v=>({id:v.id,type:v.type,st:v.st,slot:v.slot,state:v.state,inc:v.inc,path:v.path,pair:v.pair||null,name:v.name||null}))}));}catch(e){}}
 function load(){try{const s=JSON.parse(localStorage.getItem(SAVE_KEY)||"null");if(!s||!s.stations||!s.stations.length)return false;
   G={credits:s.credits,t:s.t||0,speed:(s.speed!==undefined?s.speed:1),uid:s.uid,done:s.done||0,stations:s.stations.map(x=>Object.assign({rd:0,mod:{}},x,{mod:Object.assign({pad:0},x.mod||{})})),incidents:[],nextSpawn:s.nextSpawn||60,
-     vehicles:s.vehicles.map(v=>({id:v.id,type:v.type,st:v.st,slot:v.slot,state:v.state||2,inc:v.inc||null,path:v.path||null,pair:v.pair||null}))};
+     vehicles:s.vehicles.map(v=>({id:v.id,type:v.type,st:v.st,slot:v.slot,state:v.state||2,inc:v.inc||null,path:v.path||null,pair:v.pair||null,name:v.name||null}))};
   for(const o of (s.incidents||[])){const sc=SC.find(x=>x.id===o.sc);if(!sc)continue;
     const truth=o.tr==="b"?sc.base:o.tr==="d"?sc.down:(sc.up||[])[+o.tr.slice(1)];if(!truth)continue;
     const i=Object.assign({},o,{sc,truth});delete i.tr;G.incidents.push(i);}
@@ -1704,7 +1704,7 @@ function catchUp(sec){
 
 
 /* ============ PWA / AUTO-UPDATE ============ */
-const BUILD="11-29 22:00 UTC";
+const BUILD="11-29 22:10 UTC";
 let pendingReload=false;
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&G)save();});window.addEventListener('pagehide',()=>{if(G)save();});
 if("serviceWorker" in navigator && /^https?:$/.test(location.protocol)){
