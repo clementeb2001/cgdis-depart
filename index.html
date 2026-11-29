@@ -917,7 +917,7 @@ function abort(inc){
 function finish(inc){
   inc.phase="done"; G.credits+=inc.rew; G.done++;
   toast(`✅ ${inc.sc.n} abgeschlossen: <b>+${inc.rew} ₡</b>`,"g");
-  inc.vehicles.map(id=>G.vehicles.find(v=>v.id===id)).filter(Boolean).forEach(release);
+  inc.vehicles.map(id=>G.vehicles.find(v=>v.id===id)).filter(Boolean).forEach(v=>{if(isRtw(v)&&v.state===4&&((inc.truth.need.R||0)+(inc.truth.need.Z||0))>0)transport(v,inc);else release(v);});
   G.incidents=G.incidents.filter(i=>i!==inc); if(UI.sel===inc.id)UI.sel=null; sig=""; save();
 }
 function step(dt){
@@ -928,7 +928,10 @@ function step(dt){
       if(inc){ if(!inc.revealed){inc.revealed=true; toast(`📻 <b>Gruppenführer meldet</b> – ${inc.sc.n}<br><span class="small">${inc.truth.lage}</span>`,"b"); beep(660);}
         sig=""; }
     }
-    if(v.state===1&&v.path&&G.t>=v.path.t0+v.path.dur){v.state=2;v.path=null;v.pair=null;sig="";}
+    if(v.state===1&&v.path&&G.t>=v.path.t0+v.path.dur){v.path=null;v.pair=null;const rd=Math.min(120,(VSPEC[v.type].rdy||0)*.6);if(rd>0){v.state=6;v.rdyAt=G.t+rd;}else v.state=2;sig="";}
+    if(v.state===6&&G.t>=v.rdyAt){v.state=2;sig="";}
+    if(v.state===7&&v.path&&G.t>=v.path.t0+v.path.dur){v.state=8;v.hAt=G.t+90;sig="";}
+    if(v.state===8&&G.t>=v.hAt){startPath(v,stationPos(stOf(v)),true,0);v.state=1;sig="";}
   }
   for(const inc of G.incidents){if(inc.pend&&inc.pend.length&&!inc.revealed&&G.t-inc.born>=inc.pend[0].at){const c=inc.pend.shift();(inc.calls=inc.calls||[inc.call]).push(c.text);toast(`📞 <b>Weiterer Anruf</b> – ${inc.sc.n}<br><span class="small">${c.text}</span>`,"r");beep(760);sig="";}}
   for(const inc of G.incidents.slice()){
@@ -1037,7 +1040,7 @@ function draw(now){
     if(i.phase==="work"){const f=Math.min(1,(G.t-i.workStart)/i.durSec);cx.strokeStyle="#3fb67a";cx.lineWidth=3;cx.beginPath();cx.arc(x,y,19,-Math.PI/2,-Math.PI/2+f*Math.PI*2);cx.stroke();}}
   // Fahrzeuge
   cx.font="700 8px system-ui";
-  for(const v of G.vehicles){if(v.state===2)continue;const p=vPos(v);const [x,y]=S2(...proj(p[0],p[1]));
+  for(const v of G.vehicles){if(v.state===2||v.state===6)continue;const p=vPos(v);const [x,y]=S2(...proj(p[0],p[1]));
     let ox=0,oy=0; if(v.state===4){const k=(v.id%7)-3;ox=k*9;oy=20;}
     cx.fillStyle=TYPES[v.type].col;cx.strokeStyle="#fff";cx.lineWidth=1.2;const tw=Math.max(20,cx.measureText(TYPES[v.type].n).width+8);cx.beginPath();cx.roundRect?cx.roundRect(x+ox-tw/2,y+oy-6,tw,12,3):cx.rect(x+ox-tw/2,y+oy-6,tw,12);cx.fill();cx.stroke();
     cx.fillStyle="#fff";cx.fillText(TYPES[v.type].n,x+ox,y+oy+3);}
@@ -1062,7 +1065,14 @@ $("#modal").addEventListener("click",e=>{if(e.target.id==="modal"&&G)closeModal(
 function renderSpeeds(){
   $("#speeds").innerHTML=[[0,"⏸"],[1,"1×"],[2,"2×"],[4,"4×"],[8,"8×"]].map(([s,l])=>`<button data-act="speed" data-v="${s}" class="${G&&G.speed===s?"on":""}">${l}</button>`).join("");
 }
-const stateName=v=>({2:"auf Wache",1:"Rückfahrt (frei)",3:"Anfahrt",4:"an Einsatzstelle"})[v.state];
+const stateName=v=>({1:"1 · Frei auf Funk",2:"2 · Frei auf der Wache",3:"3 · Auf dem Weg zum Einsatzort",4:"4 · An der Einsatzstelle",6:"6 · Nicht einsatzbereit",7:"7 · Mit Patient zum Krankenhaus",8:"8 · Am Krankenhaus, Patientenübergabe"})[v.state];
+const HOSP=[["CHL Luxembourg",49.619,6.1165],["Hôpital Kirchberg",49.625,6.171],["CHEM Esch-sur-Alzette",49.497,5.986],["CHdN Ettelbruck",49.8475,6.099],["CHdN Wiltz",49.968,5.936],["Clinique Ste Marie Esch",49.4945,5.9795]];
+const isRtw=v=>VSPEC[v.type]&&VSPEC[v.type].kind==="rtw";
+function transport(v,inc){
+  if(v.pair){v.pair=null;}
+  const h=HOSP.map(x=>[hav(vPos(v),[x[1],x[2]]),x]).sort((a,b)=>a[0]-b[0])[0][1];
+  startPath(v,[h[1],h[2]],false,0,inc); v.inc=null; v.state=7; v.hosp=h[0];
+}
 const vt=t=>`<span class="vt" style="background:${TYPES[t].col}">${TYPES[t].n}</span>`;
 
 function needRows(inc){
@@ -1092,11 +1102,11 @@ function renderInc(){
     if(inc.phase==="work")h+=`<div class="bar" style="margin-top:8px"><i data-prog="${inc.id}"></i></div><div class="t2" style="margin-top:4px">Belohnung: ${inc.rew} ₡</div>`;
     else h+=`<div class="t2" style="margin-top:4px">Belohnung: ${inc.rew} ₡</div>`;
     h+=`</div>`;
-    if(assigned.length){h+=`<h3>Eingesetzte Fahrzeuge</h3><div class="card" style="padding:4px 10px">`+assigned.map(v=>`<div class="cand">${vt(v.type)}<div class="sp"><div>${vName(v)}</div><div class="t2">${stOf(v).name}</div><div class="t2"><div class="t2">${stateName(v)}${v.state===3?` · <span data-eta="${v.id}"></span>`:""}</div></div>${inc.phase!=="work"?`<button class="btn sm" data-act="release" data-id="${v.id}">Zurück</button>`:""}</div>`).join("")+`</div>`;}
+    if(assigned.length){h+=`<h3>Eingesetzte Fahrzeuge</h3><div class="card" style="padding:4px 10px">`+assigned.map(v=>`<div class="cand">${vSvg(v.type,64,30)}<div class="sp"><div>${vName(v)}</div><div class="t2">${stOf(v).name}</div><div class="t2"><div class="t2">${stateName(v)}${v.state===3?` · <span data-eta="${v.id}"></span>`:""}</div></div>${inc.phase!=="work"?`<button class="btn sm" data-act="release" data-id="${v.id}">Zurück</button>`:""}</div>`).join("")+`</div>`;}
     if(inc.phase!=="work"){
       const cands=candidates(inc);
       h+=`<h3>${missing||!inc.revealed?"Fahrzeuge alarmieren":"Verstärkung nachfordern"}</h3><div class="card" style="padding:4px 10px">`;
-      h+=cands.length?cands.slice(0,40).map(({v,eta,off})=>`<label class="cand" ${off?'style="opacity:.45"':""}><input type="checkbox" data-act="pick" data-id="${v.id}" ${UI.picks.has(v.id)?"checked":""} ${off?"disabled":""}>${vt(v.type)}<div class="sp"><div>${vName(v)}</div><div class="t2">${stOf(v).name} · ${off?"kein freier WLF auf der Wache":stateName(v)+(isAB(v)?" · WLF lädt auf":"")}</div></div><b>${fmtMin(eta)}</b></label>`).join(""):`<div class="t2" style="padding:10px 0">Kein Fahrzeug frei.</div>`;
+      h+=cands.length?cands.slice(0,40).map(({v,eta,off})=>`<label class="cand" ${off?'style="opacity:.45"':""}><input type="checkbox" data-act="pick" data-id="${v.id}" ${UI.picks.has(v.id)?"checked":""} ${off?"disabled":""}>${vSvg(v.type,64,30)}<div class="sp"><div>${vName(v)}</div><div class="t2">${stOf(v).name} · ${off?"kein freier WLF auf der Wache":stateName(v)+(isAB(v)?" · WLF lädt auf":"")}</div></div><b>${fmtMin(eta)}</b></label>`).join(""):`<div class="t2" style="padding:10px 0">Kein Fahrzeug frei.</div>`;
       h+=`</div><div class="sticky"><button class="btn pri sp" data-act="alarm" ${UI.picks.size?"":"disabled"}>Alarmieren (${UI.picks.size})</button></div>`;
     }
     h+=`<div style="margin-top:10px"><button class="btn sm" data-act="abort" data-id="${inc.id}">Einsatz abbrechen</button></div>`;
@@ -1121,7 +1131,7 @@ function facade(st){
    +`<rect x="4" y="4" width="${W-8}" height="22" rx="4" fill="#3b4656"/><text x="${W/2}" y="19" text-anchor="middle" fill="#fff" font-size="12" font-weight="700" font-family="system-ui">${st.name}</text>`
    +"";
   cells.forEach((c,i)=>{const x=8+(i%per)*cw,y=30+Math.floor(i/per)*58;
-    const v=G.vehicles.find(q=>q.st===st.id&&q.slot===c.slot);const home=v&&v.state===2;
+    const v=G.vehicles.find(q=>q.st===st.id&&q.slot===c.slot);const home=v&&(v.state===2||v.state===6);
     const door=c.kind==="rd"?"#e8edf2":c.kind==="pad"?"#2c4a3a":"#7a2a24";
     g+=`<g ${v?"":`data-act="buyveh" data-st="${st.id}" data-slot="${c.slot}"`} style="cursor:pointer"><rect x="${x}" y="${y}" width="${cw-4}" height="52" rx="4" fill="#0f141b" stroke="${v?"#56667c":"#44546a"}" ${v?"":'stroke-dasharray="4 3"'}/>`;
     if(c.kind==="pad")g+=`<circle cx="${x+26}" cy="${y+26}" r="20" fill="none" stroke="#7cc79a" stroke-width="2"/><text x="${x+26}" y="${y+32}" text-anchor="middle" fill="#7cc79a" font-size="18" font-weight="700">H</text>`;
@@ -1492,7 +1502,7 @@ function drawWV(){
   for(let k=0;k<Math.ceil((xw1-xw0)/WP);k++){const a=xw0+k*WP,b=Math.min(xw1,a+WP);add((a+b)/2+y1+.1,()=>{wbox(c,a,y1,b,y1+.22,0,H,WC,RC);wquad(c,[wIso(a+.35,y1+.22,1.0),wIso(b-.35,y1+.22,1.0),wIso(b-.35,y1+.22,1.5),wIso(a+.35,y1+.22,1.5)],"#3d5a73");});}   // Rückwand
   if(nL){for(let k=0;k<nL+Math.round(WT/WP);k++){const a=y1+k*WP,b=Math.min(yF+nL*WP,a+WP);if(b<=a)break;add(-WT+(a+b)/2,()=>{wbox(c,-WT,a,-WT+.22,b,0,H,WC,RC);wquad(c,[wIso(-WT+.22,a+.35,1.0),wIso(-WT+.22,b-.35,1.0),wIso(-WT+.22,b-.35,1.5),wIso(-WT+.22,a+.35,1.5)],"#3d5a73");});}
     add(-WT/2+yF+nL*WP,()=>wbox(c,-WT,yF+nL*WP-.1,0,yF+nL*WP+.1,0,.14,WC,RC));}
-  else add(.2+yF/2,()=>wbox(c,-.1,y1,.1,yF,0,H,WC,RC));
+  else add(.2+yF/2,()=>wbox(c,-.1,y1,.1,yF,0,.14,WC,RC));
   if(nR){for(let k=0;k<nR+Math.round(WT/WP);k++){const a=y1+k*WP,b=Math.min(yF+nR*WP,a+WP);if(b<=a)break;add(WLEN+WT+(a+b)/2,()=>wbox(c,WLEN+WT-.22,a,WLEN+WT,b,0,.14,WC,RC));}
     add(WLEN+WT/2+yF+nR*WP,()=>wbox(c,WLEN,yF+nR*WP-.1,WLEN+WT,yF+nR*WP+.1,0,.14,WC,RC));}
   else add(L1+yF/2,()=>wbox(c,L1-.1,y1,L1+.1,yF,0,.14,WC,RC));
@@ -1515,7 +1525,7 @@ function drawWV(){
   const fx=xl-1.6,fy=-1.3;
   add(fx+fy,()=>{wbox(c,fx-.06,fy-.06,fx+.06,fy+.06,0,5.4,"#c9ccd1");[["#ed2939",0],["#ffffff",.34],["#00a1de",.68]].forEach(([col,o])=>wquad(c,[wIso(fx+.06,fy-.05,5.3-o),wIso(fx+.06,fy+1.9,5.3-o),wIso(fx+.06,fy+1.9,4.96-o),wIso(fx+.06,fy-.05,4.96-o)],col));});
   // Plätze + Fahrzeuge
-  cells.forEach(q=>{const v=G.vehicles.find(z=>z.st===st.id&&z.slot===q.slot),home=v&&v.state===2,isB=bld&&bld.slot===q.slot;
+  cells.forEach(q=>{const v=G.vehicles.find(z=>z.st===st.id&&z.slot===q.slot),home=v&&(v.state===2||v.state===6),isB=bld&&bld.slot===q.slot;
     add(q.cx+q.cy+.3,()=>{
       if(q.kind!=="pad"){const rc=[q.cx-q.w/2,q.cy-q.h/2,q.cx+q.w/2,q.cy+q.h/2];
         wquad(c,[wIso(rc[0],rc[1],.01),wIso(rc[2],rc[1],.01),wIso(rc[2],rc[3],.01),wIso(rc[0],rc[3],.01)],q.kind==="rd"?"rgba(255,255,255,.38)":"rgba(255,255,255,.14)","rgba(120,110,90,.55)");}
@@ -1528,8 +1538,8 @@ function drawWV(){
     });});
   items.sort((a,b)=>a.d-b.d).forEach(i=>i.f());
   cells.forEach(q=>{const v=G.vehicles.find(z=>z.st===st.id&&z.slot===q.slot);
-    if(q.kind==="pad"){if(v)wlabel(c,q,"H · "+TYPES[v.type].n,v.state===2,UI.wvVeh===v.id);return;}
-    if(!v)return;wlabel(c,q,(q.n+1)+" · "+TYPES[v.type].n+(v.state===2?"":" ▸"),v.state===2,UI.wvVeh===v.id);});
+    if(q.kind==="pad"){if(v)wlabel(c,q,"H · "+TYPES[v.type].n,v.state===2||v.state===6,UI.wvVeh===v.id);return;}
+    if(!v)return;wlabel(c,q,(q.n+1)+" · "+TYPES[v.type].n+(v.state===2||v.state===6?"":" ▸"),v.state===2||v.state===6,UI.wvVeh===v.id);});
 }
 function wScreenToWorld(px,py){const a=(px-WV.ox)/WV.S,b=(py-WV.oy)/(WV.S*.5);return [(a+b)/2,(b-a)/2];}
 function wTap(px,py){
@@ -1561,12 +1571,12 @@ function renderWV(){
   const sv=UI.wvVeh&&vs.find(v=>v.id===UI.wvVeh);let h="";
   if(sv){const T=TYPES[sv.type],inc=incOf(sv.inc);
     h+=`<div class="card"><div class="row">${vSvg(sv.type,84,40)}<div class="sp"><div class="t1">${vName(sv)} <button class="btn sm" data-act="rename" data-id="${sv.id}" style="padding:2px 8px">✏️</button></div><div class="t2">${T.long} · Besatzung ${T.crew} · Tempo ${Math.round(T.spd*100)} %${T.large?" · groß":""}</div><div class="t2">${T.gear}</div></div></div>
-    <div style="margin-top:6px">Status: <b>${stateName(sv)}</b>${inc?` · ${inc.sc.n}`:""}</div></div>`;}
+    <div style="margin-top:6px">Status: <b>${stateName(sv)}</b>${inc?` · ${inc.sc.n}`:""}${sv.state===7||sv.state===8?` · ${sv.hosp||""}`:""}</div></div>`;}
   h+=`<div class="grid2"><button class="btn" data-act="buyslot" data-id="${st.id}" ${st.slots>=MAX_SLOTS||G.credits<slotCost(st)?"disabled":""}>🚒 Erweitern FW · ${slotCost(st)} ₡</button><button class="btn" data-act="buyrd" data-id="${st.id}" ${st.rd>=MAX_RD||G.credits<rdCost(st)?"disabled":""}>🚑 Erweitern RD · ${rdCost(st)} ₡</button></div>`;
   for(const k in MODS){const M=MODS[k],l=st.mod[k]||0,done=l>=M.max,cost=M.cost[l];
     h+=`<div class="row" style="padding:6px 0"><div class="ico" style="font-size:18px;width:26px">${M.ic}</div><div class="sp"><div style="font-size:13px">${M.n}</div><div class="t2">${M.d(l)}</div></div><button class="btn sm" data-act="upmod" data-id="${st.id}" data-m="${k}" ${done||G.credits<cost?"disabled":""}>${done?"fertig":cost+" ₡"}</button></div>`;}
   h+=`<div class="t2" style="margin-top:4px">Tippe auf ein Fahrzeug für Details, auf ein „+“ für einen Kauf. Ziehen = verschieben, zwei Finger = zoomen.</div>`;
-  if(UI.wvList){h=`<h3 style="margin:0 0 6px">Alle Fahrzeuge (${G.vehicles.length})</h3>`+G.vehicles.map(v=>{const S=G.stations.find(x=>x.id===v.st);return `<div class="cand tap" data-act="wvlistopen" data-id="${v.id}" data-st="${v.st}">${vt(v.type)}<div class="sp"><div>${vName(v)}</div><div class="t2">${S?S.name:""} · ${stateName(v)}</div></div></div>`;}).join("");}
+  if(UI.wvList){h=`<h3 style="margin:0 0 6px">Alle Fahrzeuge (${G.vehicles.length})</h3>`+G.vehicles.map(v=>{const S=G.stations.find(x=>x.id===v.st);return `<div class="cand tap" data-act="wvlistopen" data-id="${v.id}" data-st="${v.st}">${vSvg(v.type,72,34)}<div class="sp"><div>${vName(v)}</div><div class="t2">${S?S.name:""} · ${stateName(v)}</div></div></div>`;}).join("");}
   if(UI.wvProg){const mins=Math.floor(G.t/60);h=`<h3 style="margin:0 0 8px">⭐ Fortschritt &amp; Ausbau</h3><div class="grid2">`+[["Erledigte Einsätze",G.done],["Credits","₡ "+Math.floor(G.credits)],["Wachen",G.stations.length],["Fahrzeuge",G.vehicles.length],["Stellplätze",G.stations.reduce((a,s)=>a+s.slots+s.rd,0)],["Spielzeit",Math.floor(mins/60)+" h "+(mins%60)+" min"]].map(([k,v])=>`<div class="card" style="margin:0"><div class="t2">${k}</div><div class="t1" style="font-size:18px">${v}</div></div>`).join("")+`</div>`+renderBuild();}
   $("#wvb").innerHTML=h;
   el.classList.add("on");wvInit();
@@ -1681,10 +1691,10 @@ const tkey=i=>i.truth===i.sc.base?"b":i.truth===i.sc.down?"d":"u"+(i.sc.up||[]).
 function save(){try{localStorage.setItem(SAVE_KEY,JSON.stringify({credits:G.credits,uid:G.uid,done:G.done,speed:G.speed,stations:G.stations,
   t:G.t,nextSpawn:G.nextSpawn,savedAt:Date.now(),
   incidents:G.incidents.map(i=>{const o=Object.assign({},i);o.sc=i.sc.id;o.tr=tkey(i);delete o.truth;return o;}),
-  vehicles:G.vehicles.map(v=>({id:v.id,type:v.type,st:v.st,slot:v.slot,state:v.state,inc:v.inc,path:v.path,pair:v.pair||null,name:v.name||null}))}));}catch(e){}}
+  vehicles:G.vehicles.map(v=>({id:v.id,type:v.type,st:v.st,slot:v.slot,state:v.state,inc:v.inc,path:v.path,pair:v.pair||null,name:v.name||null,rdyAt:v.rdyAt||0,hAt:v.hAt||0,hosp:v.hosp||null}))}));}catch(e){}}
 function load(){try{const s=JSON.parse(localStorage.getItem(SAVE_KEY)||"null");if(!s||!s.stations||!s.stations.length)return false;
   G={credits:s.credits,t:s.t||0,speed:(s.speed!==undefined?s.speed:1),uid:s.uid,done:s.done||0,stations:s.stations.map(x=>Object.assign({rd:0,mod:{}},x,{mod:Object.assign({pad:0},x.mod||{})})),incidents:[],nextSpawn:s.nextSpawn||60,
-     vehicles:s.vehicles.map(v=>({id:v.id,type:v.type,st:v.st,slot:v.slot,state:v.state||2,inc:v.inc||null,path:v.path||null,pair:v.pair||null,name:v.name||null}))};
+     vehicles:s.vehicles.map(v=>({id:v.id,type:v.type,st:v.st,slot:v.slot,state:v.state||2,inc:v.inc||null,path:v.path||null,pair:v.pair||null,name:v.name||null,rdyAt:v.rdyAt||0,hAt:v.hAt||0,hosp:v.hosp||null}))};
   for(const o of (s.incidents||[])){const sc=SC.find(x=>x.id===o.sc);if(!sc)continue;
     const truth=o.tr==="b"?sc.base:o.tr==="d"?sc.down:(sc.up||[])[+o.tr.slice(1)];if(!truth)continue;
     const i=Object.assign({},o,{sc,truth});delete i.tr;G.incidents.push(i);}
@@ -1704,7 +1714,7 @@ function catchUp(sec){
 
 
 /* ============ PWA / AUTO-UPDATE ============ */
-const BUILD="11-29 22:10 UTC";
+const BUILD="11-29 22:17 UTC";
 let pendingReload=false;
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&G)save();});window.addEventListener('pagehide',()=>{if(G)save();});
 if("serviceWorker" in navigator && /^https?:$/.test(location.protocol)){
