@@ -1397,6 +1397,8 @@ function wCells(st){
     else if(k==="left"){q.cx=-WT/2;q.cy=g.y1+WT+(j+.5)*WP;q.ax="x";q.s=1;q.w=WT;q.h=WP;}              // blicken in den Hof
     else{q.cx=WLEN+WT/2;q.cy=g.y1+WT+(j+.5)*WP;q.ax="x";q.s=-1;q.w=WT;q.h=WP;}
     c.push(q);});
+  {const ab=G.vehicles.filter(v=>v.st===st.id&&TYPES[v.type].grp==="AB").sort((a,b)=>a.slot-b.slot),xo=g.xl-6.5-(st.mod.pad?7:0);
+   ab.forEach((v,i)=>{const col=i%6,row=Math.floor(i/6);c.push({kind:"ab",slot:v.slot,n:i,cx:xo-col*2.7,cy:g.y1+1.7+row*2.7,w:2.5,h:2.5,ax:"y",s:1,wing:"garage"});});}
   if(st.mod.pad)c.push({kind:"pad",slot:900,n:99,cx:g.xl-8.5,cy:g.y1+3,w:5,h:5,ax:"y",s:1,wing:"court"});
   return c;
 }
@@ -1658,7 +1660,7 @@ function wheli(c,cx,cy){const [x,y]=wIso(cx,cy,.1),S=WV.S;
 }
 function wlabel(c,cell,txt,home,sel){
   if(WV.S<22){txt=txt.split(" ")[0];if(txt==='H')txt='H';}
-  const [x,y0]=cell.kind==="pad"?wIso(cell.cx,cell.cy,2.0):wIso(cell.cx,cell.cy+cell.h/2+.9,0),y=y0+(cell.kind==="pad"?-1:1)*((cell.n||0)%2)*22;c.font="700 10px system-ui";const tw=c.measureText(txt).width+20;
+  const [x,y0]=cell.kind==="pad"?wIso(cell.cx,cell.cy,2.0):wIso(cell.cx,cell.cy+cell.h/2+.9,0),y=y0+(cell.kind==="pad"?-1:1)*(cell.kind==="ab"?((cell.n||0)%3)*18:((cell.n||0)%2)*22);c.font="700 10px system-ui";const tw=c.measureText(txt).width+20;
   c.fillStyle=sel?"#fff":"rgba(255,251,240,.96)";c.strokeStyle=sel?"#e5483a":"#c9b98a";c.lineWidth=sel?2:1;c.beginPath();c.roundRect(x-tw/2,y-9,tw,18,9);c.fill();c.stroke();
   c.fillStyle=home?"#2fa86a":"#e5a13a";c.beginPath();c.arc(x-tw/2+9,y,3.6,0,7);c.fill();
   c.fillStyle="#2a2a2a";c.textAlign="center";c.fillText(txt,x+5,y+4);
@@ -1672,7 +1674,7 @@ function drawWV(){
   const r=el.getBoundingClientRect(),dpr=Math.min(2,window.devicePixelRatio||1),w=Math.round(r.width*dpr),h=Math.round(r.height*dpr);
   if(el.width!==w||el.height!==h){el.width=w;el.height=h;WV.fit=true;}
   if(WV.lastSt!==UI.wv){WV.lastSt=UI.wv;WV.fit=true;}
-  const cells=wCells(st);WV.cells=cells;const fwc=cells.filter(q=>q.kind!=="pad");
+  const cells=wCells(st);WV.cells=cells;const fwc=cells.filter(q=>q.kind!=="pad"&&q.kind!=="ab"),nAB=cells.length-fwc.length-(st.mod.pad?1:0);if(WV.abn!==undefined&&WV.abn!==nAB+":"+st.id)WV.fit=true;WV.abn=nAB+":"+st.id;
   const cnt=fwc.length,prev=WV.cnt[st.id];WV.cnt[st.id]=cnt;
   if(prev!==undefined&&cnt>prev){WV.build={st:st.id,slot:fwc[cnt-1].slot,until:performance.now()+4500,from:performance.now()};WV.fit=true;}
   const bld=WV.build&&WV.build.st===st.id&&performance.now()<WV.build.until?WV.build:null;
@@ -1680,7 +1682,7 @@ function drawWV(){
   const g=wGeo(st),{nL,nR,y1,L1,xl,xr,ry1}=g,n1=g.n1,yF=y1+WT;     // yF: Vorderkante des hinteren Flügels
   const nB=fwc.length,spots=Math.min(72,4+Math.round(nB*1.6)),cols=Math.min(8,spots),rows=Math.ceil(spots/cols),RP=2.1,px0=xr+4.8,pxe=px0+cols*1.1,pyb=-rows*RP-.4;   // Parkplatz: wächst automatisch, später in mehreren Reihen
   if(WV.fit){
-    const x0=Math.min(xl-8.2,st.mod.pad?xl-11.5:1e9),x1=Math.min(pxe+.8,xr+4.5),pts=[[x0,y1-1,0],[x1,y1-1,0],[x1,ry1+1,0],[x0,ry1+1,0],[xl-3,y1,6.5],[xr+3.8,y1,0],[xr+.5,yF+nR*WP+1,0],[xl-.5,yF+nL*WP+1,0]];
+    const x0=Math.min(xl-8.2,st.mod.pad?xl-11.5:1e9,nAB?xl-6.5-(st.mod.pad?7:0)-Math.min(5,nAB-1)*2.7-3.5:1e9),x1=Math.min(pxe+.8,xr+4.5),pts=[[x0,y1-1,0],[x1,y1-1,0],[x1,ry1+1,0],[x0,ry1+1,0],[xl-3,y1,6.5],[xr+3.8,y1,0],[xr+.5,yF+nR*WP+1,0],[xl-.5,yF+nL*WP+1,0]];
     WV.S=1;WV.ox=0;WV.oy=0;let ax0=1e9,ax1=-1e9,ay0=1e9,ay1=-1e9;pts.forEach(([x,y,z])=>{const q=wIso(x,y,z);ax0=Math.min(ax0,q[0]);ax1=Math.max(ax1,q[0]);ay0=Math.min(ay0,q[1]);ay1=Math.max(ay1,q[1]);});
     const S=Math.max(9,Math.min(46,Math.min(cw*1.0/(ax1-ax0),ch*.9/(ay1-ay0))));WV.S=S;WV.ox=cw/2-((ax0+ax1)/2)*S;WV.oy=ch/2-((ay0+ay1)/2)*S;WV.fit=false;}
   c.fillStyle="#b9d27f";c.fillRect(0,0,cw,ch);
@@ -1753,6 +1755,11 @@ function drawWV(){
   // Fahne an der Straße
   const fx=xl-1.6,fy=-1.3;
   add(fx+fy,()=>{wbox(c,fx-.06,fy-.06,fx+.06,fy+.06,0,5.4,"#c9ccd1");[["#ed2939",0],["#ffffff",.34],["#00a1de",.68]].forEach(([col,o])=>wquad(c,[wIso(fx+.06,fy-.05,5.3-o),wIso(fx+.06,fy+1.9,5.3-o),wIso(fx+.06,fy+1.9,4.96-o),wIso(fx+.06,fy-.05,4.96-o)],col));});
+  // AB-Garage: überdachter Hof neben der Wache, hier stehen die Abrollbehälter, der WLF holt sie dort ab
+  if(nAB){const xo=xl-6.5-(st.mod.pad?7:0),rows=Math.ceil(nAB/6),gx1=xo+1.6,gx0=xo-Math.min(5,nAB-1)*2.7-1.6,gy0=y1+.2,gy1=y1+.4+rows*2.7+.8;
+    wquad(c,[wIso(gx0,gy0,0),wIso(gx1,gy0,0),wIso(gx1,gy1,0),wIso(gx0,gy1,0)],"#6f727a","rgba(40,40,40,.5)");
+    wquad(c,[wIso(gx0,gy0,.02),wIso(gx1,gy0,.02),wIso(gx1,gy0+.15,.02),wIso(gx0,gy0+.15,.02)],"#e0b020");
+    {const [lx,ly]=wIso(gx0-.2,(gy0+gy1)/2,0);c.font="700 10px system-ui";c.textAlign="center";c.fillStyle="rgba(255,251,240,.96)";c.beginPath();c.roundRect(lx-38,ly-9,76,18,9);c.fill();c.fillStyle="#2a2a2a";c.fillText("AB-Garage",lx,ly+4);}}
   // Plätze + Fahrzeuge
   cells.forEach(q=>{const v=G.vehicles.find(z=>z.st===st.id&&z.slot===q.slot),home=v&&(v.state===2||v.state===6),isB=bld&&bld.slot===q.slot;
     add(q.cx+q.cy+.3,()=>{
@@ -1768,7 +1775,7 @@ function drawWV(){
   items.sort((a,b)=>a.d-b.d).forEach(i=>i.f());
   cells.forEach(q=>{const v=G.vehicles.find(z=>z.st===st.id&&z.slot===q.slot);
     if(q.kind==="pad"){if(v)wlabel(c,q,"H · "+TYPES[v.type].n,v.state===2||v.state===6,UI.wvVeh===v.id);return;}
-    if(!v)return;wlabel(c,q,(q.n+1)+" · "+TYPES[v.type].n+(v.state===2||v.state===6?"":" ▸"),v.state===2||v.state===6,UI.wvVeh===v.id);});
+    if(!v)return;if(q.kind==="ab"){if(UI.wvVeh===v.id)wlabel(c,q,TYPES[v.type].n+(v.state===2?"":" ▸"),v.state===2,UI.wvVeh===v.id);return;}wlabel(c,q,(q.n+1)+" · "+TYPES[v.type].n+(v.state===2||v.state===6?"":" ▸"),v.state===2||v.state===6,UI.wvVeh===v.id);});
 }
 function wScreenToWorld(px,py){const a=(px-WV.ox)/WV.S,b=(py-WV.oy)/(WV.S*.5);return [(a+b)/2,(b-a)/2];}
 function wTap(px,py){
@@ -1803,7 +1810,7 @@ function renderWV(){
     <div style="margin-top:6px">Status: <b>${stateName(sv)}</b>${inc?` · ${inc.sc.n}`:""}${sv.state===7||sv.state===8?` · ${sv.hosp||""}`:""}${sv.state===3||sv.state===7||sv.state===1?` · <span data-eta="${sv.id}"></span>`:""}${sv.state!==2?` <button class="btn sm" data-act="vcenter" data-id="${sv.id}" style="margin-left:6px">📍 Auf Karte</button>`:""}</div></div>`;}
   h+=`<button class="btn pri" data-act="shop" style="width:100%;margin-bottom:6px">🛒 Fahrzeugshop</button>`;
   {const abs=vs.filter(v=>TYPES[v.type].grp==="AB"),wl=vs.filter(v=>v.type==="WLF").length;
-   if(abs.length||wl)h+=`<div class="t2" style="margin:2px 0 8px">🚛 ${wl} WLF · AB-Lager (${abs.length}/${ABMAX}): ${abs.length?abs.map(v=>`<span class="chip" data-act="wvlistopen" data-id="${v.id}" data-st="${st.id}" style="cursor:pointer;opacity:${v.state===2?1:.5}">${TYPES[v.type].n}</span>`).join(""):"–"}<br>Ein WLF holt bei Alarm den gewählten AB – mehrere AB teilen sich einen WLF, aber nur einer fährt gleichzeitig.</div>`;}
+   if(abs.length||wl)h+=`<div class="t2" style="margin:2px 0 8px">🚛 ${wl} WLF · ${abs.length} AB in der AB-Garage. Der WLF holt bei Alarm den gewählten AB dort ab; mehrere AB teilen sich einen WLF.</div>`;}
   h+=`<div class="grid2"><button class="btn" data-act="buyslot" data-id="${st.id}" ${st.slots>=MAX_SLOTS||G.credits<slotCost(st)?"disabled":""}>🚒 Erweitern FW · ${slotCost(st)} ₡</button><button class="btn" data-act="buyrd" data-id="${st.id}" ${st.rd>=MAX_RD||G.credits<rdCost(st)?"disabled":""}>🚑 Erweitern RD · ${rdCost(st)} ₡</button></div>`;
   h+=`<div class="row" style="padding:6px 0"><div class="ico" style="font-size:18px;width:26px">⏱️</div><div class="sp"><div style="font-size:13px">Ausrückzeit</div><div class="t2">Zeit bis das Fahrzeug nach dem Alarm losfährt</div></div><button class="btn sm" data-act="outchg" data-id="${st.id}" data-d="-15" ${(st.out||0)<=0?"disabled":""}>−</button><b style="min-width:46px;text-align:center">${st.out||0} s</b><button class="btn sm" data-act="outchg" data-id="${st.id}" data-d="15" ${(st.out||0)>=180?"disabled":""}>+</button></div>`;
   for(const k in MODS){const M=MODS[k],l=st.mod[k]||0,done=l>=M.max,cost=M.cost[l];
@@ -1922,10 +1929,9 @@ document.addEventListener("click",e=>{
   else if(a==="rate"){UI.rate=(UI.rate+1)%3;try{localStorage.setItem("cgdis-rate",UI.rate);}catch(e){}if(G)G.nextSpawn=Math.min(G.nextSpawn,G.t+RATES[UI.rate][1]*60);openMenu();}
   else if(a==="fit"){fitView();closeModal();}
 });
-const ABMAX=8;
 const SHOPCAT=[["FW","🚒 Feuerwehr",["LF","HLF","TLF","TLFW","DLK","ELW"]],["SP","🧰 Spezial",["GWARI","GWGEF","GIS","GRIMP","KRAN"]],["AB","🚛 WLF/AB",["WLF","ABR","ABSCHL","ABWALD","ABHW","ABMANV","ABWASSER","ABUMW","ABDEKP","ABDEKV","ABCMIC","ABMESSNR"]],["RD","🚑 Rettung",["RTW","SRTW","SAMU"]],["AIR","🚁 Luft",["HELI"]]];
 function freeSlotFor(st,k){const T=TYPES[k];
-  if(T.grp==="AB"){for(let i=0;i<ABMAX;i++)if(!G.vehicles.some(v=>v.st===st.id&&v.slot===1000+i))return 1000+i;return null;}
+  if(T.grp==="AB"){for(let i=0;;i++)if(!G.vehicles.some(v=>v.st===st.id&&v.slot===1000+i))return 1000+i;}
   if(T.air){return st.mod.pad&&!G.vehicles.some(v=>v.st===st.id&&v.slot===900)?900:null;}
   const base=T.grp==="RD"?100:0,n=T.grp==="RD"?st.rd:st.slots;
   for(let i=0;i<n;i++)if(!G.vehicles.some(v=>v.st===st.id&&v.slot===base+i))return base+i;return null;}
@@ -1935,7 +1941,7 @@ function shopHtml(st){
   h+=`<div class="shtab">${SHOPCAT.map(c=>`<button class="${c[0]===C[0]?"on":""}" data-act="shopcat" data-c="${c[0]}">${c[1]}</button>`).join("")}</div>`;
   h+=C[2].map(k=>{const T=TYPES[k],V=VSPEC[k]||{},slot=freeSlotFor(st,k),own=G.vehicles.filter(v=>v.type===k),here=own.filter(v=>v.st===st.id).length,can=G.credits>=T.price;
     let btn,note="";
-    if(slot===null){const noPad=T.air&&!st.mod.pad;btn=`<button class="btn sm" disabled>${noPad?"Kein Landeplatz":T.grp==="AB"?"Lager voll":"Kein Platz"}</button>`;note=T.grp==="AB"?"AB-Lager voll ("+ABMAX+").":T.air?"Landeplatz in der Wache ausbauen.":`Stellplatz erweitern (${T.grp==="RD"?"RD":"FW"}-Tor).`;}
+    if(slot===null){const noPad=T.air&&!st.mod.pad;btn=`<button class="btn sm" disabled>${noPad?"Kein Landeplatz":"Kein Platz"}</button>`;note=T.air?"Landeplatz in der Wache ausbauen.":`Stellplatz erweitern (${T.grp==="RD"?"RD":"FW"}-Tor).`;}
     else btn=`<button class="btn grn sm" data-act="dobuy" data-st="${st.id}" data-slot="${slot}" data-type="${k}" data-shop="1" ${can?"":"disabled"}>Kaufen</button>`;
     return `<div class="shrow">${vSvg(k,76,36)}<div class="sp" style="flex:1"><div class="nm">${T.long}</div><div class="ds">${T.grp==="AB"?"":`Besatzung ${T.crew} · `}${V.gear||""}<br>${T.grp==="AB"?"":`Tempo ${Math.round(T.spd*100)} %${T.large?" · groß":""} · `}Bestand: ${here} hier, ${own.length} gesamt</div>${note?`<div class="ds" style="color:var(--red)">${note}</div>`:""}</div><div style="text-align:right"><div style="font-weight:800;color:${can?"#8a5a00":"var(--red)"}">${T.price} ₡</div>${btn}</div></div>`;}).join("");
   h+=`<div class="grid2" style="margin-top:10px"><button class="btn" data-act="buyslot" data-id="${st.id}" ${st.slots>=MAX_SLOTS||G.credits<slotCost(st)?"disabled":""}>🚒 FW-Tor · ${slotCost(st)} ₡</button><button class="btn" data-act="buyrd" data-id="${st.id}" ${st.rd>=MAX_RD||G.credits<rdCost(st)?"disabled":""}>🚑 RD-Tor · ${rdCost(st)} ₡</button></div>`;
@@ -1999,7 +2005,7 @@ function catchUp(sec){
 
 
 /* ============ PWA / AUTO-UPDATE ============ */
-const BUILD="11-30 11:59 UTC";
+const BUILD="11-30 12:10 UTC";
 let pendingReload=false;
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&G)save();});window.addEventListener('pagehide',()=>{if(G)save();});
 if("serviceWorker" in navigator && /^https?:$/.test(location.protocol)){
