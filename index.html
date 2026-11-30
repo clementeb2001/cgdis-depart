@@ -67,7 +67,7 @@ h3{margin:12px 0 6px;font-size:13px;color:var(--mut);text-transform:uppercase;le
 #modal{position:fixed;inset:0;background:rgba(60,40,0,.55);display:none;align-items:center;justify-content:center;z-index:50;padding:12px}
 #modal.on{display:flex}
 #mbox{background:var(--panel);border:3px solid var(--gold);border-radius:14px;max-width:520px;width:100%;max-height:88vh;overflow-y:auto;padding:14px}
-#wv{display:none;position:fixed;inset:0 0 var(--gh) 0;z-index:30;background:#b9d27f;flex-direction:column}#wv.on{display:flex}#wv .wvh{display:flex;align-items:center;gap:8px;padding:10px 12px;background:rgba(251,243,223,.97);border-bottom:3px solid var(--gold);color:var(--txt);padding-top:max(10px,env(safe-area-inset-top))}#wvc{flex:1;min-height:0;width:100%;touch-action:none;display:block}#wvb{background:var(--panel);border-top:1px solid var(--line);padding:10px 12px calc(14px + env(safe-area-inset-bottom));max-height:40vh;overflow-y:auto}#wvn{display:flex;background:#fbf3df;border-top:3px solid #e0b020;padding-bottom:env(safe-area-inset-bottom)}#wvn button{flex:1;background:none;border:0;padding:8px 2px;font:700 11px system-ui;color:#6b5a3a;display:flex;flex-direction:column;align-items:center;gap:2px}#wvn button span{font-size:20px}#wvn button.on{color:#c4201e;background:#f3e3b8}#modal{z-index:40}
+#wv{display:none;position:fixed;inset:0 0 var(--gh) 0;z-index:30;background:#b9d27f;flex-direction:column}#wv.on{display:flex}#wv.shop #wvc{display:none}#wv.shop #wvb{flex:1;max-height:none;border-top:0}.shtab{display:flex;gap:4px;margin:0 0 8px;position:sticky;top:-10px;background:var(--panel);padding:6px 0;z-index:2}.shtab button{flex:1;padding:8px 2px;border:2px solid var(--gold);border-radius:10px;background:#f6ecd0;font:700 12px system-ui;color:var(--txt)}.shtab button.on{background:var(--red);color:#fff;border-color:var(--red)}.shrow{display:flex;gap:10px;align-items:center;padding:9px 2px;border-bottom:1px solid var(--line)}.shrow .sp{min-width:0}.shrow .nm{font-weight:700;font-size:14px}.shrow .ds{font-size:11px;color:var(--mut);line-height:1.35}#wv .wvh{display:flex;align-items:center;gap:8px;padding:10px 12px;background:rgba(251,243,223,.97);border-bottom:3px solid var(--gold);color:var(--txt);padding-top:max(10px,env(safe-area-inset-top))}#wvc{flex:1;min-height:0;width:100%;touch-action:none;display:block}#wvb{background:var(--panel);border-top:1px solid var(--line);padding:10px 12px calc(14px + env(safe-area-inset-bottom));max-height:40vh;overflow-y:auto}#wvn{display:flex;background:#fbf3df;border-top:3px solid #e0b020;padding-bottom:env(safe-area-inset-bottom)}#wvn button{flex:1;background:none;border:0;padding:8px 2px;font:700 11px system-ui;color:#6b5a3a;display:flex;flex-direction:column;align-items:center;gap:2px}#wvn button span{font-size:20px}#wvn button.on{color:#c4201e;background:#f3e3b8}#modal{z-index:40}
 #prevbar{position:fixed;left:8px;right:8px;bottom:calc(var(--gh) + 8px);z-index:34;display:none;background:var(--panel);border:2px solid var(--gold);border-radius:14px;padding:10px 12px;box-shadow:0 4px 14px rgba(80,60,10,.3)}#prevbar.on{display:block}
 #gnav{position:fixed;left:0;right:0;bottom:0;z-index:35;height:var(--gh);display:flex;align-items:stretch;background:#fbf3df;border-top:3px solid #e0b020;padding-bottom:var(--sb);box-shadow:0 -2px 8px rgba(0,0,0,.25)}
 #gnav button{flex:1;position:relative;background:none;border:0;padding:3px 2px 2px;font:700 10.5px system-ui;color:#6b5a3a;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:1px}
@@ -1801,6 +1801,7 @@ function renderWV(){
   if(sv){const T=TYPES[sv.type],inc=incOf(sv.inc);
     h+=`<div class="card"><div class="row">${vSvg(sv.type,84,40)}<div class="sp"><div class="t1">${vName(sv)} <button class="btn sm" data-act="rename" data-id="${sv.id}" style="padding:2px 8px">✏️</button></div><div class="t2">${T.long} · Besatzung ${T.crew} · Tempo ${Math.round(T.spd*100)} %${T.large?" · groß":""}</div><div class="t2">${T.gear}</div></div></div>
     <div style="margin-top:6px">Status: <b>${stateName(sv)}</b>${inc?` · ${inc.sc.n}`:""}${sv.state===7||sv.state===8?` · ${sv.hosp||""}`:""}${sv.state===3||sv.state===7||sv.state===1?` · <span data-eta="${sv.id}"></span>`:""}${sv.state!==2?` <button class="btn sm" data-act="vcenter" data-id="${sv.id}" style="margin-left:6px">📍 Auf Karte</button>`:""}</div></div>`;}
+  h+=`<button class="btn pri" data-act="shop" style="width:100%;margin-bottom:6px">🛒 Fahrzeugshop</button>`;
   h+=`<div class="grid2"><button class="btn" data-act="buyslot" data-id="${st.id}" ${st.slots>=MAX_SLOTS||G.credits<slotCost(st)?"disabled":""}>🚒 Erweitern FW · ${slotCost(st)} ₡</button><button class="btn" data-act="buyrd" data-id="${st.id}" ${st.rd>=MAX_RD||G.credits<rdCost(st)?"disabled":""}>🚑 Erweitern RD · ${rdCost(st)} ₡</button></div>`;
   h+=`<div class="row" style="padding:6px 0"><div class="ico" style="font-size:18px;width:26px">⏱️</div><div class="sp"><div style="font-size:13px">Ausrückzeit</div><div class="t2">Zeit bis das Fahrzeug nach dem Alarm losfährt</div></div><button class="btn sm" data-act="outchg" data-id="${st.id}" data-d="-15" ${(st.out||0)<=0?"disabled":""}>−</button><b style="min-width:46px;text-align:center">${st.out||0} s</b><button class="btn sm" data-act="outchg" data-id="${st.id}" data-d="15" ${(st.out||0)>=180?"disabled":""}>+</button></div>`;
   for(const k in MODS){const M=MODS[k],l=st.mod[k]||0,done=l>=M.max,cost=M.cost[l];
@@ -1808,6 +1809,8 @@ function renderWV(){
   h+=`<div class="t2" style="margin-top:4px">Tippe auf ein Fahrzeug für Details, auf ein „+“ für einen Kauf. Ziehen = verschieben, zwei Finger = zoomen.</div>`;
   if(UI.wvList){h=`<h3 style="margin:0 0 6px">Alle Fahrzeuge (${G.vehicles.length})</h3>`+G.vehicles.map(v=>{const S=G.stations.find(x=>x.id===v.st);return `<div class="cand tap" data-act="wvlistopen" data-id="${v.id}" data-st="${v.st}">${vSvg(v.type,72,34)}<div class="sp"><div>${vName(v)}</div><div class="t2">${S?S.name:""} · ${stateName(v)}${incOf(v.inc)?" · "+incOf(v.inc).sc.n:""}</div></div></div>`;}).join("");}
   if(UI.wvProg){const mins=Math.floor(G.t/60);h=`<h3 style="margin:0 0 8px">⭐ Fortschritt &amp; Ausbau</h3><div class="grid2">`+[["Erledigte Einsätze",G.done],["Credits","₡ "+Math.floor(G.credits)],["Wachen",G.stations.length],["Fahrzeuge",G.vehicles.length],["Stellplätze",G.stations.reduce((a,s)=>a+s.slots+s.rd,0)],["Spielzeit",Math.floor(mins/60)+" h "+(mins%60)+" min"]].map(([k,v])=>`<div class="card" style="margin:0"><div class="t2">${k}</div><div class="t1" style="font-size:18px">${v}</div></div>`).join("")+`</div>`+renderBuild();}
+  if(UI.wvShop)h=shopHtml(st);
+  el.classList.toggle("shop",!!UI.wvShop);
   $("#wvb").innerHTML=h;
   el.classList.add("on");wvInit();
 }
@@ -1852,10 +1855,10 @@ function renderPrev(){const el=$("#prevbar");if(!UI.prev||UI.wv){el.classList.re
   const d=Math.min(...G.stations.map(s=>hav([s.lat,s.lon],[p[1],p[2]])));
   el.innerHTML=`<div class="t1">CIS ${p[0]} eröffnen?</div><div class="t2">${d.toFixed(1)} km von deiner nächsten Wache · Kosten ${stationCost()} ₡ (inkl. 2 Stellplätze)</div><div class="grid2" style="margin-top:8px"><button class="btn" data-act="prevcancel">Abbrechen</button><button class="btn pri" data-act="newst" data-name="${p[0]}" ${G.credits<stationCost()?"disabled":""}>Eröffnen</button></div>`;el.classList.add("on");}
 function renderGnav(){const newN=G?G.incidents.filter(i=>i.phase==="new").length:0,w=UI.wv;
-  const b=[["gmap","🗺️","Karte",!w&&UI.fold,0],["ginc","🚨","Einsätze",!w&&!UI.fold,newN],["gwv","🏠","Wache",w&&!UI.wvList&&!UI.wvProg,0,1],["gveh","🚒","Fahrzeuge",w&&UI.wvList,0],["gprog","⭐","Fortschritt",w&&UI.wvProg,0]];
+  const b=[["gmap","🗺️","Karte",!w&&UI.fold,0],["ginc","🚨","Einsätze",!w&&!UI.fold,newN],["gwv","🏠","Wache",w&&!UI.wvList&&!UI.wvProg&&!UI.wvShop,0,1],["gveh","🚒","Fahrzeuge",w&&UI.wvList,0],["gprog","⭐","Fortschritt",w&&UI.wvProg,0]];
   $("#gnav").innerHTML=b.map(([a,i,l,on,n,mid])=>`<button data-act="${a}" class="${on?"on":""}${mid?" mid":""}"><span class="i">${i}</span>${l}${n?`<span class="bd">${n}</span>`:""}</button>`).join("");}
 function makeSig(){
-  return [UI.wv,UI.wvVeh,UI.wvList,UI.wvProg,UI.tab,UI.sel,UI.fold,UI.stSel,Math.floor(G.credits),UI.prev,G.stations.map(s=>s.id+":"+s.slots+":"+s.rd+":"+Object.values(s.mod).join("")).join(),
+  return [UI.wv,UI.wvVeh,UI.wvList,UI.wvProg,UI.wvShop,UI.shopCat,UI.tab,UI.sel,UI.fold,UI.stSel,Math.floor(G.credits),UI.prev,G.stations.map(s=>s.id+":"+s.slots+":"+s.rd+":"+Object.values(s.mod).join("")).join(),
    G.vehicles.map(v=>v.id+v.state+(v.inc||"")).join(),G.incidents.map(i=>i.id+i.phase+(i.revealed?1:0)+i.vehicles.length).join()].join("|");
 }
 function tickUi(){
@@ -1883,9 +1886,9 @@ document.addEventListener("click",e=>{
   else if(a==="wvopen"){UI.wv=id;UI.wvVeh=null;sig="";}
   else if(a==="wvclose"||a==="gmap"){UI.wv=null;UI.wvProg=false;if(a==="gmap")UI.fold=true;sig="";renderWV();}
   else if(a==="ginc"){UI.wv=null;UI.wvProg=false;UI.tab="inc";UI.sel=null;UI.fold=false;sig="";renderWV();}
-  else if(a==="gwv"){UI.wv=UI.wv||UI.stSel||G.stations[0].id;UI.wvList=false;UI.wvProg=false;UI.wvVeh=null;sig="";}
-  else if(a==="gveh"){UI.wv=UI.wv||UI.stSel||G.stations[0].id;UI.wvList=true;UI.wvProg=false;sig="";}
-  else if(a==="gprog"){UI.wv=UI.wv||UI.stSel||G.stations[0].id;UI.wvProg=true;UI.wvList=false;sig="";}
+  else if(a==="gwv"){UI.wvShop=false;UI.wv=UI.wv||UI.stSel||G.stations[0].id;UI.wvList=false;UI.wvProg=false;UI.wvVeh=null;sig="";}
+  else if(a==="gveh"){UI.wvShop=false;UI.wv=UI.wv||UI.stSel||G.stations[0].id;UI.wvList=true;UI.wvProg=false;sig="";}
+  else if(a==="gprog"){UI.wvShop=false;UI.wv=UI.wv||UI.stSel||G.stations[0].id;UI.wvProg=true;UI.wvList=false;sig="";}
   else if(a==="wvinc"){UI.wv=null;UI.tab="inc";UI.sel=null;UI.fold=false;sig="";renderWV();}
   else if(a==="wvhome"){UI.wvList=false;sig="";}
   else if(a==="wvlist"){UI.wvList=true;sig="";}
@@ -1897,7 +1900,10 @@ document.addEventListener("click",e=>{
   else if(a==="buyveh"){openBuyVeh(+t.dataset.st,+t.dataset.slot);}
   else if(a==="buyrd"){const s=G.stations.find(x=>x.id===id);if(s&&s.rd<MAX_RD&&G.credits>=rdCost(s)){G.credits-=rdCost(s);s.rd++;sig="";save();}}
   else if(a==="upmod"){const s=G.stations.find(x=>x.id===id),M=MODS[t.dataset.m];if(s&&M){const l=s.mod[t.dataset.m]||0;if(l<M.max&&G.credits>=M.cost[l]){G.credits-=M.cost[l];s.mod[t.dataset.m]=l+1;toast(`🔧 ${M.n} ausgebaut`,"g");sig="";save();}}}
-  else if(a==="dobuy"){const st=+t.dataset.st,slot=+t.dataset.slot,ty=t.dataset.type;if(G.credits>=TYPES[ty].price){G.credits-=TYPES[ty].price;addVehicle(ty,st,slot);toast(`🚒 ${TYPES[ty].long} gekauft`,"g");closeModal();sig="";save();}}
+  else if(a==="dobuy"){const st=+t.dataset.st,slot=+t.dataset.slot,ty=t.dataset.type;if(G.credits>=TYPES[ty].price){G.credits-=TYPES[ty].price;addVehicle(ty,st,slot);toast(`🚒 ${TYPES[ty].long} gekauft`,"g");if(!t.dataset.shop)closeModal();sig="";save();}}
+  else if(a==="shop"){UI.wv=UI.wv||UI.stSel||G.stations[0].id;UI.wvShop=true;UI.wvList=false;UI.wvProg=false;UI.wvVeh=null;closeModal();sig="";}
+  else if(a==="shopclose"){UI.wvShop=false;sig="";}
+  else if(a==="shopcat"){UI.shopCat=t.dataset.c;sig="";}
   else if(a==="prevst"){const p=PLACES.find(x=>x[0]===t.dataset.name);if(p){UI.prev=p[0];UI.wv=null;UI.wvProg=false;UI.wvList=false;UI.fold=true;centerOn(p[1],p[2],14);sig="";renderWV();}}
   else if(a==="prevcancel"){UI.prev=null;sig="";}
   else if(a==="newst"){UI.prev=null;const p=PLACES.find(x=>x[0]===t.dataset.name);if(p&&G.credits>=stationCost()){G.credits-=stationCost();const s=addStation(p);UI.tab="st";UI.stSel=s.id;toast(`🏢 ${s.name} eröffnet`,"g");sig="";save();centerOn(s.lat,s.lon,Math.max(V.s,8));}}
@@ -1914,6 +1920,22 @@ document.addEventListener("click",e=>{
   else if(a==="rate"){UI.rate=(UI.rate+1)%3;try{localStorage.setItem("cgdis-rate",UI.rate);}catch(e){}if(G)G.nextSpawn=Math.min(G.nextSpawn,G.t+RATES[UI.rate][1]*60);openMenu();}
   else if(a==="fit"){fitView();closeModal();}
 });
+const SHOPCAT=[["FW","🚒 Feuerwehr",["LF","HLF","TLF","TLFW","DLK","ELW"]],["SP","🧰 Spezial",["GWARI","GWGEF","GIS","GRIMP","KRAN","ABRUEST","ABSCHL","ABWALD","ABHW","ABMANV"]],["RD","🚑 Rettung",["RTW","SRTW","SAMU"]],["AIR","🚁 Luft",["HELI"]]];
+function freeSlotFor(st,k){const T=TYPES[k];
+  if(T.air){return st.mod.pad&&!G.vehicles.some(v=>v.st===st.id&&v.slot===900)?900:null;}
+  const base=T.grp==="RD"?100:0,n=T.grp==="RD"?st.rd:st.slots;
+  for(let i=0;i<n;i++)if(!G.vehicles.some(v=>v.st===st.id&&v.slot===base+i))return base+i;return null;}
+function shopHtml(st){
+  const cat=UI.shopCat||"FW",C=SHOPCAT.find(c=>c[0]===cat)||SHOPCAT[0];
+  let h=`<div class="row" style="margin-bottom:4px"><button class="btn sm" data-act="shopclose">‹ Zurück</button><div class="sp" style="text-align:center"><b>🛒 Fahrzeugshop</b><div class="t2">für ${st.name}</div></div></div>`;
+  h+=`<div class="shtab">${SHOPCAT.map(c=>`<button class="${c[0]===C[0]?"on":""}" data-act="shopcat" data-c="${c[0]}">${c[1]}</button>`).join("")}</div>`;
+  h+=C[2].map(k=>{const T=TYPES[k],V=VSPEC[k]||{},slot=freeSlotFor(st,k),own=G.vehicles.filter(v=>v.type===k),here=own.filter(v=>v.st===st.id).length,can=G.credits>=T.price;
+    let btn,note="";
+    if(slot===null){const noPad=T.air&&!st.mod.pad;btn=`<button class="btn sm" disabled>${noPad?"Kein Landeplatz":"Kein Platz"}</button>`;note=T.air?"Landeplatz in der Wache ausbauen.":`Stellplatz erweitern (${T.grp==="RD"?"RD":"FW"}-Tor).`;}
+    else btn=`<button class="btn grn sm" data-act="dobuy" data-st="${st.id}" data-slot="${slot}" data-type="${k}" data-shop="1" ${can?"":"disabled"}>Kaufen</button>`;
+    return `<div class="shrow">${vSvg(k,76,36)}<div class="sp" style="flex:1"><div class="nm">${T.long}</div><div class="ds">Besatzung ${T.crew} · ${V.gear||""}<br>Tempo ${Math.round(T.spd*100)} %${T.large?" · groß":""} · Bestand: ${here} hier, ${own.length} gesamt</div>${note?`<div class="ds" style="color:var(--red)">${note}</div>`:""}</div><div style="text-align:right"><div style="font-weight:800;color:${can?"#8a5a00":"var(--red)"}">${T.price} ₡</div>${btn}</div></div>`;}).join("");
+  h+=`<div class="grid2" style="margin-top:10px"><button class="btn" data-act="buyslot" data-id="${st.id}" ${st.slots>=MAX_SLOTS||G.credits<slotCost(st)?"disabled":""}>🚒 FW-Tor · ${slotCost(st)} ₡</button><button class="btn" data-act="buyrd" data-id="${st.id}" ${st.rd>=MAX_RD||G.credits<rdCost(st)?"disabled":""}>🚑 RD-Tor · ${rdCost(st)} ₡</button></div>`;
+  return h;}
 function openBuyVeh(st,slot){
   const S=G.stations.find(x=>x.id===st);
   const fits=k=>{const T=TYPES[k];return slot===900?!!T.air:slot>=100?(T.grp==="RD"&&!T.air):(T.grp==="FW"||T.grp==="AB");};
@@ -1933,7 +1955,7 @@ function introStep(n){
 }
 function showIntro(){introStep(0);}
 function openMenu(){
-  showModal(`<h2>Menü</h2><div class="grid2"><button class="btn" data-act="fit">Karte zentrieren</button><button class="btn" data-act="sound">Ton: ${UI.sound?"an":"aus"}</button><button class="btn" data-act="rate">Einsatzrate: ${RATES[UI.rate][0]}</button><button class="btn" data-act="radius">Einsatzradius: ${RADII[UI.radius]} km</button><button class="btn" data-act="reset">Neues Spiel</button><button class="btn" data-act="close">Schließen</button></div>
+  showModal(`<h2>Menü</h2><div class="grid2"><button class="btn" data-act="fit">Karte zentrieren</button><button class="btn" data-act="sound">Ton: ${UI.sound?"an":"aus"}</button><button class="btn" data-act="rate">Einsatzrate: ${RATES[UI.rate][0]}</button><button class="btn" data-act="shop">🛒 Fahrzeugshop</button><button class="btn" data-act="radius">Einsatzradius: ${RADII[UI.radius]} km</button><button class="btn" data-act="reset">Neues Spiel</button><button class="btn" data-act="close">Schließen</button></div>
   <div class="small" style="margin:6px 0">Version: ${BUILD}</div><h3>So funktioniert's</h3><div class="small">Neue Einsätze erscheinen in deinem Einsatzgebiet. Tippe auf einen Einsatz, wähle Fahrzeuge (Fahrzeit steht dabei) und alarmiere. Das erste Fahrzeug meldet die Lage vor Ort, die vom Notruf abweichen kann – dann fordere Verstärkung nach. Sind alle benötigten Fahrzeuge da, wird der Einsatz abgearbeitet und bringt Credits. Mit Credits kaufst du Fahrzeuge, Stellplätze und neue Wachen; größere Einsätze gibt es nur, wenn du die passenden Fahrzeuge besitzt.<br><br>Straßenkontext: Autobahn-Einsätze (schnellere Anfahrt), enge Zufahrten (große Fahrzeuge langsamer) und Radwege (Zugang zu Fuß). 1× entspricht Echtzeit. <b>Fahrzeiten:</b> Die Anfahrt im Eildienst ist 20 % schneller als das echte Tempolimit, die Rückfahrt fährt genau Tempolimit. Die Ausrückzeit ist standardmäßig 0 Sekunden; wer es realistischer mag, kann sie pro Wache einstellen. <br><br><b>Einsatzrate:</b> Neue Notrufe kommen wie im Leitstellenspiel alle 3 Minuten (langsam), 90 Sekunden (normal) oder 30 Sekunden (schnell) – nur solange die Liste nicht schon voll ist und nur, wenn du online bist. <b>Eskalation:</b> Schwere Einsätze (Brand, Rettungsdienst) verschärfen sich nach 5 Minuten ohne alarmiertes Fahrzeug, normale nach 10, kleine nach 20 (die Anfahrt zählt nicht mit). Nach der doppelten Zeit scheitert der Einsatz, die Belohnung ist verloren (eine Strafzahlung gibt es nicht). <b>Unterhalt:</b> Fahrzeuge und Wachen kosten laufend Credits (${upkeepRate()} ₡ pro Stunde).</div>
   <h3>Status</h3><div class="small"><b>1</b> Frei auf Funk (Rückfahrt) · <b>2</b> Frei auf Wache · <b>3</b> Anfahrt zum Einsatz · <b>4</b> An der Einsatzstelle · <b>6</b> Nicht einsatzbereit · <b>7</b> Mit Patient zum Krankenhaus (RTW) · <b>8</b> Am Krankenhaus, Patientenübergabe</div><div style="margin-top:8px"><button class="btn" data-act="intro">Einführung nochmal ansehen</button></div>`);
 }
@@ -1971,7 +1993,7 @@ function catchUp(sec){
 
 
 /* ============ PWA / AUTO-UPDATE ============ */
-const BUILD="11-30 11:41 UTC";
+const BUILD="11-30 11:50 UTC";
 let pendingReload=false;
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&G)save();});window.addEventListener('pagehide',()=>{if(G)save();});
 if("serviceWorker" in navigator && /^https?:$/.test(location.protocol)){
