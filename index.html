@@ -892,8 +892,11 @@ function addStation(p){
   G.stations.push(st); return st;
 }
 const vName=v=>v.name||TYPES[v.type].long;
-function addVehicle(type, stId, slot){
+const rushCost=v=>Math.max(1,Math.ceil(TYPES[v.type].price*.3*Math.max(0,v.rdyAt-G.t)/(v.liefT||delivSec(v.type))));
+const delivSec=t=>Math.max(45,Math.min(300,Math.round(TYPES[t].price*.15)));
+function addVehicle(type, stId, slot, deliver){
   const v = {id:G.uid++, type, st:stId, slot, state:2, inc:null, path:null};
+  if(deliver){v.state=6;v.lief=1;v.rdyAt=G.t+delivSec(type);v.liefT=delivSec(type);}
   G.vehicles.push(v); return v;
 }
 /* ============ STRASSENNETZ (OpenStreetMap, Luxemburg) ============ */
@@ -1282,7 +1285,7 @@ function step(dt){
         sig=""; }
     }
     if(v.state===1&&v.path&&G.t>=v.path.t0+v.path.dur){v.path=null;v.pair=null;v.state=2;sig="";}
-    if(v.state===6&&G.t>=v.rdyAt){v.state=2;sig="";}
+    if(v.state===6&&G.t>=v.rdyAt){v.state=2;sig="";if(v.lief){v.lief=0;if(!G.away){toast(`🚚 ${vName(v)} geliefert – steht auf ${stOf(v).name}`,"g");snd("done");}}}
     if(v.state===7&&v.path&&G.t>=v.path.t0+v.path.dur){v.state=8;v.hAt=G.t+90;sig="";}
     if(v.state===8&&G.t>=v.hAt){startPath(v,stationPos(stOf(v)),true,0);v.state=1;sig="";}
   }
@@ -1454,7 +1457,7 @@ $("#modal").addEventListener("click",e=>{if(e.target.id==="modal"&&G)closeModal(
 function renderSpeeds(){
   $("#speeds").innerHTML=[[0,"⏸"],[1,"1×"],[2,"2×"],[4,"4×"],[8,"8×"]].map(([s,l])=>`<button data-act="speed" data-v="${s}" class="${G&&G.speed===s?"on":""}">${l}</button>`).join("");
 }
-const stateName=v=>({1:"1 · Frei auf Funk",2:"2 · Frei auf der Wache",3:"3 · Auf dem Weg zum Einsatzort",4:"4 · An der Einsatzstelle",6:"6 · Nicht einsatzbereit",7:"7 · Mit Patient zum Krankenhaus",8:"8 · Am Krankenhaus, Patientenübergabe"})[v.state];
+const stateName=v=>({1:"1 · Frei auf Funk",2:"2 · Frei auf der Wache",3:"3 · Auf dem Weg zum Einsatzort",4:"4 · An der Einsatzstelle",6:v.lief?"🚚 In Lieferung":"6 · Nicht einsatzbereit",7:"7 · Mit Patient zum Krankenhaus",8:"8 · Am Krankenhaus, Patientenübergabe"})[v.state];
 const HOSP=[["CHL Luxembourg",49.619,6.1165],["Hôpital Kirchberg",49.625,6.171],["CHEM Esch-sur-Alzette",49.497,5.986],["CHdN Ettelbruck",49.8475,6.099]];
 const isRtw=v=>VSPEC[v.type]&&VSPEC[v.type].kind==="rtw";
 function transport(v,inc){
@@ -1516,8 +1519,8 @@ function renderInc(){
     h+=`<div style="margin-top:10px"><button class="btn sm" data-act="abort" data-id="${inc.id}">Einsatz abbrechen</button></div>`;
     return h;}
   let h="";
-  const free=G.vehicles.filter(v=>v.state===1||v.state===2).length;
-  h+=`<div class="t2" style="margin-bottom:8px">Fahrzeuge: <b>${free}</b> frei · <b>${G.vehicles.length-free}</b> im Einsatz · erledigte Einsätze: <b>${G.done}</b> · Unterhalt: <b>${upkeepRate()} ₡/Std.</b></div>`;
+  const free=G.vehicles.filter(v=>v.state===1||v.state===2).length,lief=G.vehicles.filter(v=>v.lief).length;
+  h+=`<div class="t2" style="margin-bottom:8px">Fahrzeuge: <b>${free}</b> frei · <b>${G.vehicles.length-free-lief}</b> im Einsatz${lief?` · <b>${lief}</b> 🚚 in Lieferung`:""} · erledigte Einsätze: <b>${G.done}</b> · Unterhalt: <b>${upkeepRate()} ₡/Std.</b></div>`;
   if(!G.incidents.length)h+=`<div class="card t2">Keine laufenden Einsätze. Der nächste Notruf kommt bestimmt …<br>Tipp: Mit mehr Fahrzeugen kommen auch größere Einsätze.</div>`;
   for(const i of G.incidents){h+=`<div class="card tap" data-act="open" data-id="${i.id}"><div class="row"><div class="ico">${i.sc.i}</div><div class="sp"><div class="t1">${i.sc.n}</div><div class="t2">${i.label}</div></div>
     <div style="text-align:right"><span class="chip ${i.phase==="new"?"new":i.phase==="active"?"act":"wrk"}">${i.phase==="new"?"Neu":i.phase==="active"?"Läuft":"Abarbeitung"}</span><div class="t2">${i.vehicles.length} Fzg.</div></div></div>${escLine(i)}${incTimeLine(i)}</div>`;}
@@ -1932,7 +1935,7 @@ function drawWV(){
   const fx=xl-1.6,fy=-1.3;
   add(fx+fy,()=>{wbox(c,fx-.06,fy-.06,fx+.06,fy+.06,0,5.4,"#c9ccd1");[["#ed2939",0],["#ffffff",.34],["#00a1de",.68]].forEach(([col,o])=>wquad(c,[wIso(fx+.06,fy-.05,5.3-o),wIso(fx+.06,fy+1.9,5.3-o),wIso(fx+.06,fy+1.9,4.96-o),wIso(fx+.06,fy-.05,4.96-o)],col));});
   // Plätze + Fahrzeuge
-  cells.forEach(q=>{const v=G.vehicles.find(z=>z.st===st.id&&z.slot===q.slot),home=v&&(v.state===2||v.state===6),isB=bld&&bld.slot===q.slot;
+  cells.forEach(q=>{const v=G.vehicles.find(z=>z.st===st.id&&z.slot===q.slot),home=v&&(v.state===2||(v.state===6&&!v.lief)),isB=bld&&bld.slot===q.slot;
     add(q.cx+q.cy+.3,()=>{
       if(q.kind!=="pad"){const rc=[q.cx-q.w/2,q.cy-q.h/2,q.cx+q.w/2,q.cy+q.h/2];
         wquad(c,[wIso(rc[0],rc[1],.01),wIso(rc[2],rc[1],.01),wIso(rc[2],rc[3],.01),wIso(rc[0],rc[3],.01)],UI.wvMove&&G.vehicles.some(z=>z.id===UI.wvMove&&wKind(z)===q.kind)?"rgba(240,190,40,.65)":q.kind==="rd"?"rgba(255,255,255,.38)":"rgba(255,255,255,.14)","rgba(120,110,90,.55)");}
@@ -1988,7 +1991,7 @@ function renderWV(){
   const sv=UI.wvVeh&&vs.find(v=>v.id===UI.wvVeh);let h="";
   if(sv){const T=TYPES[sv.type],inc=incOf(sv.inc);
     h+=`<div class="card"><div class="row">${vSvg(sv.type,84,40)}<div class="sp"><div class="t1">${vName(sv)} <button class="btn sm" data-act="rename" data-id="${sv.id}" style="padding:2px 8px">✏️</button></div><div class="t2">${T.long} · Besatzung ${T.crew} · Tempo ${Math.round(T.spd*100)} %${T.large?" · groß":""}</div><div class="t2">${T.gear}</div></div></div>
-    <div style="margin-top:6px">Status: <b>${stateName(sv)}</b>${inc?` · ${inc.sc.n}`:""}${sv.state===7||sv.state===8?` · ${sv.hosp||""}`:""}${sv.state===3||sv.state===7||sv.state===1?` · <span data-eta="${sv.id}"></span>`:""}${sv.state!==2?` <button class="btn sm" data-act="vcenter" data-id="${sv.id}" style="margin-left:6px">📍 Auf Karte</button>`:""} <button class="btn sm" data-act="vmove" data-id="${sv.id}" style="margin-left:6px">🔀 Tor wählen</button>${G.stations.length>1&&sv.state===2?` <button class="btn sm" data-act="vstation" data-id="${sv.id}" style="margin-left:6px">🏢 Andere Wache</button>`:""}</div></div>`;}
+    <div style="margin-top:6px">Status: <b>${stateName(sv)}</b>${inc?` · ${inc.sc.n}`:""}${sv.state===7||sv.state===8?` · ${sv.hosp||""}`:""}${sv.state===3||sv.state===7||sv.state===1?` · <span data-eta="${sv.id}"></span>`:""}${sv.lief?` · <span data-lief="${sv.id}"></span> <button class="btn sm" data-act="vrush" data-id="${sv.id}" ${G.credits<rushCost(sv)?"disabled":""} style="margin-left:6px">⚡ Sofort · ${rushCost(sv)} ₡</button>`:""}${sv.state!==2&&!sv.lief?` <button class="btn sm" data-act="vcenter" data-id="${sv.id}" style="margin-left:6px">📍 Auf Karte</button>`:""} <button class="btn sm" data-act="vmove" data-id="${sv.id}" style="margin-left:6px">🔀 Tor wählen</button>${G.stations.length>1&&sv.state===2?` <button class="btn sm" data-act="vstation" data-id="${sv.id}" style="margin-left:6px">🏢 Andere Wache</button>`:""}</div></div>`;}
   if(UI.wvMove&&sv&&UI.wvMove===sv.id)h=`<div class="card" style="border-color:var(--red)"><b>🔀 ${vName(sv)}: Ziel-Tor wählen</b><div class="t2">Tippe in der Wache auf ein markiertes Tor. Steht dort schon ein Fahrzeug, tauschen beide die Plätze.</div><button class="btn sm" data-act="vmovex" style="margin-top:6px">Abbrechen</button></div>`+h;
   h+=`<button class="btn pri" data-act="shop" style="width:100%;margin-bottom:6px">🛒 Fahrzeugshop</button>`;
   {const wl=vs.filter(v=>v.type==="WLF").length,na=vs.filter(v=>TYPES[v.type].grp==="AB").length;
@@ -2052,11 +2055,12 @@ function renderGnav(){const newN=G?G.incidents.filter(i=>i.phase==="new").length
   $("#gnav").innerHTML=b.map(([a,i,l,on,n,mid])=>`<button data-act="${a}" class="${on?"on":""}${mid?" mid":""}"><span class="i">${i}</span>${l}${n?`<span class="bd">${n}</span>`:""}</button>`).join("");}
 function makeSig(){
   return [UI.wv,UI.wvVeh,UI.wvList,UI.wvProg,UI.wvShop,UI.shopCat,UI.wvMove,UI.statTab,UI.tab,UI.sel,UI.fold,UI.stSel,Math.floor(G.credits),UI.prev,G.stations.map(s=>s.id+":"+s.slots+":"+s.rd+":"+Object.values(s.mod).join("")).join(),
-   G.vehicles.map(v=>v.id+v.state+(v.inc||"")).join(),G.incidents.map(i=>i.id+i.phase+(i.revealed?1:0)+i.vehicles.length).join()].join("|");
+   G.vehicles.map(v=>v.id+v.state+(v.lief?"L":"")+(v.inc||"")).join(),G.incidents.map(i=>i.id+i.phase+(i.revealed?1:0)+i.vehicles.length).join()].join("|");
 }
 function tickUi(){
   $("#credits").textContent="₡ "+Math.floor(G.credits).toLocaleString("de-DE");
   document.querySelectorAll("[data-eta]").forEach(e=>{const v=G.vehicles.find(x=>x.id==e.dataset.eta);if(v&&v.path){const left=v.path.t0+v.path.delay+v.path.dur-G.t;e.textContent="noch "+fmtMin(left);}});
+  document.querySelectorAll("[data-lief]").forEach(e=>{const v=G.vehicles.find(x=>x.id==e.dataset.lief);if(v&&v.lief)e.textContent="noch "+fmtMin(v.rdyAt-G.t);});
   document.querySelectorAll("[data-irest]").forEach(e=>{const i=incOf(+e.dataset.irest),l=i&&incLeft(i);e.textContent=l?fmtT(l):"0:00";});
   document.querySelectorAll("[data-ieta]").forEach(e=>{const i=incOf(+e.dataset.ieta);if(!i)return;let m=1e9;for(const id of i.vehicles){const v=G.vehicles.find(x=>x.id===id);if(v&&v.state===3&&v.path)m=Math.min(m,v.path.t0+v.path.delay+v.path.dur-G.t);}e.textContent=m<1e9?fmtT(m):"";});
   document.querySelectorAll("[data-esc]").forEach(e=>{const i=incOf(+e.dataset.esc);if(i){const tm=incTier(i),l=Math.max(0,(i.esc?2:1)*tm*60-(G.t-i.born));e.textContent=Math.floor(l/60)+":"+String(Math.floor(l%60)).padStart(2,"0");}});
@@ -2112,7 +2116,8 @@ document.addEventListener("click",e=>{
         toast(`🔧 ${k==="rd"?"RD":"FW"}-Tor abgebaut (+${refund} ₡)`,"g");sig="";WV.fit=true;save();}}}}
   else if(a==="buyrd"){const s=G.stations.find(x=>x.id===id);if(s&&s.rd<MAX_RD&&G.credits>=rdCost(s)){G.credits-=rdCost(s);s.rd++;sig="";save();}}
   else if(a==="upmod"){const s=G.stations.find(x=>x.id===id),M=MODS[t.dataset.m];if(s&&M){const l=s.mod[t.dataset.m]||0;if(l<M.max&&G.credits>=M.cost[l]){G.credits-=M.cost[l];s.mod[t.dataset.m]=l+1;toast(`🔧 ${M.n} ausgebaut`,"g");sig="";save();}}}
-  else if(a==="dobuy"){const st=+t.dataset.st,slot=+t.dataset.slot,ty=t.dataset.type;if(G.credits>=TYPES[ty].price){G.credits-=TYPES[ty].price;addVehicle(ty,st,slot);toast(`🚒 ${TYPES[ty].long} gekauft`,"g");snd("coin");if(!t.dataset.shop)closeModal();sig="";save();}}
+  else if(a==="vrush"){const v=G.vehicles.find(x=>x.id===id);if(v&&v.state===6&&v.lief){const c=rushCost(v);if(G.credits>=c){G.credits-=c;v.rdyAt=G.t;snd("coin");sig="";save();}}}
+  else if(a==="dobuy"){const st=+t.dataset.st,slot=+t.dataset.slot,ty=t.dataset.type;if(G.credits>=TYPES[ty].price){G.credits-=TYPES[ty].price;addVehicle(ty,st,slot,1);toast(`🚚 ${TYPES[ty].long} bestellt – Lieferung in ${fmtMin(delivSec(ty))}`,"g");snd("coin");if(!t.dataset.shop)closeModal();sig="";save();}}
   else if(a==="shop"){UI.wv=UI.wv||UI.stSel||G.stations[0].id;UI.wvShop=true;UI.wvList=false;UI.wvProg=false;UI.wvVeh=null;closeModal();sig="";}
   else if(a==="stattab"){UI.statTab=+t.dataset.v;sig="";}
   else if(a==="vstation"){const v=G.vehicles.find(x=>x.id===id);if(v&&v.state===2){
@@ -2154,15 +2159,15 @@ function shopHtml(st){
   h+=C[2].map(k=>{const T=TYPES[k],V=VSPEC[k]||{},slot=freeSlotFor(st,k),own=G.vehicles.filter(v=>v.type===k),here=own.filter(v=>v.st===st.id).length,can=G.credits>=T.price;
     let btn,note="";
     if(slot===null){const noPad=T.air&&!st.mod.pad;btn=`<button class="btn sm" disabled>${noPad?"Kein Landeplatz":"Kein Platz"}</button>`;note=T.air?"Landeplatz in der Wache ausbauen.":`Stellplatz erweitern (${T.grp==="RD"?"RD":"FW"}-Tor).`;}
-    else btn=`<button class="btn grn sm" data-act="dobuy" data-st="${st.id}" data-slot="${slot}" data-type="${k}" data-shop="1" ${can?"":"disabled"}>Kaufen</button>`;
-    return `<div class="shrow">${vSvg(k,76,36)}<div class="sp" style="flex:1"><div class="nm">${T.long}</div><div class="ds">${T.grp==="AB"?"":`Besatzung ${T.crew} · `}${V.gear||""}<br>${T.grp==="AB"?"":`Tempo ${Math.round(T.spd*100)} %${T.large?" · groß":""} · `}Bestand: ${here} hier, ${own.length} gesamt</div>${note?`<div class="ds" style="color:var(--red)">${note}</div>`:""}</div><div style="text-align:right"><div style="font-weight:800;color:${can?"#8a5a00":"var(--red)"}">${T.price} ₡</div>${btn}</div></div>`;}).join("");
+    else{btn=`<button class="btn grn sm" data-act="dobuy" data-st="${st.id}" data-slot="${slot}" data-type="${k}" data-shop="1" ${can?"":"disabled"}>Kaufen</button>`;if(!can)note=`Es fehlen noch ${Math.ceil(T.price-G.credits)} ₡.`;}
+    return `<div class="shrow">${vSvg(k,76,36)}<div class="sp" style="flex:1"><div class="nm">${T.long}</div><div class="ds">${T.grp==="AB"?"":`Besatzung ${T.crew} · `}${V.gear||""}<br>${T.grp==="AB"?"":`Tempo ${Math.round(T.spd*100)} %${T.large?" · groß":""} · `}Bestand: ${here} hier, ${own.length} gesamt · 🚚 Lieferzeit ${fmtMin(delivSec(k))}</div>${note?`<div class="ds" style="color:var(--red)">${note}</div>`:""}</div><div style="text-align:right"><div style="font-weight:800;color:${can?"#8a5a00":"var(--red)"}">${T.price} ₡</div>${btn}</div></div>`;}).join("");
   h+=`<div class="grid2" style="margin-top:10px"><button class="btn" data-act="buyslot" data-id="${st.id}" ${st.slots>=MAX_SLOTS||G.credits<slotCost(st)?"disabled":""}>🚒 FW-Tor · ${slotCost(st)} ₡</button><button class="btn" data-act="buyrd" data-id="${st.id}" ${st.rd>=MAX_RD||G.credits<rdCost(st)?"disabled":""}>🚑 RD-Tor · ${rdCost(st)} ₡</button></div>`;
   return h;}
 function openBuyVeh(st,slot){
   const S=G.stations.find(x=>x.id===st);
   const fits=k=>{const T=TYPES[k];return slot===900?!!T.air:slot>=100?(T.grp==="RD"&&!T.air):T.grp==="FW";};
   const spec=k=>{const T=TYPES[k];return `Besatzung ${T.crew} · ${T.gear}<br>Tempo ${Math.round(T.spd*100)} %${T.large?" · groß (enge Straßen langsamer)":""}`;};
-  const list=Object.keys(TYPES).filter(fits).map(k=>`<div class="card" style="padding:7px 10px"><div class="row">${vSvg(k,64,30)}<div class="sp"><div class="t1" style="font-size:14px">${TYPES[k].long}</div><div class="t2" style="font-size:11px">${spec(k)}</div></div><button class="btn grn sm" data-act="dobuy" data-st="${st}" data-slot="${slot}" data-type="${k}" ${G.credits<TYPES[k].price?"disabled":""}>${TYPES[k].price} ₡</button></div></div>`).join("");
+  const list=Object.keys(TYPES).filter(fits).map(k=>`<div class="card" style="padding:7px 10px"><div class="row">${vSvg(k,64,30)}<div class="sp"><div class="t1" style="font-size:14px">${TYPES[k].long}</div><div class="t2" style="font-size:11px">${spec(k)}</div></div><button class="btn grn sm" data-act="dobuy" data-st="${st}" data-slot="${slot}" data-type="${k}" ${G.credits<TYPES[k].price?"disabled":""}>${TYPES[k].price} ₡</button></div>${G.credits<TYPES[k].price?`<div class="t2" style="color:var(--red);font-size:11px">Es fehlen noch ${Math.ceil(TYPES[k].price-G.credits)} ₡.</div>`:""}</div>`).join("");
   showModal(`<h2>${slot===900?"Hubschrauber":slot>=100?"Rettungsdienst-Fahrzeug":"Feuerwehr-Fahrzeug"} kaufen</h2><div class="small">Guthaben: ${Math.floor(G.credits)} ₡</div>${list}<button class="btn" data-act="close" style="width:100%;margin-top:8px">Schließen</button>`);
 }
 const INTRO=[
@@ -2201,10 +2206,10 @@ const tkey=i=>i.etruth&&i.truth===i.etruth?"e":i.truth===i.sc.base?"b":i.truth==
 function save(){try{if(G.stats){const ks=Object.keys(G.stats).sort();while(ks.length>14)delete G.stats[ks.shift()];}localStorage.setItem(SAVE_KEY,JSON.stringify({credits:G.credits,stats:G.stats||{},uid:G.uid,done:G.done,speed:G.speed,stations:G.stations,
   t:G.t,nextSpawn:G.nextSpawn,nextGL:G.nextGL||0,savedAt:Date.now(),
   incidents:G.incidents.map(i=>{const o=Object.assign({},i);o.sc=i.sc.id;o.tr=tkey(i);delete o.truth;return o;}),
-  vehicles:G.vehicles.map(v=>({id:v.id,type:v.type,st:v.st,slot:v.slot,state:v.state,inc:v.inc,path:v.path,pair:v.pair||null,name:v.name||null,rdyAt:v.rdyAt||0,hAt:v.hAt||0,hosp:v.hosp||null}))}));}catch(e){}}
+  vehicles:G.vehicles.map(v=>({id:v.id,type:v.type,st:v.st,slot:v.slot,state:v.state,inc:v.inc,path:v.path,pair:v.pair||null,name:v.name||null,rdyAt:v.rdyAt||0,hAt:v.hAt||0,hosp:v.hosp||null,lief:v.lief||0,liefT:v.liefT||0}))}));}catch(e){}}
 function load(){try{const s=JSON.parse(localStorage.getItem(SAVE_KEY)||"null");if(!s||!s.stations||!s.stations.length)return false;
   G={credits:s.credits,stats:s.stats||{},t:s.t||0,speed:(s.speed!==undefined?s.speed:1),uid:s.uid,done:s.done||0,stations:s.stations.map(x=>Object.assign({rd:0,mod:{}},x,{mod:Object.assign({pad:0},x.mod||{})})),incidents:[],nextGL:s.nextGL||0,nextSpawn:s.nextSpawn||60,
-     vehicles:s.vehicles.map(v=>({id:v.id,type:v.type,st:v.st,slot:v.slot,state:v.state||2,inc:v.inc||null,path:v.path||null,pair:v.pair||null,name:v.name||null,rdyAt:v.rdyAt||0,hAt:v.hAt||0,hosp:v.hosp||null}))};
+     vehicles:s.vehicles.map(v=>({id:v.id,type:v.type,st:v.st,slot:v.slot,state:v.state||2,inc:v.inc||null,path:v.path||null,pair:v.pair||null,name:v.name||null,rdyAt:v.rdyAt||0,hAt:v.hAt||0,hosp:v.hosp||null,lief:v.lief||0,liefT:v.liefT||0}))};
   for(const o of (s.incidents||[])){const sc=SC.find(x=>x.id===o.sc);if(!sc)continue;
     const truth=o.tr==="e"?o.etruth:o.tr==="b"?sc.base:o.tr==="d"?sc.down:(sc.up||[])[+o.tr.slice(1)];if(!truth)continue;
     const i=Object.assign({},o,{sc,truth});delete i.tr;G.incidents.push(i);}
@@ -2226,7 +2231,7 @@ function catchUp(sec){
 
 
 /* ============ PWA / AUTO-UPDATE ============ */
-const BUILD="11-30 14:47 UTC";
+const BUILD="11-30 18:00 UTC";
 let pendingReload=false;
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&G)save();});window.addEventListener('pagehide',()=>{if(G)save();});
 if("serviceWorker" in navigator && /^https?:$/.test(location.protocol)){
