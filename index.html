@@ -621,6 +621,37 @@ const SC = [
  {id:"pkwtunnel",n:"Verkehrsunfall mit Einklemmung",i:"🚧",w:5,call:"Auto gegen Baum, Fahrer sitzt noch drin und stöhnt.",
   base:{lage:"Fahrer eingeklemmt, Fahrzeug stabil.",need:{H:1,R:1,S:1},dur:[18,28],rew:300},
   up:[{p:.2,lage:"Fahrzeug brennt, zwei Personen eingeklemmt.",need:{H:1,L:1,R:2,S:1,E:1},dur:[26,38],rew:540}]},
+ // ---- Erweiterung 3: weitere Alltagseinsätze ----
+ {id:"ladung",n:"Verlorene Ladung auf der Fahrbahn",i:"📦",w:5,call:"Von einem LKW sind Paletten auf die Straße gefallen, Autos müssen ausweichen.",
+  base:{lage:"Paletten und Folie auf zwei Fahrstreifen, Straße wird geräumt.",need:{L:1},dur:[10,16],rew:80},
+  up:[{p:.2,lage:"Ladung hat ein Auto getroffen, eine Person leicht verletzt.",need:{H:1,R:1},dur:[16,24],rew:190}]},
+ {id:"wild",n:"Wildunfall",i:"🦌",w:6,call:"Ein Reh ist uns ins Auto gelaufen, das Tier liegt noch auf der Straße.",
+  base:{lage:"Totes Wild auf der Fahrbahn, Fahrer unverletzt.",need:{L:1},dur:[6,10],rew:55},
+  up:[{p:.18,lage:"Fahrzeug im Graben, Fahrerin leicht verletzt.",need:{H:1,R:1},dur:[14,22],rew:170}]},
+ {id:"holzstapel",n:"Holzstapelbrand",i:"🪵",w:3,call:"Neben dem Sägewerk brennt ein riesiger Holzstapel, Funken fliegen.",
+  base:{lage:"Rundholzstapel brennt, Wasser aus Tank nötig.",need:{L:1,T:1},dur:[18,28],rew:200},
+  up:[{p:.2,lage:"Feuer droht auf die Halle überzugreifen.",need:{L:2,T:1,E:1,W:1},dur:[26,38],rew:380}]},
+ {id:"kellerbrand",n:"Kellerbrand",i:"🧯",w:4,call:"Bei uns qualmt es aus dem Kellerfenster, die Tür ist heiß.",
+  base:{lage:"Brand im Kellerabteil, Treppenhaus leicht verraucht.",need:{L:1,A:1},dur:[12,20],rew:170},
+  up:[{p:.25,lage:"Durchzündung, Haus muss evakuiert werden.",need:{L:2,A:1,D:1,R:1},dur:[20,32],rew:330}]},
+ {id:"atemnot",n:"Atemnot",i:"😮\u200d💨",w:9,call:"Mein Sohn bekommt kaum Luft, er pfeift beim Atmen!",
+  base:{lage:"Asthmaanfall, Patient wird versorgt und transportiert.",need:{R:1},dur:[8,14],rew:85},
+  up:[{p:.12,lage:"Patient eintrübt, Notarzt nachgefordert.",need:{R:1,S:1},dur:[14,22],rew:190}]},
+ {id:"kuh",n:"Tierrettung Großtier",i:"🐄",w:2,call:"Eine Kuh ist in die Jauchegrube gestürzt, wir bekommen sie nicht raus!",
+  base:{lage:"Tier steckt fest, Bergung mit Hebegurten.",need:{L:1,D:1},dur:[16,26],rew:160},
+  up:[{p:.2,lage:"Mehrere Tiere betroffen, Atemschutz wegen Gasen nötig.",need:{L:2,D:1,A:1,E:1},dur:[24,36],rew:320}]},
+ {id:"gasflasche",n:"Gasflaschenbrand",i:"🔥",w:2.5,call:"Auf der Terrasse brennt eine Gasflasche, es zischt ganz laut!",
+  base:{lage:"Propanflasche brennt am Ventil, Haus geräumt.",need:{L:1,E:1},dur:[10,18],rew:150},
+  up:[{p:.2,lage:"Weitere Flaschen im Schuppen gefährdet.",need:{L:2,E:1,A:1,R:1},dur:[18,28],rew:300}]},
+ {id:"kollaps",n:"Kreislaufkollaps bei Hitze",i:"🥵",w:6,call:"Auf dem Sportfest ist jemand umgekippt, er ist ganz heiß und apathisch.",
+  base:{lage:"Hitzeerschöpfung, Patient wird gekühlt und transportiert.",need:{R:1},dur:[8,14],rew:80},
+  up:[{p:.15,lage:"Mehrere Betroffene, Hitzschlag.",need:{R:2,S:1,E:1},dur:[16,26],rew:260}]},
+ {id:"bagger",n:"Bagger beschädigt Gasleitung",i:"🚜",w:2,call:"Der Bagger hat eine Leitung erwischt, es zischt und riecht nach Gas!",
+  base:{lage:"Niederdruckleitung beschädigt, Absperrung und Messung.",need:{L:1,G:1},dur:[14,22],rew:240},
+  up:[{p:.2,lage:"Gasaustritt dringt in Nachbarhaus, Evakuierung.",need:{L:2,G:1,E:1,R:1},dur:[22,34],rew:420}]},
+ {id:"feuerwerk",n:"Brand in Festzelt",i:"🎪",w:1.2,call:"Im Festzelt ist ein Brand ausgebrochen, alle rennen raus!",
+  base:{lage:"Brand an der Zeltwand, Zelt geräumt, einige Reizgasgeschädigte.",need:{L:2,E:1,R:1},dur:[16,26],rew:340},
+  up:[{p:.25,lage:"Zelt in Vollbrand, mehrere Verletzte.",need:{L:3,E:1,R:3,S:1,D:1,M:1},dur:[28,44],rew:800}]},
  // ---- AAO-Erweiterung 2: Bahn/Tram, Wasser, Höhen-/Tiefenrettung, Großobjekte, Technik ----
  {id:"btram",n:"Brand / Rauch in der Tram",i:"🚊",w:1.5,call:"In der Straßenbahn kommt Rauch aus dem Unterboden, die Fahrgäste steigen aus.",zone:"tram",zp:.8,
   base:{lage:"Bremsenbrand am Drehgestell, Tram geräumt.",need:{L:1,E:1},dur:[12,20],rew:200},
@@ -992,7 +1023,7 @@ const LOCMAP={mull:["road:res"],bma:["industrial","mall","school","hotel","nursi
  oberleitung:["road:main"],geburt:["apartments","house","road:res"],fussgaenger:["road:main"],landeplatz:["sport","farmland"],tunnel:["tunnel"],
  rauchmelder:["apartments","house"],balkon:["apartments"],trockner:["apartments","house"],gartenhuette:["house"],fettbrand:["hotel","mall"],pelletheizung:["house"],trafo:["road:any"],kita:["school"],sporthalle:["sport"],chlor:["sport"],
  silo:["farm"],biogas:["farm"],motorrad:["road:rural","road:main"],graben:["road:rural"],autofluss:["river"],wohnmobil:["road:any"],rohrbruch:["road:res"],tgwasser:["parking_ug"],kindauto:["parking_multi","mall","road:res"],
- gleisbrand:["rail"],grillhuette:["forest"],forstunfall:["forest"],wanderer:["climb","forest"],ldkw:["road:main"]};
+ gleisbrand:["rail"],ladung:["road:main"],wild:["road:rural"],holzstapel:["farm","forest"],kellerbrand:["apartments","house"],atemnot:["apartments","house","road:res"],kuh:["farm"],gasflasche:["house","apartments"],kollaps:["sport","road:res"],bagger:["construction"],feuerwerk:["sport","farmland"],grillhuette:["forest"],forstunfall:["forest"],wanderer:["climb","forest"],ldkw:["road:main"]};
 const POILBL={hotel:"Hotel",school:"Schule",hospital:"Krankenhaus",nursing:"Altenheim",mall:"Einkaufszentrum"};
 function roadLoc(kind,st,rad){
   const R=ROAD;if(!R.ok)return null;
@@ -1140,7 +1171,7 @@ function dispatch(inc, ids){
       toast(`🚛 WLF lädt ${TYPES[v.type].n} auf`,"b");continue;}
     startPath(v,[inc.lat,inc.lon],false,v.state===2?outSec(v):0,inc); v.state=3; v.inc=inc.id; inc.vehicles.push(v.id); n++;}
   if(n&&inc.phase==="new")inc.phase="active";
-  if(n)toast(`📟 ${n} Fahrzeug${n>1?"e":""} alarmiert`,"b");
+  if(n){toast(`📟 ${n} Fahrzeug${n>1?"e":""} alarmiert`,"b");snd("go");}
   UI.picks.clear(); sig=""; save();
 }
 function release(v){
@@ -1158,7 +1189,7 @@ function abort(inc){
 }
 function finish(inc){
   inc.phase="done"; G.credits+=inc.rew; G.done++; stat("done"); stat("rew",inc.rew);
-  toast(`✅ ${inc.sc.n} abgeschlossen: <b>+${inc.rew} ₡</b>`,"g");
+  toast(`✅ ${inc.sc.n} abgeschlossen: <b>+${inc.rew} ₡</b>`,"g");snd("done");
   inc.vehicles.map(id=>G.vehicles.find(v=>v.id===id)).filter(Boolean).forEach(v=>{if(isRtw(v)&&v.state===4&&((inc.truth.need.R||0)+(inc.truth.need.Z||0))>0)transport(v,inc);else release(v);});
   G.incidents=G.incidents.filter(i=>i!==inc); if(UI.sel===inc.id)UI.sel=null; sig=""; save();
 }
@@ -1184,7 +1215,7 @@ function step(dt){
   if(!G.away){G.upk=(G.upk||0)+upkeepRate()*dt/3600;if(G.upk>=1){const k=Math.floor(G.upk);G.upk-=k;G.credits=Math.max(0,G.credits-k);stat("upk",k);}}
   for(const v of G.vehicles){
     if(v.state===3&&v.path&&G.t>=v.path.t0+v.path.delay+v.path.dur){
-      v.state=4; v.path=null; const inc=incOf(v.inc);
+      v.state=4; v.path=null; snd("arrive"); const inc=incOf(v.inc);
       if(inc){ if(!inc.firstAt){inc.firstAt=G.t;if(!G.away){stat("eta",Math.max(0,G.t-inc.born));stat("etaN");}}
         if(!inc.revealed){inc.revealed=true; toast(`📻 <b>Gruppenführer meldet</b> – ${inc.sc.n}<br><span class="small">${inc.truth.lage}</span>`,"b"); beep(660);}
         sig=""; }
@@ -1200,7 +1231,7 @@ function step(dt){
     if(inc.phase==="new"&&!inc.vehicles.length){
       const tm=incTier(inc),age=G.t-inc.born;
       if(!inc.esc&&age>tm*60)escalate(inc);
-      else if(inc.esc&&age>2*tm*60){stat("lost");toast(`❌ ${inc.sc.i} <b>${inc.sc.n}</b>: nicht rechtzeitig besetzt, die Belohnung ist verloren`,"r");
+      else if(inc.esc&&age>2*tm*60){stat("lost");snd("lost");toast(`❌ ${inc.sc.i} <b>${inc.sc.n}</b>: nicht rechtzeitig besetzt, die Belohnung ist verloren`,"r");
         G.incidents=G.incidents.filter(i=>i!==inc); if(UI.sel===inc.id)UI.sel=null; sig=""; continue;}
     }
     if(inc.phase==="active"&&inc.revealed){
@@ -1324,9 +1355,29 @@ function draw(now){
 
 /* ============ AUDIO ============ */
 let AC=null;
-function beep(f){ if(!UI.sound||(G&&G.away))return; try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();
-  const o=AC.createOscillator(),g=AC.createGain();o.frequency.value=f||880;o.type="sine";g.gain.value=.05;o.connect(g);g.connect(AC.destination);
-  o.start();o.stop(AC.currentTime+.18);}catch(e){} }
+const SNDS={ // [Frequenz, Start, Dauer, Wellenform, Lautstärke, Ziel-Frequenz]
+ alarm:[[587,0,.22,"triangle",.09],[440,.24,.22,"triangle",.09],[587,.5,.22,"triangle",.09],[440,.74,.3,"triangle",.09]],
+ gl:[[784,0,.16,"square",.05],[622,.18,.16,"square",.05],[466,.36,.34,"square",.05]],
+ warn:[[740,0,.1,"square",.05],[740,.16,.14,"square",.05]],
+ radio:[[1800,0,.05,"sawtooth",.025,900],[1100,.09,.1,"sine",.06]],
+ go:[[523,0,.08,"triangle",.07],[659,.08,.08,"triangle",.07],[784,.16,.14,"triangle",.07]],
+ arrive:[[1318,0,.35,"sine",.06]],
+ done:[[523,0,.14,"triangle",.07],[659,.12,.14,"triangle",.07],[784,.24,.14,"triangle",.07],[1047,.36,.4,"triangle",.07]],
+ coin:[[1568,0,.08,"square",.04],[2093,.07,.3,"square",.04]],
+ lost:[[220,0,.25,"sawtooth",.05,150],[165,.25,.4,"sawtooth",.05,110]],
+ tap:[[900,0,.03,"sine",.04]]};
+let sndLast={};
+function snd(k){ if(!UI.sound||(G&&G.away))return; const now=Date.now();if(sndLast[k]&&now-sndLast[k]<(k==="tap"?60:700))return;sndLast[k]=now;
+  try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();if(AC.state==="suspended")AC.resume();
+    for(const [f,t0,d,w,v,f2] of SNDS[k]||[]){const o=AC.createOscillator(),g=AC.createGain(),t=AC.currentTime+t0;
+      o.type=w;o.frequency.setValueAtTime(f,t);if(f2)o.frequency.exponentialRampToValueAtTime(f2,t+d);
+      g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+.012);g.gain.exponentialRampToValueAtTime(.0001,t+d);
+      o.connect(g);g.connect(AC.destination);o.start(t);o.stop(t+d+.02);}
+    if(k==="alarm"&&navigator.vibrate)navigator.vibrate([90,60,90]);
+  }catch(e){} }
+function beep(f){snd(!f?"alarm":f===520?"gl":f===760?"warn":f===660?"radio":"alarm");}
+document.addEventListener("pointerdown",()=>{try{if(AC&&AC.state==="suspended")AC.resume();}catch(e){}},{passive:true});
+document.addEventListener("click",e=>{if(e.target.closest&&e.target.closest("button,.tap,.cand"))snd("tap");},true);
 
 /* ============ UI ============ */
 let sig="";
@@ -1978,7 +2029,7 @@ document.addEventListener("click",e=>{
         toast(`🔧 ${k==="rd"?"RD":"FW"}-Tor abgebaut (+${refund} ₡)`,"g");sig="";WV.fit=true;save();}}}}
   else if(a==="buyrd"){const s=G.stations.find(x=>x.id===id);if(s&&s.rd<MAX_RD&&G.credits>=rdCost(s)){G.credits-=rdCost(s);s.rd++;sig="";save();}}
   else if(a==="upmod"){const s=G.stations.find(x=>x.id===id),M=MODS[t.dataset.m];if(s&&M){const l=s.mod[t.dataset.m]||0;if(l<M.max&&G.credits>=M.cost[l]){G.credits-=M.cost[l];s.mod[t.dataset.m]=l+1;toast(`🔧 ${M.n} ausgebaut`,"g");sig="";save();}}}
-  else if(a==="dobuy"){const st=+t.dataset.st,slot=+t.dataset.slot,ty=t.dataset.type;if(G.credits>=TYPES[ty].price){G.credits-=TYPES[ty].price;addVehicle(ty,st,slot);toast(`🚒 ${TYPES[ty].long} gekauft`,"g");if(!t.dataset.shop)closeModal();sig="";save();}}
+  else if(a==="dobuy"){const st=+t.dataset.st,slot=+t.dataset.slot,ty=t.dataset.type;if(G.credits>=TYPES[ty].price){G.credits-=TYPES[ty].price;addVehicle(ty,st,slot);toast(`🚒 ${TYPES[ty].long} gekauft`,"g");snd("coin");if(!t.dataset.shop)closeModal();sig="";save();}}
   else if(a==="shop"){UI.wv=UI.wv||UI.stSel||G.stations[0].id;UI.wvShop=true;UI.wvList=false;UI.wvProg=false;UI.wvVeh=null;closeModal();sig="";}
   else if(a==="stattab"){UI.statTab=+t.dataset.v;sig="";}
   else if(a==="vstation"){const v=G.vehicles.find(x=>x.id===id);if(v&&v.state===2){
@@ -2092,7 +2143,7 @@ function catchUp(sec){
 
 
 /* ============ PWA / AUTO-UPDATE ============ */
-const BUILD="11-30 13:49 UTC";
+const BUILD="11-30 13:59 UTC";
 let pendingReload=false;
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&G)save();});window.addEventListener('pagehide',()=>{if(G)save();});
 if("serviceWorker" in navigator && /^https?:$/.test(location.protocol)){
