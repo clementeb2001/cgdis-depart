@@ -56,6 +56,7 @@ details.dt{border-top:1px solid var(--line);padding:8px 0}details.dt summary{cur
 .bar{height:8px;background:#ead9a8;border-radius:5px;overflow:hidden}.bar>i{display:block;height:100%;background:var(--blu);width:0}
 .vt{display:inline-block;min-width:42px;text-align:center;border-radius:6px;font-weight:700;font-size:12px;padding:3px 5px;color:#fff}
 .cand{display:flex;align-items:center;gap:8px;padding:7px 4px;border-bottom:1px solid var(--line)}
+.cf{display:flex;gap:5px;overflow-x:auto;padding:2px 0 8px;scrollbar-width:none}.cf::-webkit-scrollbar{display:none}.cf button{flex:0 0 auto;padding:6px 10px;border:2px solid var(--gold);border-radius:14px;background:#f6ecd0;font:700 12px system-ui;color:var(--txt)}.cf button.on{background:var(--red);border-color:var(--red);color:#fff}
 .cand input{width:20px;height:20px;accent-color:var(--red)}
 h3{margin:12px 0 6px;font-size:13px;color:var(--mut);text-transform:uppercase;letter-spacing:.05em}
 .slots{display:flex;flex-wrap:wrap;gap:5px;margin:8px 0}
@@ -1203,6 +1204,13 @@ function candidates(inc){
     list.push({v,eta,off});}
   return list.sort((a,b)=>a.eta-b.eta);
 }
+const CF=[["all","Alle"],["need","Benötigt"],["L","🚒 Löschen"],["D","🪜 DLK"],["R","🚑 Rettung"],["E","📡 ELW"],["X","🔧 Sonder"]];
+function vGrp(v){const t=v.type;if(COVER.D.includes(t))return "D";if(COVER.R.includes(t)||COVER.S.includes(t)||COVER.B.includes(t))return "R";if(COVER.E.includes(t))return "E";
+  if(COVER.L.includes(t)||COVER.T.includes(t)||COVER.H.includes(t)||COVER.F.includes(t)||COVER.W.includes(t)||TYPES[t].kind==="lf")return "L";return "X";}
+function needsType(rem,v){return Object.keys(rem).some(c=>COVER[c]&&COVER[c].includes(v.type));}
+function autoPick(inc,cands,rem){const picks=new Set(),left={...rem};
+  for(const c of Object.keys(left)){for(const {v,off} of cands){if(left[c]<=0)break;if(off||picks.has(v.id)||!(COVER[c]||[]).includes(v.type))continue;picks.add(v.id);left[c]--;}}
+  return picks;}
 function remainingNeed(inc){
   const need=inc.revealed?inc.truth.need:inc.sc.base.need;
   const assigned=inc.vehicles.map(id=>G.vehicles.find(v=>v.id===id)).filter(Boolean);
@@ -1495,10 +1503,15 @@ function renderInc(){
       h+=`<div style="margin:6px 0"><button class="btn sm" data-act="relall" data-id="${inc.id}">↩ Alle zurückalarmieren</button></div>`;
     }
     {
-      const cands=candidates(inc);
-      h+=`<h3>${missing||!inc.revealed?"Fahrzeuge alarmieren":"Verstärkung nachfordern"}</h3><div class="card" style="padding:4px 10px">`;
-      h+=cands.length?cands.slice(0,40).map(({v,eta,off})=>`<label class="cand" ${off?'style="opacity:.45"':""}><input type="checkbox" data-act="pick" data-id="${v.id}" ${UI.picks.has(v.id)?"checked":""} ${off?"disabled":""}>${vSvg(v.type,64,30)}<div class="sp"><div>${vName(v)}</div><div class="t2">${stOf(v).name} · ${off?"kein freier WLF auf der Wache":stateName(v)+(isAB(v)?" · WLF lädt auf":"")}</div></div><b>${fmtMin(eta)}</b></label>`).join(""):`<div class="t2" style="padding:10px 0">Kein Fahrzeug frei.</div>`;
-      h+=`</div><div class="sticky"><button class="btn pri sp" data-act="alarm" ${UI.picks.size?"":"disabled"}>Alarmieren (${UI.picks.size})</button></div>`;
+      const all=candidates(inc),f=UI.cfilter||"all";
+      const cands=all.filter(({v})=>f==="all"?true:f==="need"?needsType(rem,v):vGrp(v)===f);
+      h+=`<h3>${missing||!inc.revealed?"Fahrzeuge alarmieren":"Verstärkung nachfordern"}</h3>`;
+      h+=`<div class="cf">${CF.map(([k,l])=>`<button class="${f===k?"on":""}" data-act="cfilter" data-k="${k}">${l}${k==="need"&&missing?` (${all.filter(({v})=>needsType(rem,v)).length})`:""}</button>`).join("")}</div>`;
+      if(missing&&inc.revealed)h+=`<div style="margin:2px 0 6px"><button class="btn sm" data-act="autopick" data-id="${inc.id}">✨ Benötigte vorwählen</button></div>`;
+      h+=`<div class="card" style="padding:4px 10px">`;
+      h+=cands.length?cands.slice(0,60).map(({v,eta,off})=>`<label class="cand" ${off?'style="opacity:.45"':""}><input type="checkbox" data-act="pick" data-id="${v.id}" ${UI.picks.has(v.id)?"checked":""} ${off?"disabled":""}>${vSvg(v.type,64,30)}<div class="sp"><div>${vName(v)}</div><div class="t2">${stOf(v).name} · ${off?"kein freier WLF auf der Wache":stateName(v)+(isAB(v)?" · WLF lädt auf":"")}</div></div><b>${fmtMin(eta)}</b></label>`).join(""):`<div class="t2" style="padding:10px 0">Kein passendes Fahrzeug frei.</div>`;
+      const nextOpen=G.incidents.some(x=>x.id!==inc.id&&x.phase==="new"&&!x.vehicles.length);
+      h+=`</div><div class="sticky"><button class="btn pri sp" data-act="alarm" ${UI.picks.size?"":"disabled"}>Alarmieren (${UI.picks.size})</button>${nextOpen?`<button class="btn sp" data-act="alarmnext" ${UI.picks.size?"":"disabled"}>Alarmieren &amp; weiter ▸</button>`:""}</div>`;
     }
     h+=`<div style="margin-top:10px"><button class="btn sm" data-act="abort" data-id="${inc.id}">Einsatz abbrechen</button></div>`;
     return h;}
@@ -2061,6 +2074,11 @@ document.addEventListener("click",e=>{
   else if(a==="center"){const i=incOf(id);if(i)centerOn(i.lat,i.lon,Math.max(V.s,10));}
   else if(a==="center-st"){const s=G.stations.find(x=>x.id===id);if(s)centerOn(s.lat,s.lon,Math.max(V.s,10));}
   else if(a==="pick"){if(t.checked)UI.picks.add(id);else UI.picks.delete(id);sig="";}
+  else if(a==="cfilter"){UI.cfilter=t.dataset.k;sig="";}
+  else if(a==="autopick"){const i=incOf(+t.dataset.id);if(i){const rem=remainingNeed(i);autoPick(i,candidates(i),rem).forEach(x=>UI.picks.add(x));sig="";}}
+  else if(a==="alarmnext"){const i=incOf(UI.sel);if(i){dispatch(i,[...UI.picks]);
+    const nx=G.incidents.filter(x=>x.id!==i.id&&x.phase==="new"&&!x.vehicles.length).sort((a,b)=>(a.born-b.born))[0];
+    if(nx){UI.sel=nx.id;UI.picks.clear();sig="";centerOn(nx.lat,nx.lon,Math.max(V.s,10));}}}
   else if(a==="alarm"){const i=incOf(UI.sel);if(i)dispatch(i,[...UI.picks]);}
   else if(a==="release"){const v=G.vehicles.find(x=>x.id===id);if(v){release(v);sig="";}}
   else if(a==="relall"){const i=incOf(id);if(i){[...i.vehicles].forEach(vid=>{const v=G.vehicles.find(x=>x.id===vid);if(v)release(v);});sig="";toast("↩ Alle Fahrzeuge zurückalarmiert","b");}}
@@ -2208,7 +2226,7 @@ function catchUp(sec){
 
 
 /* ============ PWA / AUTO-UPDATE ============ */
-const BUILD="11-30 14:33 UTC";
+const BUILD="11-30 14:36 UTC";
 let pendingReload=false;
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&G)save();});window.addEventListener('pagehide',()=>{if(G)save();});
 if("serviceWorker" in navigator && /^https?:$/.test(location.protocol)){
