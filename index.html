@@ -1052,7 +1052,7 @@ function finish(inc){
 }
 const URG=["R","S","D","A","H","C"];
 const incTier=i=>{const n=i.sc.base.need,tot=Object.values(n).reduce((a,b)=>a+b,0);
-  if(URG.some(c=>n[c]))return 6;if(tot<=2)return 0;return 12;}; // Minuten bis Eskalation (0 = Selbsthilfe)
+  if(URG.some(c=>n[c]))return 10;if(tot<=2)return 30;return 20;}; // Minuten bis Eskalation (0 = Selbsthilfe)
 function escalate(inc){
   inc.esc=1;let t=null;
   for(const u of (inc.sc.up||[])){if(u!==inc.truth&&canDo(u.need)){t=u;break;}}
@@ -1063,7 +1063,7 @@ function escalate(inc){
   (inc.calls=inc.calls||[inc.call]).push(txt);
   toast(`⚠️ <b>Eskaliert</b> – ${inc.sc.n}<br><span class="small">${inc.label}</span>`,"r");beep(760);sig="";
 }
-const upkeepRate=()=>Math.round(G.vehicles.reduce((a,v)=>a+TYPES[v.type].price*.04,0)+G.stations.length*100); // ₡ pro Stunde
+const upkeepRate=()=>Math.round(G.vehicles.reduce((a,v)=>a+TYPES[v.type].price*.02,0)+G.stations.length*30); // ₡ pro Stunde
 function step(dt){
   G.t+=dt;
   if(!G.away){G.upk=(G.upk||0)+upkeepRate()*dt/3600;if(G.upk>=1){const k=Math.floor(G.upk);G.upk-=k;G.credits=Math.max(0,G.credits-k);}}
@@ -1082,8 +1082,7 @@ function step(dt){
   for(const inc of G.incidents.slice()){
     if(inc.phase==="new"&&!inc.vehicles.length){
       const tm=incTier(inc),age=G.t-inc.born;
-      if(!tm){if(age>40*60){toast(`${inc.sc.i} ${inc.sc.n}: Meldung erledigt (Selbsthilfe)`,""); G.incidents=G.incidents.filter(i=>i!==inc); if(UI.sel===inc.id)UI.sel=null; sig=""; continue;}}
-      else if(!inc.esc&&age>tm*60)escalate(inc);
+      if(!inc.esc&&age>tm*60)escalate(inc);
       else if(inc.esc&&age>2*tm*60){const pen=G.away?0:Math.round(inc.rew*.5);G.credits=Math.max(0,G.credits-pen);
         toast(`❌ ${inc.sc.i} <b>${inc.sc.n}</b> nicht rechtzeitig besetzt${pen?`: <b>−${pen} ₡</b>`:""}`,"r");
         G.incidents=G.incidents.filter(i=>i!==inc); if(UI.sel===inc.id)UI.sel=null; sig=""; continue;}
@@ -1847,7 +1846,7 @@ function openBuyVeh(st,slot){
 const INTRO=[
  ["📟 Einsätze annehmen","Wenn ein Notruf eingeht, erscheint er unten unter <b>Einsätze</b> und als Punkt auf der Karte. Tippe ihn an, um den Anruf zu lesen."],
  ["🚒 Fahrzeuge wählen","Wähle Fahrzeuge aus der Liste (die Fahrzeit steht dabei) und tippe auf <b>Alarmieren</b>. Der Anruf kann ungenau sein: Der erste Gruppenführer vor Ort meldet die wahre Lage, dann kannst du Verstärkung nachfordern."],
- ["⏱ Nicht zu lange warten","Schickst du niemanden, verschärft sich ein schwerer Einsatz nach 6 Minuten, ein normaler nach 12 – und scheitert später ganz. Fahrzeuge und Wachen kosten außerdem laufend Unterhalt."],
+ ["⏱ Nicht zu lange warten","Schickst du niemanden, verschärft sich ein schwerer Einsatz nach 10 Minuten, ein normaler nach 20 – und scheitert später ganz. Fahrzeuge und Wachen kosten außerdem laufend Unterhalt."],
  ["🏥 Status & Ausbau","Jedes Fahrzeug hat einen Status (1–8, Übersicht im Menü). RTW fahren Patienten ins Krankenhaus. Mit Credits kaufst du Fahrzeuge, Stellplätze und neue Wachen – größere Einsätze kommen, wenn du die passenden Fahrzeuge hast."]];
 function introStep(n){
   if(n>=INTRO.length){try{localStorage.setItem("cgdis-intro","1");}catch(e){}closeModal();return;}
@@ -1857,7 +1856,7 @@ function introStep(n){
 function showIntro(){introStep(0);}
 function openMenu(){
   showModal(`<h2>Menü</h2><div class="grid2"><button class="btn" data-act="fit">Karte zentrieren</button><button class="btn" data-act="sound">Ton: ${UI.sound?"an":"aus"}</button><button class="btn" data-act="reset">Neues Spiel</button><button class="btn" data-act="close">Schließen</button></div>
-  <div class="small" style="margin:6px 0">Version: ${BUILD}</div><h3>So funktioniert's</h3><div class="small">Neue Einsätze erscheinen in deinem Einsatzgebiet. Tippe auf einen Einsatz, wähle Fahrzeuge (Fahrzeit steht dabei) und alarmiere. Das erste Fahrzeug meldet die Lage vor Ort, die vom Notruf abweichen kann – dann fordere Verstärkung nach. Sind alle benötigten Fahrzeuge da, wird der Einsatz abgearbeitet und bringt Credits. Mit Credits kaufst du Fahrzeuge, Stellplätze und neue Wachen; größere Einsätze gibt es nur, wenn du die passenden Fahrzeuge besitzt.<br><br>Straßenkontext: Autobahn-Einsätze (schnellere Anfahrt), enge Zufahrten (große Fahrzeuge langsamer) und Radwege (Zugang zu Fuß). 1× entspricht Echtzeit. <br><br><b>Eskalation:</b> Schwere Einsätze (Brand, Rettungsdienst) verschärfen sich nach 6 Minuten ohne Fahrzeug, normale nach 12. Nach der doppelten Zeit scheitert der Einsatz und kostet die Hälfte der Belohnung. <b>Unterhalt:</b> Fahrzeuge und Wachen kosten laufend Credits (${upkeepRate()} ₡ pro Stunde).</div>
+  <div class="small" style="margin:6px 0">Version: ${BUILD}</div><h3>So funktioniert's</h3><div class="small">Neue Einsätze erscheinen in deinem Einsatzgebiet. Tippe auf einen Einsatz, wähle Fahrzeuge (Fahrzeit steht dabei) und alarmiere. Das erste Fahrzeug meldet die Lage vor Ort, die vom Notruf abweichen kann – dann fordere Verstärkung nach. Sind alle benötigten Fahrzeuge da, wird der Einsatz abgearbeitet und bringt Credits. Mit Credits kaufst du Fahrzeuge, Stellplätze und neue Wachen; größere Einsätze gibt es nur, wenn du die passenden Fahrzeuge besitzt.<br><br>Straßenkontext: Autobahn-Einsätze (schnellere Anfahrt), enge Zufahrten (große Fahrzeuge langsamer) und Radwege (Zugang zu Fuß). 1× entspricht Echtzeit. <br><br><b>Eskalation:</b> Schwere Einsätze (Brand, Rettungsdienst) verschärfen sich nach 10 Minuten ohne alarmiertes Fahrzeug, normale nach 20, kleine nach 30 (die Anfahrt zählt nicht mit). Nach der doppelten Zeit scheitert der Einsatz und kostet die Hälfte der Belohnung. <b>Unterhalt:</b> Fahrzeuge und Wachen kosten laufend Credits (${upkeepRate()} ₡ pro Stunde).</div>
   <h3>Status</h3><div class="small"><b>1</b> Frei auf Funk (Rückfahrt) · <b>2</b> Frei auf Wache · <b>3</b> Anfahrt zum Einsatz · <b>4</b> An der Einsatzstelle · <b>6</b> Nicht einsatzbereit · <b>7</b> Mit Patient zum Krankenhaus (RTW) · <b>8</b> Am Krankenhaus, Patientenübergabe</div><div style="margin-top:8px"><button class="btn" data-act="intro">Einführung nochmal ansehen</button></div>`);
 }
 $("#menuBtn").addEventListener("click",()=>{if(G)openMenu();});
@@ -1894,7 +1893,7 @@ function catchUp(sec){
 
 
 /* ============ PWA / AUTO-UPDATE ============ */
-const BUILD="11-30 09:31 UTC";
+const BUILD="11-30 09:36 UTC";
 let pendingReload=false;
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&G)save();});window.addEventListener('pagehide',()=>{if(G)save();});
 if("serviceWorker" in navigator && /^https?:$/.test(location.protocol)){
