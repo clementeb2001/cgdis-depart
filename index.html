@@ -1050,8 +1050,23 @@ function finish(inc){
   inc.vehicles.map(id=>G.vehicles.find(v=>v.id===id)).filter(Boolean).forEach(v=>{if(isRtw(v)&&v.state===4&&((inc.truth.need.R||0)+(inc.truth.need.Z||0))>0)transport(v,inc);else release(v);});
   G.incidents=G.incidents.filter(i=>i!==inc); if(UI.sel===inc.id)UI.sel=null; sig=""; save();
 }
+const URG=["R","S","D","A","H","C"];
+const incTier=i=>{const n=i.sc.base.need,tot=Object.values(n).reduce((a,b)=>a+b,0);
+  if(URG.some(c=>n[c]))return 6;if(tot<=2)return 0;return 12;}; // Minuten bis Eskalation (0 = Selbsthilfe)
+function escalate(inc){
+  inc.esc=1;let t=null;
+  for(const u of (inc.sc.up||[])){if(u!==inc.truth&&canDo(u.need)){t=u;break;}}
+  if(!t){const n=Object.assign({},inc.truth.need),ks=Object.keys(n).slice(0,2);ks.forEach(k=>n[k]++);
+    if(canDo(n)){inc.etruth=Object.assign({},inc.truth,{need:n,lage:inc.truth.lage+" Die Lage hat sich verschärft.",rew:Math.round(inc.truth.rew*1.3)});t=inc.etruth;}}
+  if(t&&t!==inc.truth){inc.truth=t;inc.durSec=rnd(t.dur[0],t.dur[1])*60;inc.rew=Math.round(t.rew*REW_MULT*(inc.ctx==="motorway"?1.1:1));}
+  const txt="Weitere Anrufer: Die Lage hat sich deutlich verschlimmert – es wird dringend Hilfe gebraucht!";
+  (inc.calls=inc.calls||[inc.call]).push(txt);
+  toast(`⚠️ <b>Eskaliert</b> – ${inc.sc.n}<br><span class="small">${inc.label}</span>`,"r");beep(760);sig="";
+}
+const upkeepRate=()=>Math.round(G.vehicles.reduce((a,v)=>a+TYPES[v.type].price*.04,0)+G.stations.length*100); // ₡ pro Stunde
 function step(dt){
   G.t+=dt;
+  if(!G.away){G.upk=(G.upk||0)+upkeepRate()*dt/3600;if(G.upk>=1){const k=Math.floor(G.upk);G.upk-=k;G.credits=Math.max(0,G.credits-k);}}
   for(const v of G.vehicles){
     if(v.state===3&&v.path&&G.t>=v.path.t0+v.path.delay+v.path.dur){
       v.state=4; v.path=null; const inc=incOf(v.inc);
@@ -1065,7 +1080,14 @@ function step(dt){
   }
   for(const inc of G.incidents){if(inc.pend&&inc.pend.length&&!inc.revealed&&G.t-inc.born>=inc.pend[0].at){const c=inc.pend.shift();(inc.calls=inc.calls||[inc.call]).push(c.text);toast(`📞 <b>Weiterer Anruf</b> – ${inc.sc.n}<br><span class="small">${c.text}</span>`,"r");beep(760);sig="";}}
   for(const inc of G.incidents.slice()){
-    if(inc.phase==="new"&&G.t-inc.born>40*60){toast(`${inc.sc.i} ${inc.sc.n}: Meldung erledigt (Selbsthilfe)`,""); G.incidents=G.incidents.filter(i=>i!==inc); if(UI.sel===inc.id)UI.sel=null; sig=""; continue;}
+    if(inc.phase==="new"&&!inc.vehicles.length){
+      const tm=incTier(inc),age=G.t-inc.born;
+      if(!tm){if(age>40*60){toast(`${inc.sc.i} ${inc.sc.n}: Meldung erledigt (Selbsthilfe)`,""); G.incidents=G.incidents.filter(i=>i!==inc); if(UI.sel===inc.id)UI.sel=null; sig=""; continue;}}
+      else if(!inc.esc&&age>tm*60)escalate(inc);
+      else if(inc.esc&&age>2*tm*60){const pen=G.away?0:Math.round(inc.rew*.5);G.credits=Math.max(0,G.credits-pen);
+        toast(`❌ ${inc.sc.i} <b>${inc.sc.n}</b> nicht rechtzeitig besetzt${pen?`: <b>−${pen} ₡</b>`:""}`,"r");
+        G.incidents=G.incidents.filter(i=>i!==inc); if(UI.sel===inc.id)UI.sel=null; sig=""; continue;}
+    }
     if(inc.phase==="active"&&inc.revealed){
       const onScene=inc.vehicles.map(id=>G.vehicles.find(v=>v.id===id)).filter(v=>v&&v.state===4);
       const m=match(inc.truth.need,onScene);
@@ -1220,6 +1242,9 @@ function ctxChips(inc){
   if(inc.narrow)h+=`<span class="chip">↔️ Enge Zufahrt: große Fahrzeuge langsamer</span>`;
   return h?`<div style="margin-top:6px">${h}</div>`:"";
 }
+function escLine(i){const tm=incTier(i);if(!tm||i.phase!=="new"||i.vehicles.length)return "";
+  const left=(i.esc?2:1)*tm*60-(G.t-i.born);
+  return `<div class="t2" style="margin-top:6px;color:var(--red,#b8352a)">${i.esc?"⚠️ Scheitert in":"⏱ Eskaliert in"} <span data-esc="${i.id}"></span></div>`;}
 function renderInc(){
   if(UI.sel){const inc=incOf(UI.sel); if(!inc){UI.sel=null;return renderInc();}
     const assigned=inc.vehicles.map(id=>G.vehicles.find(v=>v.id===id)).filter(Boolean);
@@ -1230,6 +1255,7 @@ function renderInc(){
     <div class="t2" style="margin-top:8px">${(inc.calls||[inc.call]).map((c,i)=>`📞 ${i?"Weiterer Anruf":"Anruf"}: „${c}“`).join("<br>")}</div>${ctxChips(inc)}`;
     if(inc.revealed)h+=`<div style="margin-top:6px">📻 <b>Meldung Gruppenführer:</b> ${inc.truth.lage}</div><div style="margin-top:4px">${needRows(inc)}</div>`;
     else h+=`<div class="t2" style="margin-top:6px">Noch keine Rückmeldung von der Einsatzstelle. Welche Fahrzeuge du schickst, entscheidest du – der Anruf kann falsch oder unvollständig sein. Der erste Gruppenführer meldet die Lage.</div>`;
+    h+=escLine(inc);
     if(inc.phase==="work")h+=`<div class="bar" style="margin-top:8px"><i data-prog="${inc.id}"></i></div><div class="t2" style="margin-top:4px">Belohnung: ${inc.rew} ₡</div>`;
     else h+=`<div class="t2" style="margin-top:4px">Belohnung: ${inc.rew} ₡</div>`;
     h+=`</div>`;
@@ -1244,10 +1270,10 @@ function renderInc(){
     return h;}
   let h="";
   const free=G.vehicles.filter(v=>v.state===1||v.state===2).length;
-  h+=`<div class="t2" style="margin-bottom:8px">Fahrzeuge: <b>${free}</b> frei · <b>${G.vehicles.length-free}</b> im Einsatz · erledigte Einsätze: <b>${G.done}</b></div>`;
+  h+=`<div class="t2" style="margin-bottom:8px">Fahrzeuge: <b>${free}</b> frei · <b>${G.vehicles.length-free}</b> im Einsatz · erledigte Einsätze: <b>${G.done}</b> · Unterhalt: <b>${upkeepRate()} ₡/Std.</b></div>`;
   if(!G.incidents.length)h+=`<div class="card t2">Keine laufenden Einsätze. Der nächste Notruf kommt bestimmt …<br>Tipp: Mit mehr Fahrzeugen kommen auch größere Einsätze.</div>`;
   for(const i of G.incidents){h+=`<div class="card tap" data-act="open" data-id="${i.id}"><div class="row"><div class="ico">${i.sc.i}</div><div class="sp"><div class="t1">${i.sc.n}</div><div class="t2">${i.label}</div></div>
-    <div style="text-align:right"><span class="chip ${i.phase==="new"?"new":i.phase==="active"?"act":"wrk"}">${i.phase==="new"?"Neu":i.phase==="active"?"Läuft":"Abarbeitung"}</span><div class="t2">${i.vehicles.length} Fzg.</div></div></div></div>`;}
+    <div style="text-align:right"><span class="chip ${i.phase==="new"?"new":i.phase==="active"?"act":"wrk"}">${i.phase==="new"?"Neu":i.phase==="active"?"Läuft":"Abarbeitung"}</span><div class="t2">${i.vehicles.length} Fzg.</div></div></div>${escLine(i)}</div>`;}
   return h;
 }
 const MODS={
@@ -1762,6 +1788,7 @@ function makeSig(){
 function tickUi(){
   $("#credits").textContent="₡ "+Math.floor(G.credits).toLocaleString("de-DE");
   document.querySelectorAll("[data-eta]").forEach(e=>{const v=G.vehicles.find(x=>x.id==e.dataset.eta);if(v&&v.path){const left=v.path.t0+v.path.delay+v.path.dur-G.t;e.textContent="noch "+fmtMin(left);}});
+  document.querySelectorAll("[data-esc]").forEach(e=>{const i=incOf(+e.dataset.esc);if(i){const tm=incTier(i),l=Math.max(0,(i.esc?2:1)*tm*60-(G.t-i.born));e.textContent=Math.floor(l/60)+":"+String(Math.floor(l%60)).padStart(2,"0");}});
   document.querySelectorAll("[data-prog]").forEach(e=>{const i=incOf(+e.dataset.prog);if(i)e.style.width=Math.min(100,(G.t-i.workStart)/i.durSec*100)+"%";});
 }
 document.addEventListener("click",e=>{
@@ -1801,9 +1828,12 @@ document.addEventListener("click",e=>{
   else if(a==="prevst"){const p=PLACES.find(x=>x[0]===t.dataset.name);if(p){UI.prev=p[0];UI.wv=null;UI.wvProg=false;UI.wvList=false;UI.fold=true;centerOn(p[1],p[2],14);sig="";renderWV();}}
   else if(a==="prevcancel"){UI.prev=null;sig="";}
   else if(a==="newst"){UI.prev=null;const p=PLACES.find(x=>x[0]===t.dataset.name);if(p&&G.credits>=stationCost()){G.credits-=stationCost();const s=addStation(p);UI.tab="st";UI.stSel=s.id;toast(`🏢 ${s.name} eröffnet`,"g");sig="";save();centerOn(s.lat,s.lon,Math.max(V.s,8));}}
-  else if(a==="start"){newGame(t.dataset.name);UI.wv=G.stations[0].id;UI.wvVeh=null;sig="";closeModal();renderSpeeds();}
+  else if(a==="start"){newGame(t.dataset.name);UI.wv=G.stations[0].id;UI.wvVeh=null;sig="";closeModal();renderSpeeds();try{if(!localStorage.getItem("cgdis-intro"))showIntro();}catch(e){}}
+  else if(a==="intro"){showIntro();}
+  else if(a==="intronext"){introStep(+t.dataset.n);}
   else if(a==="close"){closeModal();}
-  else if(a==="reset"){showStart();}
+  else if(a==="reset"){showModal(`<h2>Neues Spiel?</h2><div class="small" style="margin:8px 0">Dein aktueller Spielstand geht dabei verloren.</div><div class="grid2"><button class="btn" data-act="close">Abbrechen</button><button class="btn pri" data-act="reset2">Ja, neu starten</button></div>`);}
+  else if(a==="reset2"){showStart();}
   else if(a==="sound"){UI.sound=!UI.sound;openMenu();}
   else if(a==="fit"){fitView();closeModal();}
 });
@@ -1814,9 +1844,21 @@ function openBuyVeh(st,slot){
   const list=Object.keys(TYPES).filter(fits).map(k=>`<div class="card" style="padding:7px 10px"><div class="row">${vSvg(k,64,30)}<div class="sp"><div class="t1" style="font-size:14px">${TYPES[k].long}</div><div class="t2" style="font-size:11px">${spec(k)}</div></div><button class="btn grn sm" data-act="dobuy" data-st="${st}" data-slot="${slot}" data-type="${k}" ${G.credits<TYPES[k].price?"disabled":""}>${TYPES[k].price} ₡</button></div></div>`).join("");
   showModal(`<h2>${slot===900?"Hubschrauber":slot>=100?"Rettungsdienst-Fahrzeug":"Feuerwehr-Fahrzeug"} kaufen</h2><div class="small">Guthaben: ${Math.floor(G.credits)} ₡</div>${list}<button class="btn" data-act="close" style="width:100%;margin-top:8px">Schließen</button>`);
 }
+const INTRO=[
+ ["📟 Einsätze annehmen","Wenn ein Notruf eingeht, erscheint er unten unter <b>Einsätze</b> und als Punkt auf der Karte. Tippe ihn an, um den Anruf zu lesen."],
+ ["🚒 Fahrzeuge wählen","Wähle Fahrzeuge aus der Liste (die Fahrzeit steht dabei) und tippe auf <b>Alarmieren</b>. Der Anruf kann ungenau sein: Der erste Gruppenführer vor Ort meldet die wahre Lage, dann kannst du Verstärkung nachfordern."],
+ ["⏱ Nicht zu lange warten","Schickst du niemanden, verschärft sich ein schwerer Einsatz nach 6 Minuten, ein normaler nach 12 – und scheitert später ganz. Fahrzeuge und Wachen kosten außerdem laufend Unterhalt."],
+ ["🏥 Status & Ausbau","Jedes Fahrzeug hat einen Status (1–8, Übersicht im Menü). RTW fahren Patienten ins Krankenhaus. Mit Credits kaufst du Fahrzeuge, Stellplätze und neue Wachen – größere Einsätze kommen, wenn du die passenden Fahrzeuge hast."]];
+function introStep(n){
+  if(n>=INTRO.length){try{localStorage.setItem("cgdis-intro","1");}catch(e){}closeModal();return;}
+  const [h,t]=INTRO[n];
+  showModal(`<h2>${h}</h2><div class="small" style="margin:8px 0 12px;line-height:1.5">${t}</div><div class="row"><div class="small sp">${n+1} / ${INTRO.length}</div><button class="btn pri" data-act="intronext" data-n="${n+1}">${n+1<INTRO.length?"Weiter":"Los geht's"}</button></div>`);
+}
+function showIntro(){introStep(0);}
 function openMenu(){
   showModal(`<h2>Menü</h2><div class="grid2"><button class="btn" data-act="fit">Karte zentrieren</button><button class="btn" data-act="sound">Ton: ${UI.sound?"an":"aus"}</button><button class="btn" data-act="reset">Neues Spiel</button><button class="btn" data-act="close">Schließen</button></div>
-  <div class="small" style="margin:6px 0">Version: ${BUILD}</div><h3>So funktioniert's</h3><div class="small">Neue Einsätze erscheinen in deinem Einsatzgebiet. Tippe auf einen Einsatz, wähle Fahrzeuge (Fahrzeit steht dabei) und alarmiere. Das erste Fahrzeug meldet die Lage vor Ort, die vom Notruf abweichen kann – dann fordere Verstärkung nach. Sind alle benötigten Fahrzeuge da, wird der Einsatz abgearbeitet und bringt Credits. Mit Credits kaufst du Fahrzeuge, Stellplätze und neue Wachen; größere Einsätze gibt es nur, wenn du die passenden Fahrzeuge besitzt.<br><br>Straßenkontext: Autobahn-Einsätze (schnellere Anfahrt), enge Zufahrten (große Fahrzeuge langsamer) und Radwege (Zugang zu Fuß). 1× entspricht Echtzeit. Personal, Ausbildung und Schichtplan sind noch nicht enthalten. Fahrwege sind noch Luftlinie ×1,3 – echte Straßengeometrie folgt, sobald OSM-Daten vorliegen.</div>`);
+  <div class="small" style="margin:6px 0">Version: ${BUILD}</div><h3>So funktioniert's</h3><div class="small">Neue Einsätze erscheinen in deinem Einsatzgebiet. Tippe auf einen Einsatz, wähle Fahrzeuge (Fahrzeit steht dabei) und alarmiere. Das erste Fahrzeug meldet die Lage vor Ort, die vom Notruf abweichen kann – dann fordere Verstärkung nach. Sind alle benötigten Fahrzeuge da, wird der Einsatz abgearbeitet und bringt Credits. Mit Credits kaufst du Fahrzeuge, Stellplätze und neue Wachen; größere Einsätze gibt es nur, wenn du die passenden Fahrzeuge besitzt.<br><br>Straßenkontext: Autobahn-Einsätze (schnellere Anfahrt), enge Zufahrten (große Fahrzeuge langsamer) und Radwege (Zugang zu Fuß). 1× entspricht Echtzeit. <br><br><b>Eskalation:</b> Schwere Einsätze (Brand, Rettungsdienst) verschärfen sich nach 6 Minuten ohne Fahrzeug, normale nach 12. Nach der doppelten Zeit scheitert der Einsatz und kostet die Hälfte der Belohnung. <b>Unterhalt:</b> Fahrzeuge und Wachen kosten laufend Credits (${upkeepRate()} ₡ pro Stunde).</div>
+  <h3>Status</h3><div class="small"><b>1</b> Frei auf Funk (Rückfahrt) · <b>2</b> Frei auf Wache · <b>3</b> Anfahrt zum Einsatz · <b>4</b> An der Einsatzstelle · <b>6</b> Nicht einsatzbereit · <b>7</b> Mit Patient zum Krankenhaus (RTW) · <b>8</b> Am Krankenhaus, Patientenübergabe</div><div style="margin-top:8px"><button class="btn" data-act="intro">Einführung nochmal ansehen</button></div>`);
 }
 $("#menuBtn").addEventListener("click",()=>{if(G)openMenu();});
 function showStart(){
@@ -1825,7 +1867,7 @@ function showStart(){
 }
 
 /* ============ SPEICHERN / LADEN ============ */
-const tkey=i=>i.truth===i.sc.base?"b":i.truth===i.sc.down?"d":"u"+(i.sc.up||[]).indexOf(i.truth);
+const tkey=i=>i.etruth&&i.truth===i.etruth?"e":i.truth===i.sc.base?"b":i.truth===i.sc.down?"d":"u"+(i.sc.up||[]).indexOf(i.truth);
 function save(){try{localStorage.setItem(SAVE_KEY,JSON.stringify({credits:G.credits,uid:G.uid,done:G.done,speed:G.speed,stations:G.stations,
   t:G.t,nextSpawn:G.nextSpawn,savedAt:Date.now(),
   incidents:G.incidents.map(i=>{const o=Object.assign({},i);o.sc=i.sc.id;o.tr=tkey(i);delete o.truth;return o;}),
@@ -1834,7 +1876,7 @@ function load(){try{const s=JSON.parse(localStorage.getItem(SAVE_KEY)||"null");i
   G={credits:s.credits,t:s.t||0,speed:(s.speed!==undefined?s.speed:1),uid:s.uid,done:s.done||0,stations:s.stations.map(x=>Object.assign({rd:0,mod:{}},x,{mod:Object.assign({pad:0},x.mod||{})})),incidents:[],nextSpawn:s.nextSpawn||60,
      vehicles:s.vehicles.map(v=>({id:v.id,type:v.type,st:v.st,slot:v.slot,state:v.state||2,inc:v.inc||null,path:v.path||null,pair:v.pair||null,name:v.name||null,rdyAt:v.rdyAt||0,hAt:v.hAt||0,hosp:v.hosp||null}))};
   for(const o of (s.incidents||[])){const sc=SC.find(x=>x.id===o.sc);if(!sc)continue;
-    const truth=o.tr==="b"?sc.base:o.tr==="d"?sc.down:(sc.up||[])[+o.tr.slice(1)];if(!truth)continue;
+    const truth=o.tr==="e"?o.etruth:o.tr==="b"?sc.base:o.tr==="d"?sc.down:(sc.up||[])[+o.tr.slice(1)];if(!truth)continue;
     const i=Object.assign({},o,{sc,truth});delete i.tr;G.incidents.push(i);}
   // Fahrzeuge ohne gültigen Einsatz zurück auf die Wache
   for(const v of G.vehicles){if((v.state===3||v.state===4)&&!G.incidents.some(i=>i.id===v.inc)){v.state=2;v.inc=null;v.path=null;}}
@@ -1852,7 +1894,7 @@ function catchUp(sec){
 
 
 /* ============ PWA / AUTO-UPDATE ============ */
-const BUILD="11-29 23:05 UTC";
+const BUILD="11-30 09:31 UTC";
 let pendingReload=false;
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&G)save();});window.addEventListener('pagehide',()=>{if(G)save();});
 if("serviceWorker" in navigator && /^https?:$/.test(location.protocol)){
