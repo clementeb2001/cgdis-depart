@@ -1981,6 +1981,8 @@ function load(){try{const s=JSON.parse(localStorage.getItem(SAVE_KEY)||"null");i
   for(const o of (s.incidents||[])){const sc=SC.find(x=>x.id===o.sc);if(!sc)continue;
     const truth=o.tr==="e"?o.etruth:o.tr==="b"?sc.base:o.tr==="d"?sc.down:(sc.up||[])[+o.tr.slice(1)];if(!truth)continue;
     const i=Object.assign({},o,{sc,truth});delete i.tr;G.incidents.push(i);}
+  // Abrollbehälter gehören ins AB-Lager, nicht in Fahrzeugtore (alte Spielstände)
+  for(const v of G.vehicles){if(TYPES[v.type]&&TYPES[v.type].grp==="AB"&&v.slot<1000){let i=0;while(G.vehicles.some(q=>q.st===v.st&&q.slot===1000+i))i++;v.slot=1000+i;}}
   // Fahrzeuge ohne gültigen Einsatz zurück auf die Wache
   for(const v of G.vehicles){if((v.state===3||v.state===4)&&!G.incidents.some(i=>i.id===v.inc)){v.state=2;v.inc=null;v.path=null;}}
   if(s.savedAt)catchUp((Date.now()-s.savedAt)/1000*G.speed);
@@ -1997,7 +1999,7 @@ function catchUp(sec){
 
 
 /* ============ PWA / AUTO-UPDATE ============ */
-const BUILD="11-30 11:56 UTC";
+const BUILD="11-30 11:59 UTC";
 let pendingReload=false;
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&G)save();});window.addEventListener('pagehide',()=>{if(G)save();});
 if("serviceWorker" in navigator && /^https?:$/.test(location.protocol)){
