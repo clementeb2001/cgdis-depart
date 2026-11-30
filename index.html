@@ -1779,7 +1779,7 @@ function drawWV(){
   for(let k=0;k<Math.ceil((xw1-xw0)/WP);k++){const a=xw0+k*WP,b=Math.min(xw1,a+WP);add((a+b)/2+y1+.1,()=>{wbox(c,a,y1,b,y1+.22,0,H,WC,RC);wquad(c,[wIso(a+.35,y1+.22,1.0),wIso(b-.35,y1+.22,1.0),wIso(b-.35,y1+.22,1.5),wIso(a+.35,y1+.22,1.5)],"#3d5a73");});}   // Rückwand
   if(nL){for(let k=0;k<nL+Math.round(WT/WP);k++){const a=y1+k*WP,b=Math.min(yF+nL*WP,a+WP);if(b<=a)break;add(-WT+(a+b)/2,()=>{wbox(c,-WT,a,-WT+.22,b,0,H,WC,RC);wquad(c,[wIso(-WT+.22,a+.35,1.0),wIso(-WT+.22,b-.35,1.0),wIso(-WT+.22,b-.35,1.5),wIso(-WT+.22,a+.35,1.5)],"#3d5a73");});}
     add(-WT/2+yF+nL*WP,()=>wbox(c,-WT,yF+nL*WP-.1,0,yF+nL*WP+.1,0,.07,WC,RC));}
-  else add(.2+yF/2,()=>wbox(c,-.1,y1,.1,yF,0,.07,WC,RC));
+  else add(y1-.5,()=>wbox(c,-.1,y1,.1,yF,0,.07,WC,RC));
   if(nR){for(let k=0;k<nR+Math.round(WT/WP);k++){const a=y1+k*WP,b=Math.min(yF+nR*WP,a+WP);if(b<=a)break;add(WLEN+WT+(a+b)/2,()=>wbox(c,WLEN+WT-.22,a,WLEN+WT,b,0,.07,WC,"#2a6fb8"));}
     add(WLEN+WT/2+yF+nR*WP,()=>wbox(c,WLEN,yF+nR*WP-.1,WLEN+WT,yF+nR*WP+.1,0,.07,WC,"#2a6fb8"));}
   // Zwischenpfosten nur niedrig, damit die Fahrzeuge nicht verdeckt werden
@@ -2088,7 +2088,7 @@ function catchUp(sec){
 
 
 /* ============ PWA / AUTO-UPDATE ============ */
-const BUILD="11-30 13:36 UTC";
+const BUILD="11-30 13:44 UTC";
 let pendingReload=false;
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&G)save();});window.addEventListener('pagehide',()=>{if(G)save();});
 if("serviceWorker" in navigator && /^https?:$/.test(location.protocol)){
