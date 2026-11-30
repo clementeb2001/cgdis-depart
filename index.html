@@ -1280,7 +1280,7 @@ function step(dt){
   }
   for(const inc of G.incidents){if(inc.pend&&inc.pend.length&&!inc.revealed&&G.t-inc.born>=inc.pend[0].at){const c=inc.pend.shift();(inc.calls=inc.calls||[inc.call]).push(c.text);toast(`📞 <b>Weiterer Anruf</b> – ${inc.sc.n}<br><span class="small">${c.text}</span>`,"r");beep(760);sig="";}}
   for(const inc of G.incidents.slice()){
-    if(inc.phase==="active"&&!inc.vehicles.length)inc.phase="new";   // alle Fahrzeuge zurückgerufen: Einsatz wartet wieder auf Besetzung
+    if((inc.phase==="active"||inc.phase==="work")&&!inc.vehicles.length)inc.phase="new";   // alle Fahrzeuge zurückgerufen: Einsatz wartet wieder auf Besetzung
     if(inc.phase==="new"&&!inc.vehicles.length){
       const tm=incTier(inc),age=G.t-inc.born;
       if(!inc.esc&&age>tm*60)escalate(inc);
@@ -1487,8 +1487,14 @@ function renderInc(){
     if(inc.phase==="work")h+=`<div class="bar" style="margin-top:8px"><i data-prog="${inc.id}"></i></div><div class="t2" style="margin-top:4px">Belohnung: ${inc.rew} ₡</div>`;
     else h+=`<div class="t2" style="margin-top:4px">Belohnung: ${inc.rew} ₡</div>`;
     h+=`</div>`;
-    if(assigned.length){h+=`<h3>Eingesetzte Fahrzeuge</h3><div class="card" style="padding:4px 10px">`+assigned.map(v=>`<div class="cand">${vSvg(v.type,64,30)}<div class="sp"><div>${vName(v)}</div><div class="t2">${stOf(v).name} · ${stateName(v)}${v.state===3?` · <span data-eta="${v.id}"></span>`:""}</div></div>${inc.phase!=="work"?`<button class="btn sm" data-act="release" data-id="${v.id}">Zurück</button>`:""}</div>`).join("")+`</div>`;}
-    if(inc.phase!=="work"){
+    if(assigned.length){
+      const there=assigned.filter(v=>v.state===4),going=assigned.filter(v=>v.state!==4);
+      const row=v=>`<div class="cand">${vSvg(v.type,56,26)}<div class="sp"><div>${vName(v)}</div><div class="t2">${stOf(v).name}${v.state===3?` · 🚒 noch <b data-eta="${v.id}"></b>`:v.state===4?"":" · "+stateName(v)}</div></div><button class="btn sm" data-act="release" data-id="${v.id}">↩ Zurück</button></div>`;
+      if(there.length)h+=`<h3 style="color:var(--grn)">✅ Am Einsatzort (${there.length})</h3><div class="card" style="padding:2px 10px">${there.map(row).join("")}</div>`;
+      if(going.length)h+=`<h3 style="color:var(--org)">🚨 Alarmiert / auf Anfahrt (${going.length})</h3><div class="card" style="padding:2px 10px">${going.map(row).join("")}</div>`;
+      h+=`<div style="margin:6px 0"><button class="btn sm" data-act="relall" data-id="${inc.id}">↩ Alle zurückalarmieren</button></div>`;
+    }
+    {
       const cands=candidates(inc);
       h+=`<h3>${missing||!inc.revealed?"Fahrzeuge alarmieren":"Verstärkung nachfordern"}</h3><div class="card" style="padding:4px 10px">`;
       h+=cands.length?cands.slice(0,40).map(({v,eta,off})=>`<label class="cand" ${off?'style="opacity:.45"':""}><input type="checkbox" data-act="pick" data-id="${v.id}" ${UI.picks.has(v.id)?"checked":""} ${off?"disabled":""}>${vSvg(v.type,64,30)}<div class="sp"><div>${vName(v)}</div><div class="t2">${stOf(v).name} · ${off?"kein freier WLF auf der Wache":stateName(v)+(isAB(v)?" · WLF lädt auf":"")}</div></div><b>${fmtMin(eta)}</b></label>`).join(""):`<div class="t2" style="padding:10px 0">Kein Fahrzeug frei.</div>`;
@@ -2057,6 +2063,7 @@ document.addEventListener("click",e=>{
   else if(a==="pick"){if(t.checked)UI.picks.add(id);else UI.picks.delete(id);sig="";}
   else if(a==="alarm"){const i=incOf(UI.sel);if(i)dispatch(i,[...UI.picks]);}
   else if(a==="release"){const v=G.vehicles.find(x=>x.id===id);if(v){release(v);sig="";}}
+  else if(a==="relall"){const i=incOf(id);if(i){[...i.vehicles].forEach(vid=>{const v=G.vehicles.find(x=>x.id===vid);if(v)release(v);});sig="";toast("↩ Alle Fahrzeuge zurückalarmiert","b");}}
   else if(a==="abort"){const i=incOf(id);if(i)abort(i);}
   else if(a==="buyslot"){const s=G.stations.find(x=>x.id===id);if(s&&s.slots<MAX_SLOTS&&G.credits>=slotCost(s)){G.credits-=slotCost(s);s.slots++;sig="";save();}}
   else if(a==="wvopen"){UI.wv=id;UI.wvVeh=null;sig="";}
@@ -2201,7 +2208,7 @@ function catchUp(sec){
 
 
 /* ============ PWA / AUTO-UPDATE ============ */
-const BUILD="11-30 14:29 UTC";
+const BUILD="11-30 14:33 UTC";
 let pendingReload=false;
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&G)save();});window.addEventListener('pagehide',()=>{if(G)save();});
 if("serviceWorker" in navigator && /^https?:$/.test(location.protocol)){
