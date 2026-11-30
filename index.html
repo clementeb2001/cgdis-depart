@@ -1156,7 +1156,7 @@ function spawnIncident(opt){
   else{label=(loc.name?loc.name+", ":"")+(loc.zone?loc.zone+", ":"")+(d<1.2?pl[0]:"bei "+pl[0])+CTAG[c];
     if(!loc.zone&&d<1.5&&Math.random()<.35)narrow=true;}
   const inc={id:G.uid++,sc,truth,call:sc.call,calls:[sc.call],pend:extraCalls(sc,truth),lat,lon,label,phase:"new",born:G.t,revealed:false,vehicles:[],ctx,narrow,walk,
-    durSec:rnd(truth.dur[0],truth.dur[1])*60*DUR_F,workStart:0,rew:Math.round(truth.rew*REW_MULT*(ctx==="motorway"?1.1:1))};
+    durSec:rnd(truth.dur[0],truth.dur[1])*60*DUR_F*(truth===sc.down?DOWN_F:1),workStart:0,rew:Math.round(truth.rew*REW_MULT*(ctx==="motorway"?1.1:1))};
   if(opt.gl)inc.gl=opt.gl;
   G.incidents.push(inc);stat("calls");
   if(!opt.quiet){toast(`${sc.i} <b>${sc.n}</b><br><span class="small">${label}</span>`,"r"); beep();} sig="";
@@ -1180,7 +1180,7 @@ function maybeGrosslage(){
   if(k){toast(`${g.ic} <b>Großlage: ${g.n}</b><br><span class="small">${g.txt} · ${k} Einsätze</span>`,"r");beep(520);stat("gl");}
   G.nextGL=G.t+rnd(50,100)*60;
 }
-const TRAVEL_F=.65,DUR_F=.6;   // Spielgefühl wie im Leitstellenspiel: kürzere Anfahrt, kürzere Einsatzdauer
+const TRAVEL_F=.55,DUR_F=.5,DOWN_F=.35;   // Spielgefühl wie im Leitstellenspiel: kürzere Anfahrt, kürzere Einsatzdauer
 const EIL=1.2;   // Anfahrt im Eildienst: 20 % schneller als das Tempolimit; Rückfahrt genau Tempolimit
 const outSec=v=>{const s=stOf(v);return s&&s.out?s.out:0;};   // Ausrückzeit pro Wache in Sekunden (Standard 0)
 function candidates(inc){
@@ -1242,15 +1242,16 @@ function escalate(inc){
   for(const u of (inc.sc.up||[])){if(u!==inc.truth&&canDo(u.need)){t=u;break;}}
   if(!t){const n=Object.assign({},inc.truth.need),ks=Object.keys(n).slice(0,2);ks.forEach(k=>n[k]++);
     if(canDo(n)){inc.etruth=Object.assign({},inc.truth,{need:n,lage:inc.truth.lage+" Die Lage hat sich verschärft.",rew:Math.round(inc.truth.rew*1.3)});t=inc.etruth;}}
-  if(t&&t!==inc.truth){inc.truth=t;inc.durSec=rnd(t.dur[0],t.dur[1])*60*DUR_F;inc.rew=Math.round(t.rew*REW_MULT*(inc.ctx==="motorway"?1.1:1));}
+  if(t&&t!==inc.truth){inc.truth=t;inc.durSec=rnd(t.dur[0],t.dur[1])*60*DUR_F*(t===inc.sc.down?DOWN_F:1);inc.rew=Math.round(t.rew*REW_MULT*(inc.ctx==="motorway"?1.1:1));}
   const txt="Weitere Anrufer: Die Lage hat sich deutlich verschlimmert – es wird dringend Hilfe gebraucht!";
   (inc.calls=inc.calls||[inc.call]).push(txt);
   toast(`⚠️ <b>Eskaliert</b> – ${inc.sc.n}<br><span class="small">${inc.label}</span>`,"r");beep(760);sig="";
 }
 const upkeepRate=()=>Math.round(G.vehicles.reduce((a,v)=>a+TYPES[v.type].price*.02,0)+G.stations.length*30); // ₡ pro Stunde
-// Mehr Kräfte vor Ort = schnellere Abarbeitung (Überschuss über den Bedarf hinaus)
+// Einsatzwert wie im Leitstellenspiel: jedes Fahrzeug vor Ort arbeitet ab, die Arbeit beginnt mit dem ersten Fahrzeug,
+// doppelt so viele Fahrzeuge = halbe Dauer; geleistete Arbeit bleibt erhalten, wenn Fahrzeuge abziehen.
 function workRate(inc){let N=0;for(const id of inc.vehicles){const v=G.vehicles.find(x=>x.id===id);if(v&&v.state===4&&!isAB(v)&&v.type!=="WLF")N++;}
-  const M=Math.max(1,CLS.reduce((a,c)=>a+(inc.truth.need[c]||0),0));return 1+Math.min(1.5,.35*Math.max(0,N-M));}
+  const M=Math.max(1,CLS.reduce((a,c)=>a+(inc.truth.need[c]||0),0));return Math.min(2.5,N/M);}
 function step(dt){
   G.t+=dt;
   if(!G.away){G.upk=(G.upk||0)+upkeepRate()*dt/3600;if(G.upk>=1){const k=Math.floor(G.upk);G.upk-=k;G.credits=Math.max(0,G.credits-k);stat("upk",k);}}
@@ -1275,12 +1276,15 @@ function step(dt){
       else if(inc.esc&&age>2*tm*60){stat("lost");snd("lost");toast(`❌ ${inc.sc.i} <b>${inc.sc.n}</b>: nicht rechtzeitig besetzt, die Belohnung ist verloren`,"r");
         G.incidents=G.incidents.filter(i=>i!==inc); if(UI.sel===inc.id)UI.sel=null; sig=""; continue;}
     }
-    if(inc.phase==="active"&&inc.revealed){
+    if((inc.phase==="active"||inc.phase==="work")&&inc.revealed){
       const onScene=inc.vehicles.map(id=>G.vehicles.find(v=>v.id===id)).filter(v=>v&&v.state===4);
-      const m=match(inc.truth.need,onScene);
-      if(CLS.every(c=>(inc.truth.need[c]||0)<=(m.fill[c]||0))){inc.phase="work";inc.workStart=G.t;inc.wrk=0;sig="";}
+      const m=match(inc.truth.need,onScene),met=CLS.every(c=>(inc.truth.need[c]||0)<=(m.fill[c]||0));
+      if(inc.wrk===undefined)inc.wrk=0;
+      inc.wrk+=dt*workRate(inc);
+      if(!met)inc.wrk=Math.min(inc.wrk,inc.durSec*.85);        // ohne vollständige Kräfte stockt die Abarbeitung kurz vor dem Ende
+      else if(inc.phase==="active"){inc.phase="work";inc.workStart=G.t;sig="";}
+      if(met&&inc.wrk>=inc.durSec)finish(inc);
     }
-    if(inc.phase==="work"){if(inc.wrk===undefined)inc.wrk=G.t-inc.workStart;inc.wrk+=dt*workRate(inc);if(inc.wrk>=inc.durSec)finish(inc);}
   }
   if(!G.away&&G.t>=G.nextSpawn){
     spawnIncident();maybeGrosslage();
@@ -1383,7 +1387,7 @@ function draw(now){
     cx.fillStyle="#fffaf0";cx.strokeStyle=col;cx.lineWidth=3;cx.beginPath();cx.arc(x,y,14,0,7);cx.fill();cx.stroke();
     cx.font="15px system-ui";cx.fillStyle="#3b2f1a";cx.fillText(i.sc.i,x,y+5.5);
     if(UI.sel===i.id){cx.strokeStyle="#3b2f1a";cx.lineWidth=1.5;cx.beginPath();cx.arc(x,y,19,0,7);cx.stroke();}
-    if(i.phase==="work"){const f=Math.min(1,(i.wrk!==undefined?i.wrk:G.t-i.workStart)/i.durSec);cx.strokeStyle="#3fb67a";cx.lineWidth=3;cx.beginPath();cx.arc(x,y,19,-Math.PI/2,-Math.PI/2+f*Math.PI*2);cx.stroke();}}
+    if(i.phase==="work"||(i.phase==="active"&&i.wrk>0)){const f=Math.min(1,(i.wrk!==undefined?i.wrk:G.t-i.workStart)/i.durSec);cx.strokeStyle="#3fb67a";cx.lineWidth=3;cx.beginPath();cx.arc(x,y,19,-Math.PI/2,-Math.PI/2+f*Math.PI*2);cx.stroke();}}
   // Fahrzeuge
   cx.font="700 8px system-ui";
   for(const v of G.vehicles){if(v.state===2||v.state===6)continue;const p=vPos(v);const [x,y]=S2(...proj(p[0],p[1]));
@@ -2184,7 +2188,7 @@ function catchUp(sec){
 
 
 /* ============ PWA / AUTO-UPDATE ============ */
-const BUILD="11-30 14:04 UTC";
+const BUILD="11-30 14:22 UTC";
 let pendingReload=false;
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&G)save();});window.addEventListener('pagehide',()=>{if(G)save();});
 if("serviceWorker" in navigator && /^https?:$/.test(location.protocol)){
