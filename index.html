@@ -1757,7 +1757,7 @@ function drawWV(){
   cells.forEach(q=>{const v=G.vehicles.find(z=>z.st===st.id&&z.slot===q.slot),home=v&&(v.state===2||v.state===6),isB=bld&&bld.slot===q.slot;
     add(q.cx+q.cy+.3,()=>{
       if(q.kind!=="pad"){const rc=[q.cx-q.w/2,q.cy-q.h/2,q.cx+q.w/2,q.cy+q.h/2];
-        wquad(c,[wIso(rc[0],rc[1],.01),wIso(rc[2],rc[1],.01),wIso(rc[2],rc[3],.01),wIso(rc[0],rc[3],.01)],q.kind==="rd"?"rgba(255,255,255,.38)":"rgba(255,255,255,.14)","rgba(120,110,90,.55)");}
+        wquad(c,[wIso(rc[0],rc[1],.01),wIso(rc[2],rc[1],.01),wIso(rc[2],rc[3],.01),wIso(rc[0],rc[3],.01)],UI.wvMove&&G.vehicles.some(z=>z.id===UI.wvMove&&wKind(z)===q.kind)?"rgba(240,190,40,.65)":q.kind==="rd"?"rgba(255,255,255,.38)":"rgba(255,255,255,.14)","rgba(120,110,90,.55)");}
       if(isB){const t=Math.min(1,(performance.now()-bld.from)/4500),zx=q.cx,zy=q.cy;
         wbox(c,zx-.14,zy-.14,zx+.14,zy+.14,0,5.2,"#e0b020");wbox(c,zx-.12,zy-.12,zx+3.6*Math.max(.2,Math.sin(t*6)*.5+.5),zy+.12,5.2,5.4,"#e0b020");
         wbox(c,zx-.8,zy-.5,zx+.8,zy+.5,0,.15+t*1.6,"#cfc6b4");
@@ -1771,12 +1771,17 @@ function drawWV(){
     if(!v)return;wlabel(c,q,(q.n+1)+" · "+TYPES[v.type].n+(v.state===2||v.state===6?"":" ▸"),v.state===2||v.state===6,UI.wvVeh===v.id);});
 }
 function wScreenToWorld(px,py){const a=(px-WV.ox)/WV.S,b=(py-WV.oy)/(WV.S*.5);return [(a+b)/2,(b-a)/2];}
+const wKind=v=>TYPES[v.type].air?"pad":TYPES[v.type].grp==="RD"?"rd":"fw";
 function wTap(px,py){
   const st=G.stations.find(x=>x.id===UI.wv);if(!st)return;
   // Fahrzeuge zuerst (hoch gezeichnet): Treffer-Test an Bodenpunkt, 1 Tile nach unten verschoben
   let best=null,bd=1e9;
   for(const q of WV.cells){const [sx,sy]=wIso(q.cx,q.cy,.6);const d=Math.hypot(px-sx,py-sy);if(d<WV.S*1.5&&d<bd){bd=d;best=q;}}
   if(!best)return;const v=G.vehicles.find(z=>z.st===st.id&&z.slot===best.slot);
+  if(UI.wvMove){const mv=G.vehicles.find(z=>z.id===UI.wvMove&&z.st===st.id);
+    if(mv&&best.kind===wKind(mv)){if(v&&v.id!==mv.id)v.slot=mv.slot;mv.slot=best.slot;UI.wvMove=null;UI.wvVeh=mv.id;toast(v&&v.id!==mv.id?`🔀 ${vName(mv)} und ${vName(v)} getauscht`:`🔀 ${vName(mv)} steht jetzt in Tor ${best.n+1}`,"g");sig="";save();}
+    else toast("Dieses Tor passt nicht zum Fahrzeug","");
+    return;}
   if(v){UI.wvVeh=v.id;sig="";}else{UI.wvVeh=null;openBuyVeh(st.id,best.slot);}
 }
 function wvInit(){
@@ -1800,7 +1805,8 @@ function renderWV(){
   const sv=UI.wvVeh&&vs.find(v=>v.id===UI.wvVeh);let h="";
   if(sv){const T=TYPES[sv.type],inc=incOf(sv.inc);
     h+=`<div class="card"><div class="row">${vSvg(sv.type,84,40)}<div class="sp"><div class="t1">${vName(sv)} <button class="btn sm" data-act="rename" data-id="${sv.id}" style="padding:2px 8px">✏️</button></div><div class="t2">${T.long} · Besatzung ${T.crew} · Tempo ${Math.round(T.spd*100)} %${T.large?" · groß":""}</div><div class="t2">${T.gear}</div></div></div>
-    <div style="margin-top:6px">Status: <b>${stateName(sv)}</b>${inc?` · ${inc.sc.n}`:""}${sv.state===7||sv.state===8?` · ${sv.hosp||""}`:""}${sv.state===3||sv.state===7||sv.state===1?` · <span data-eta="${sv.id}"></span>`:""}${sv.state!==2?` <button class="btn sm" data-act="vcenter" data-id="${sv.id}" style="margin-left:6px">📍 Auf Karte</button>`:""}</div></div>`;}
+    <div style="margin-top:6px">Status: <b>${stateName(sv)}</b>${inc?` · ${inc.sc.n}`:""}${sv.state===7||sv.state===8?` · ${sv.hosp||""}`:""}${sv.state===3||sv.state===7||sv.state===1?` · <span data-eta="${sv.id}"></span>`:""}${sv.state!==2?` <button class="btn sm" data-act="vcenter" data-id="${sv.id}" style="margin-left:6px">📍 Auf Karte</button>`:""} <button class="btn sm" data-act="vmove" data-id="${sv.id}" style="margin-left:6px">🔀 Tor wählen</button></div></div>`;}
+  if(UI.wvMove&&sv&&UI.wvMove===sv.id)h=`<div class="card" style="border-color:var(--red)"><b>🔀 ${vName(sv)}: Ziel-Tor wählen</b><div class="t2">Tippe in der Wache auf ein markiertes Tor. Steht dort schon ein Fahrzeug, tauschen beide die Plätze.</div><button class="btn sm" data-act="vmovex" style="margin-top:6px">Abbrechen</button></div>`+h;
   h+=`<button class="btn pri" data-act="shop" style="width:100%;margin-bottom:6px">🛒 Fahrzeugshop</button>`;
   {const wl=vs.filter(v=>v.type==="WLF").length,na=vs.filter(v=>TYPES[v.type].grp==="AB").length;
    if(wl||na)h+=`<div class="t2" style="margin:2px 0 8px">🚛 ${wl} WLF · ${na} AB. Die AB stehen in normalen Toren, der WLF holt bei Alarm den gewählten AB dort ab; mehrere AB teilen sich einen WLF.</div>`;}
@@ -1860,7 +1866,7 @@ function renderGnav(){const newN=G?G.incidents.filter(i=>i.phase==="new").length
   const b=[["gmap","🗺️","Karte",!w&&UI.fold,0],["ginc","🚨","Einsätze",!w&&!UI.fold,newN],["gwv","🏠","Wache",w&&!UI.wvList&&!UI.wvProg&&!UI.wvShop,0,1],["gveh","🚒","Fahrzeuge",w&&UI.wvList,0],["gprog","⭐","Fortschritt",w&&UI.wvProg,0]];
   $("#gnav").innerHTML=b.map(([a,i,l,on,n,mid])=>`<button data-act="${a}" class="${on?"on":""}${mid?" mid":""}"><span class="i">${i}</span>${l}${n?`<span class="bd">${n}</span>`:""}</button>`).join("");}
 function makeSig(){
-  return [UI.wv,UI.wvVeh,UI.wvList,UI.wvProg,UI.wvShop,UI.shopCat,UI.tab,UI.sel,UI.fold,UI.stSel,Math.floor(G.credits),UI.prev,G.stations.map(s=>s.id+":"+s.slots+":"+s.rd+":"+Object.values(s.mod).join("")).join(),
+  return [UI.wv,UI.wvVeh,UI.wvList,UI.wvProg,UI.wvShop,UI.shopCat,UI.wvMove,UI.tab,UI.sel,UI.fold,UI.stSel,Math.floor(G.credits),UI.prev,G.stations.map(s=>s.id+":"+s.slots+":"+s.rd+":"+Object.values(s.mod).join("")).join(),
    G.vehicles.map(v=>v.id+v.state+(v.inc||"")).join(),G.incidents.map(i=>i.id+i.phase+(i.revealed?1:0)+i.vehicles.length).join()].join("|");
 }
 function tickUi(){
@@ -1898,12 +1904,14 @@ document.addEventListener("click",e=>{
   else if(a==="rename"){const v=G.vehicles.find(x=>x.id===id);if(v){const n=prompt("Name des Fahrzeugs (leer = Standard):",vName(v));if(n!==null){v.name=n.trim().slice(0,28)||null;save();sig="";}}}
   else if(a==="vcenter"){const v=G.vehicles.find(x=>x.id===id);if(v){UI.wv=null;UI.fold=true;const p=vPos(v);centerOn(p[0],p[1],Math.max(V.s,10));sig="";renderWV();}}
   else if(a==="wvveh"){UI.wvVeh=id;sig="";}
-  else if(a==="wvnav"){const i=G.stations.findIndex(x=>x.id===UI.wv),n=G.stations.length;UI.wv=G.stations[(i+(+t.dataset.d)+n)%n].id;UI.wvVeh=null;sig="";}
+  else if(a==="wvnav"){const i=G.stations.findIndex(x=>x.id===UI.wv),n=G.stations.length;UI.wv=G.stations[(i+(+t.dataset.d)+n)%n].id;UI.wvVeh=null;UI.wvMove=null;sig="";}
   else if(a==="buyveh"){openBuyVeh(+t.dataset.st,+t.dataset.slot);}
   else if(a==="buyrd"){const s=G.stations.find(x=>x.id===id);if(s&&s.rd<MAX_RD&&G.credits>=rdCost(s)){G.credits-=rdCost(s);s.rd++;sig="";save();}}
   else if(a==="upmod"){const s=G.stations.find(x=>x.id===id),M=MODS[t.dataset.m];if(s&&M){const l=s.mod[t.dataset.m]||0;if(l<M.max&&G.credits>=M.cost[l]){G.credits-=M.cost[l];s.mod[t.dataset.m]=l+1;toast(`🔧 ${M.n} ausgebaut`,"g");sig="";save();}}}
   else if(a==="dobuy"){const st=+t.dataset.st,slot=+t.dataset.slot,ty=t.dataset.type;if(G.credits>=TYPES[ty].price){G.credits-=TYPES[ty].price;addVehicle(ty,st,slot);toast(`🚒 ${TYPES[ty].long} gekauft`,"g");if(!t.dataset.shop)closeModal();sig="";save();}}
   else if(a==="shop"){UI.wv=UI.wv||UI.stSel||G.stations[0].id;UI.wvShop=true;UI.wvList=false;UI.wvProg=false;UI.wvVeh=null;closeModal();sig="";}
+  else if(a==="vmove"){UI.wvMove=id;sig="";}
+  else if(a==="vmovex"){UI.wvMove=null;sig="";}
   else if(a==="shopclose"){UI.wvShop=false;sig="";}
   else if(a==="shopcat"){UI.shopCat=t.dataset.c;sig="";}
   else if(a==="prevst"){const p=PLACES.find(x=>x[0]===t.dataset.name);if(p){UI.prev=p[0];UI.wv=null;UI.wvProg=false;UI.wvList=false;UI.fold=true;centerOn(p[1],p[2],14);sig="";renderWV();}}
@@ -1997,7 +2005,7 @@ function catchUp(sec){
 
 
 /* ============ PWA / AUTO-UPDATE ============ */
-const BUILD="11-30 12:12 UTC";
+const BUILD="11-30 12:16 UTC";
 let pendingReload=false;
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&G)save();});window.addEventListener('pagehide',()=>{if(G)save();});
 if("serviceWorker" in navigator && /^https?:$/.test(location.protocol)){
