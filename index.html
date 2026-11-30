@@ -68,7 +68,7 @@ h3{margin:12px 0 6px;font-size:13px;color:var(--mut);text-transform:uppercase;le
 #modal{position:fixed;inset:0;background:rgba(60,40,0,.55);display:none;align-items:center;justify-content:center;z-index:50;padding:12px}
 #modal.on{display:flex}
 #mbox{background:var(--panel);border:3px solid var(--gold);border-radius:14px;max-width:520px;width:100%;max-height:88vh;overflow-y:auto;padding:14px}
-#wv{display:none;position:fixed;inset:0 0 var(--gh) 0;z-index:30;background:#b9d27f;flex-direction:column}#wv.on{display:flex}#wv.shop #wvc{display:none}#wv.shop #wvb{flex:1;max-height:none;border-top:0}.shtab{display:flex;gap:4px;margin:0 0 8px;position:sticky;top:-10px;background:var(--panel);padding:6px 0;z-index:2}.shtab button{flex:1;padding:8px 2px;border:2px solid var(--gold);border-radius:10px;background:#f6ecd0;font:700 12px system-ui;color:var(--txt)}.shtab button.on{background:var(--red);color:#fff;border-color:var(--red)}.shrow{display:flex;gap:10px;align-items:center;padding:9px 2px;border-bottom:1px solid var(--line)}.shrow .sp{min-width:0}.shrow .nm{font-weight:700;font-size:14px}.shrow .ds{font-size:11px;color:var(--mut);line-height:1.35}#wv .wvh{display:flex;align-items:center;gap:8px;padding:10px 12px;background:rgba(251,243,223,.97);border-bottom:3px solid var(--gold);color:var(--txt);padding-top:max(10px,env(safe-area-inset-top))}#wvc{flex:1;min-height:0;width:100%;touch-action:none;display:block}#wvb{background:var(--panel);border-top:1px solid var(--line);padding:10px 12px calc(14px + env(safe-area-inset-bottom));max-height:40vh;overflow-y:auto}#wvn{display:flex;background:#fbf3df;border-top:3px solid #e0b020;padding-bottom:env(safe-area-inset-bottom)}#wvn button{flex:1;background:none;border:0;padding:8px 2px;font:700 11px system-ui;color:#6b5a3a;display:flex;flex-direction:column;align-items:center;gap:2px}#wvn button span{font-size:20px}#wvn button.on{color:#c4201e;background:#f3e3b8}#modal{z-index:40}
+#wv{display:none;position:fixed;inset:0 0 var(--gh) 0;z-index:30;background:#b9d27f;flex-direction:column}#wv.on{display:flex}#wvfold{flex:0 0 auto;border:0;border-top:3px solid var(--gold);background:var(--panel);color:var(--mut);font:700 12px system-ui;padding:6px 0}#wv.shop #wvfold{display:none}#wv.fold #wvb{display:none}#wv.fold #wvfold{padding-bottom:28px}#wv.shop #wvc{display:none}#wv.shop #wvb{flex:1;max-height:none;border-top:0}.shtab{display:flex;gap:4px;margin:0 0 8px;position:sticky;top:-10px;background:var(--panel);padding:6px 0;z-index:2}.shtab button{flex:1;padding:8px 2px;border:2px solid var(--gold);border-radius:10px;background:#f6ecd0;font:700 12px system-ui;color:var(--txt)}.shtab button.on{background:var(--red);color:#fff;border-color:var(--red)}.shrow{display:flex;gap:10px;align-items:center;padding:9px 2px;border-bottom:1px solid var(--line)}.shrow .sp{min-width:0}.shrow .nm{font-weight:700;font-size:14px}.shrow .ds{font-size:11px;color:var(--mut);line-height:1.35}#wv .wvh{display:flex;align-items:center;gap:8px;padding:10px 12px;background:rgba(251,243,223,.97);border-bottom:3px solid var(--gold);color:var(--txt);padding-top:max(10px,env(safe-area-inset-top))}#wvc{flex:1;min-height:0;width:100%;touch-action:none;display:block}#wvb{background:var(--panel);border-top:1px solid var(--line);padding:10px 12px calc(14px + env(safe-area-inset-bottom));max-height:40vh;overflow-y:auto}#wvn{display:flex;background:#fbf3df;border-top:3px solid #e0b020;padding-bottom:env(safe-area-inset-bottom)}#wvn button{flex:1;background:none;border:0;padding:8px 2px;font:700 11px system-ui;color:#6b5a3a;display:flex;flex-direction:column;align-items:center;gap:2px}#wvn button span{font-size:20px}#wvn button.on{color:#c4201e;background:#f3e3b8}#modal{z-index:40}
 #prevbar{position:fixed;left:8px;right:8px;bottom:calc(var(--gh) + 8px);z-index:34;display:none;background:var(--panel);border:2px solid var(--gold);border-radius:14px;padding:10px 12px;box-shadow:0 4px 14px rgba(80,60,10,.3)}#prevbar.on{display:block}
 #gnav{position:fixed;left:0;right:0;bottom:0;z-index:35;height:var(--gh);display:flex;align-items:stretch;background:#fbf3df;border-top:3px solid #e0b020;padding-bottom:var(--sb);box-shadow:0 -2px 8px rgba(0,0,0,.25),0 120px 0 #fbf3df}
 #gnav button{flex:1;position:relative;background:none;border:0;padding:3px 2px 2px;font:700 10.5px system-ui;color:#6b5a3a;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:1px}
@@ -1769,7 +1769,7 @@ function drawWV(){
   add(px0+pyb-.2,()=>wbox(c,px0-.3,pyb-.5,pxe+.2,pyb-.15,0,.5,"#3f7a3d","#52954c"));
   for(let x=Math.ceil((xl-14)/9)*9;x<pxe+16;x+=9)add(x-.6,()=>{wbox(c,x-.05,-.55,x+.05,-.45,0,2.6,"#7c828c");wbox(c,x-.25,-.62,x+.25,-.38,2.6,2.75,"#e8e3b0");});
   for(let x=-30;x<pxe+16;x+=9)add(x+ry1+.7,()=>{wbox(c,x-.05,ry1+.45,x+.05,ry1+.55,0,2.6,"#7c828c");wbox(c,x-.25,ry1+.38,x+.25,ry1+.62,2.6,2.75,"#e8e3b0");});
-  add(xl+yF-.5,()=>{wbox(c,xl-.2,yF+.1,xl+.9,yF+.5,0,.18,"#8c6b42");wbox(c,xl-.1,yF+.15,xl+.8,yF+.45,.18,.3,"#d8506a");});
+  // (Blumenkasten entfernt)
   // Parkende Autos
   const PC=["#2c3a58","#a43232","#e1e5ea","#3b6f4a","#8c8f96","#d9a23a","#1e1e22","#6a4a8c"];
   for(let k=0;k<spots;k++){if(((k*37+11)%10)>=6)continue;const r=Math.floor(k/cols),cc=k%cols,col=PC[(k*5+r*3)%PC.length],x=px0+cc*1.1+.12,ya=-(r+1)*RP+.3;
@@ -1835,7 +1835,7 @@ function wTap(px,py){
     if(mv&&best.kind===wKind(mv)){if(v&&v.id!==mv.id)v.slot=mv.slot;mv.slot=best.slot;UI.wvMove=null;UI.wvVeh=mv.id;toast(v&&v.id!==mv.id?`🔀 ${vName(mv)} und ${vName(v)} getauscht`:`🔀 ${vName(mv)} steht jetzt in Tor ${best.n+1}`,"g");sig="";save();}
     else toast("Dieses Tor passt nicht zum Fahrzeug","");
     return;}
-  if(v){UI.wvVeh=v.id;sig="";}else{UI.wvVeh=null;openBuyVeh(st.id,best.slot);}
+  if(v){UI.wvVeh=v.id;UI.wvFold=false;sig="";}else{UI.wvVeh=null;openBuyVeh(st.id,best.slot);}
 }
 function wvInit(){
   const el=$("#wvc");if(!el||WV.cv===el)return;WV.cv=el;WV.cx=el.getContext("2d");
@@ -1852,7 +1852,7 @@ function renderWV(){
   const el=$("#wv"); if(!UI.wv||!G){el.classList.remove("on");return;}
   const st=G.stations.find(x=>x.id===UI.wv); if(!st){UI.wv=null;el.classList.remove("on");return;}
   const n=G.stations.length, vs=G.vehicles.filter(v=>v.st===st.id), total=st.slots+st.rd;
-  if(!$("#wvc")){el.innerHTML=`<div class="wvh" id="wvh"></div><canvas id="wvc"></canvas><div id="wvb"></div>`;WV.cv=null;}
+  if(!$("#wvc")){el.innerHTML=`<div class="wvh" id="wvh"></div><canvas id="wvc"></canvas><button id="wvfold" data-act="wvfold"></button><div id="wvb"></div>`;WV.cv=null;}
   $("#wvh").innerHTML=`<div style="flex:1;text-align:center"><div class="t1">${st.name}</div><div class="t2">${total}${st.mod.pad?"+1":""} Plätze · ${vs.length} Fahrzeuge</div></div>`
    +(n>1?`<button class="btn sm" data-act="wvnav" data-d="-1">‹</button><button class="btn sm" data-act="wvnav" data-d="1">›</button>`:"")+`<b style="color:#f0a030">₡ ${Math.floor(G.credits)}</b><button class="btn sm" data-act="menu" style="margin-left:8px">☰</button>`;
   const sv=UI.wvVeh&&vs.find(v=>v.id===UI.wvVeh);let h="";
@@ -1873,6 +1873,7 @@ function renderWV(){
   if(UI.wvProg){const mins=Math.floor(G.t/60);h=`<h3 style="margin:0 0 8px">⭐ Fortschritt &amp; Ausbau</h3><div class="grid2">`+[["Erledigte Einsätze",G.done],["Credits","₡ "+Math.floor(G.credits)],["Wachen",G.stations.length],["Fahrzeuge",G.vehicles.length],["Stellplätze",G.stations.reduce((a,s)=>a+s.slots+s.rd,0)],["Spielzeit",Math.floor(mins/60)+" h "+(mins%60)+" min"]].map(([k,v])=>`<div class="card" style="margin:0"><div class="t2">${k}</div><div class="t1" style="font-size:18px">${v}</div></div>`).join("")+`</div>`+statsHtml()+renderBuild();}
   if(UI.wvShop)h=shopHtml(st);
   el.classList.toggle("shop",!!UI.wvShop||!!UI.wvProg);
+  {const fold=!!UI.wvFold&&!UI.wvShop&&!UI.wvProg&&!UI.wvList;el.classList.toggle("fold",fold);const fb=$("#wvfold");if(fb)fb.textContent=fold?"▲ Wachmenü ausklappen":"▼ Wachmenü einklappen";}
   $("#wvb").innerHTML=h;
   el.classList.add("on");wvInit();
 }
@@ -1958,6 +1959,7 @@ document.addEventListener("click",e=>{
   else if(a==="rename"){const v=G.vehicles.find(x=>x.id===id);if(v){const n=prompt("Name des Fahrzeugs (leer = Standard):",vName(v));if(n!==null){v.name=n.trim().slice(0,28)||null;save();sig="";}}}
   else if(a==="vcenter"){const v=G.vehicles.find(x=>x.id===id);if(v){UI.wv=null;UI.fold=true;const p=vPos(v);centerOn(p[0],p[1],Math.max(V.s,10));sig="";renderWV();}}
   else if(a==="wvveh"){UI.wvVeh=id;sig="";}
+  else if(a==="wvfold"){UI.wvFold=!UI.wvFold;WV.fit=true;sig="";}
   else if(a==="wvnav"){const i=G.stations.findIndex(x=>x.id===UI.wv),n=G.stations.length;UI.wv=G.stations[(i+(+t.dataset.d)+n)%n].id;UI.wvVeh=null;UI.wvMove=null;sig="";}
   else if(a==="buyveh"){openBuyVeh(+t.dataset.st,+t.dataset.slot);}
   else if(a==="delslot"){const S=G.stations.find(x=>x.id===id),k=t.dataset.k;if(S){
@@ -2086,7 +2088,7 @@ function catchUp(sec){
 
 
 /* ============ PWA / AUTO-UPDATE ============ */
-const BUILD="11-30 13:28 UTC";
+const BUILD="11-30 13:36 UTC";
 let pendingReload=false;
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&G)save();});window.addEventListener('pagehide',()=>{if(G)save();});
 if("serviceWorker" in navigator && /^https?:$/.test(location.protocol)){
