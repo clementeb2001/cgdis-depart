@@ -514,8 +514,8 @@ const SC = [
   base:{lage:"Erhöhte CO-Werte durch defekte Heizung, zwei Personen leicht betroffen.",need:{L:1,R:1},dur:[10,16],rew:130},
   up:[{p:.2,lage:"Mehrere Personen bewusstlos, Mehrfamilienhaus wird geräumt.",need:{L:2,R:2,S:1,E:1,A:1},dur:[18,28],rew:330}]},
  {id:"kamin",n:"Kaminbrand",i:"🧱",w:5,call:"Aus dem Schornstein kommen Funken und dicker Rauch, im Dachboden knistert es.",
-  base:{lage:"Rußbrand im Kamin, Kehrung durch Schornsteinfeger.",need:{L:1},dur:[10,16],rew:80},
-  up:[{p:.2,lage:"Feuer im Dachbereich, Leiter nötig.",need:{L:2,D:1},dur:[16,24],rew:220}]},
+  base:{lage:"Rußbrand im Kamin, Kontrolle über Dach nötig.",need:{L:1,D:1},dur:[10,16],rew:80},
+  up:[{p:.2,lage:"Feuer im Dachbereich, Leiter nötig.",need:{L:2,D:1,E:1},dur:[16,24],rew:240}]},
  {id:"heu",n:"Heu- und Strohballenbrand",i:"🌾",w:3,call:"Am Feldrand brennen gestapelte Strohballen.",
   base:{lage:"30 Ballen brennen, Wasser aus Tank nötig.",need:{L:1,T:1},dur:[16,26],rew:160},
   up:[{p:.2,lage:"Feuer greift auf Maschinenhalle über.",need:{L:2,T:1,E:1,W:1},dur:[24,36],rew:320}]},
@@ -2226,7 +2226,7 @@ function catchUp(sec){
 
 
 /* ============ PWA / AUTO-UPDATE ============ */
-const BUILD="11-30 14:36 UTC";
+const BUILD="11-30 14:41 UTC";
 let pendingReload=false;
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&G)save();});window.addEventListener('pagehide',()=>{if(G)save();});
 if("serviceWorker" in navigator && /^https?:$/.test(location.protocol)){
