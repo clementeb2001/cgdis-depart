@@ -1387,18 +1387,16 @@ function wOrder(st){
   for(let k=0;k<st.slots;k++)if(!st.order.includes(k))st.order.push(k);
   return st.order;
 }
-function wGeo(st){const n=wOrder(st).length,n1=Math.min(WCAP,n),nL=Math.max(0,Math.min(WCAP,n-WCAP)),nR=Math.max(0,Math.min(WCAP,n-2*WCAP));
-  const D=Math.max(nL,nR)*WP,gapA=3.2,y1=-(gapA+D+WT),L1=Math.max(2,n1)*WP;   // y1: Rückseite des hinteren Flügels; Straße bei y 0…3.4
-  const xr=nR?WLEN+WT:L1,nRD=st.rd,rx0=xr+4.4,rx1=rx0+Math.max(2,nRD)*WP;   // Rettungsdienst: eigener Flügel rechts neben dem Hauptgebäude
-  return {n,n1,nL,nR,D,gapA,y1,L1,xl:nL?-WT:0,xr,ry1:3.4,nRD,rx0,rx1};}
+function wGeo(st){const n=wOrder(st).length,n1=Math.min(WCAP,n),nL=Math.max(0,Math.min(WCAP,n-WCAP)),nR=Math.min(WCAP,st.rd);   // links = 2. Feuerwehr-Flügel, rechts = Rettungsdienst-Flügel
+  const D=Math.max(nL,nR)*WP,gapA=3.2,y1=-(gapA+D+WT),L1=nR?WLEN:Math.max(2,n1)*WP;   // y1: Rückseite des hinteren Flügels; Straße bei y 0…3.4
+  return {n,n1,nL,nR,D,gapA,y1,L1,xl:nL?-WT:0,xr:nR?WLEN+WT:L1,ry1:3.4};}
 function wCells(st){
-  const g=wGeo(st),c=[];wOrder(st).forEach((sl,n)=>{const w=Math.min(2,Math.floor(n/WCAP)),j=n%WCAP,k=WINGS[w].k;
-    const q={kind:sl>=100?"rd":"fw",slot:sl,n,wing:k};
+  const g=wGeo(st),c=[];wOrder(st).forEach((sl,n)=>{const w=Math.min(1,Math.floor(n/WCAP)),j=n%WCAP,k=w?"left":"front";
+    const q={kind:"fw",slot:sl,n,wing:k};
     if(k==="front"){q.cx=(j+.5)*WP;q.cy=g.y1+WT/2;q.ax="y";q.s=1;q.w=WP;q.h=WT;}                    // hinterer Flügel, Tore zum Hof / zur Straße
-    else if(k==="left"){q.cx=-WT/2;q.cy=g.y1+WT+(j+.5)*WP;q.ax="x";q.s=1;q.w=WT;q.h=WP;}              // blicken in den Hof
-    else{q.cx=WLEN+WT/2;q.cy=g.y1+WT+(j+.5)*WP;q.ax="x";q.s=-1;q.w=WT;q.h=WP;}
+    else{q.cx=-WT/2;q.cy=g.y1+WT+(j+.5)*WP;q.ax="x";q.s=1;q.w=WT;q.h=WP;}                          // linker Flügel, blickt in den Hof
     c.push(q);});
-  for(let j=0;j<st.rd;j++)c.push({kind:"rd",slot:100+j,n:j,cx:g.rx0+(j+.5)*WP,cy:g.y1+WT/2,ax:"y",s:1,w:WP,h:WT,wing:"rd"});
+  for(let j=0;j<Math.min(WCAP,st.rd);j++)c.push({kind:"rd",slot:100+j,n:j,wing:"right",cx:WLEN+WT/2,cy:g.y1+WT+(j+.5)*WP,ax:"x",s:-1,w:WT,h:WP});   // rechter Flügel = Rettungsdienst
   if(st.mod.pad)c.push({kind:"pad",slot:900,n:99,cx:g.xl-8.5,cy:g.y1+3,w:5,h:5,ax:"y",s:1,wing:"court"});
   return c;
 }
@@ -1680,9 +1678,9 @@ function drawWV(){
   const bld=WV.build&&WV.build.st===st.id&&performance.now()<WV.build.until?WV.build:null;
   const c=WV.cx;c.setTransform(dpr,0,0,dpr,0,0);const cw=r.width,ch=r.height;
   const g=wGeo(st),{nL,nR,y1,L1,xl,xr,ry1}=g,n1=g.n1,yF=y1+WT;     // yF: Vorderkante des hinteren Flügels
-  const nB=fwc.length,spots=Math.min(72,4+Math.round(nB*1.6)),cols=Math.min(8,spots),rows=Math.ceil(spots/cols),RP=2.1,px0=(g.nRD?g.rx1+1.6:xr+4.8),pxe=px0+cols*1.1,pyb=-rows*RP-.4;   // Parkplatz: wächst automatisch, später in mehreren Reihen
+  const nB=fwc.length,spots=Math.min(72,4+Math.round(nB*1.6)),cols=Math.min(8,spots),rows=Math.ceil(spots/cols),RP=2.1,px0=xr+4.8,pxe=px0+cols*1.1,pyb=-rows*RP-.4;   // Parkplatz: wächst automatisch, später in mehreren Reihen
   if(WV.fit){
-    const x0=Math.min(xl-8.2,st.mod.pad?xl-11.5:1e9),x1=g.nRD?g.rx1+1:Math.min(pxe+.8,xr+4.5),pts=[[x0,y1-1,0],[x1,y1-1,0],[x1,ry1+1,0],[x0,ry1+1,0],[xl-3,y1,6.5],[xr+3.8,y1,0],[xr+.5,yF+nR*WP+1,0],[xl-.5,yF+nL*WP+1,0]];
+    const x0=Math.min(xl-8.2,st.mod.pad?xl-11.5:1e9),x1=Math.min(pxe+.8,xr+4.5),pts=[[x0,y1-1,0],[x1,y1-1,0],[x1,ry1+1,0],[x0,ry1+1,0],[xl-3,y1,6.5],[xr+3.8,y1,0],[xr+.5,yF+nR*WP+1,0],[xl-.5,yF+nL*WP+1,0]];
     WV.S=1;WV.ox=0;WV.oy=0;let ax0=1e9,ax1=-1e9,ay0=1e9,ay1=-1e9;pts.forEach(([x,y,z])=>{const q=wIso(x,y,z);ax0=Math.min(ax0,q[0]);ax1=Math.max(ax1,q[0]);ay0=Math.min(ay0,q[1]);ay1=Math.max(ay1,q[1]);});
     const S=Math.max(9,Math.min(46,Math.min(cw*1.0/(ax1-ax0),ch*.9/(ay1-ay0))));WV.S=S;WV.ox=cw/2-((ax0+ax1)/2)*S;WV.oy=ch/2-((ay0+ay1)/2)*S;WV.fit=false;}
   c.fillStyle="#b9d27f";c.fillRect(0,0,cw,ch);
@@ -1697,13 +1695,12 @@ function drawWV(){
   c.strokeStyle="#e9e3c8";c.lineWidth=2;c.setLineDash([WV.S*.6,WV.S*.6]);c.beginPath();let a0=wIso(GB[0],ry1/2,0),b0=wIso(GB[2],ry1/2,0);c.moveTo(a0[0],a0[1]);c.lineTo(b0[0],b0[1]);c.stroke();c.setLineDash([]);
   const ln0=(a,b)=>{const p=wIso(a[0],a[1],0),q=wIso(b[0],b[1],0);c.beginPath();c.moveTo(p[0],p[1]);c.lineTo(q[0],q[1]);c.stroke();};
   // Hof / Vorplatz bis zur Straße
-  const xa0=xl-(nL?0:.3),xa1=g.nRD?g.rx1+.4:xr+(nR?0:.5);
+  const xa0=xl-(nL?0:.3),xa1=xr+(nR?0:.5);
   wquad(c,[wIso(xa0,yF,0),wIso(xa1,yF,0),wIso(xa1,0,0),wIso(xa0,0,0)],"#6a6d75");
   c.strokeStyle="rgba(0,0,0,.09)";c.lineWidth=1;for(let gx=Math.ceil(xa0/WP)*WP;gx<xa1;gx+=WP)ln0([gx,yF],[gx,0]);for(let gy=0;gy>yF;gy-=WP)ln0([xa0,gy],[xa1,gy]);
   // Haltelinien vor den Toren
   c.strokeStyle="#e8c83a";c.lineWidth=1.5;const ln=(a,b)=>{const p=wIso(a[0],a[1],0),q=wIso(b[0],b[1],0);c.beginPath();c.moveTo(p[0],p[1]);c.lineTo(q[0],q[1]);c.stroke();};
   for(let k=0;k<n1;k++)ln([k*WP+.1,yF+.4],[k*WP+WP-.1,yF+.4]);
-  for(let k=0;k<g.nRD;k++)ln([g.rx0+k*WP+.1,yF+.4],[g.rx0+k*WP+WP-.1,yF+.4]);
   for(let k=0;k<nL;k++)ln([.4,yF+k*WP+.1],[.4,yF+k*WP+WP-.1]);
   for(let k=0;k<nR;k++)ln([WLEN-.4,yF+k*WP+.1],[WLEN-.4,yF+k*WP+WP-.1]);
   // Hubschrauberlandeplatz
@@ -1715,7 +1712,7 @@ function drawWV(){
   c.strokeStyle="rgba(240,240,230,.75)";c.lineWidth=1;for(let r=0;r<rows;r++){for(let k=0;k<=cols;k++)ln([px0+k*1.1-.05,-r*RP-.2],[px0+k*1.1-.05,-(r+1)*RP+.1]);}
   // Böden
   const floor=(x0,y0,x1,y1b)=>wquad(c,[wIso(x0,y0,0),wIso(x1,y0,0),wIso(x1,y1b,0),wIso(x0,y1b,0)],"#d6cfc0");
-  floor(0,y1,L1,yF);if(g.nRD)floor(g.rx0,y1,g.rx1,yF);
+  floor(0,y1,L1,yF);
   if(nL){floor(-WT,y1,0,yF);floor(-WT,yF,0,yF+nL*WP);}
   if(nR){floor(WLEN,y1,WLEN+WT,yF);floor(WLEN+WT-WT,yF,WLEN+WT,yF+nR*WP);}
   const items=[];
@@ -1736,14 +1733,8 @@ function drawWV(){
   if(nL){for(let k=0;k<nL+Math.round(WT/WP);k++){const a=y1+k*WP,b=Math.min(yF+nL*WP,a+WP);if(b<=a)break;add(-WT+(a+b)/2,()=>{wbox(c,-WT,a,-WT+.22,b,0,H,WC,RC);wquad(c,[wIso(-WT+.22,a+.35,1.0),wIso(-WT+.22,b-.35,1.0),wIso(-WT+.22,b-.35,1.5),wIso(-WT+.22,a+.35,1.5)],"#3d5a73");});}
     add(-WT/2+yF+nL*WP,()=>wbox(c,-WT,yF+nL*WP-.1,0,yF+nL*WP+.1,0,.07,WC,RC));}
   else add(.2+yF/2,()=>wbox(c,-.1,y1,.1,yF,0,.07,WC,RC));
-  if(nR){for(let k=0;k<nR+Math.round(WT/WP);k++){const a=y1+k*WP,b=Math.min(yF+nR*WP,a+WP);if(b<=a)break;add(WLEN+WT+(a+b)/2,()=>wbox(c,WLEN+WT-.22,a,WLEN+WT,b,0,.07,WC,RC));}
-    add(WLEN+WT/2+yF+nR*WP,()=>wbox(c,WLEN,yF+nR*WP-.1,WLEN+WT,yF+nR*WP+.1,0,.07,WC,RC));}
-  // Rettungsdienst-Flügel (eigenes Gebäude, blaue Absetzung)
-  if(g.nRD){const RB="#2a6fb8",a0=g.rx0,a1=g.rx1;
-    add((a0+a1)/2+y1+.1,()=>{wbox(c,a0,y1,a1,y1+.22,0,H,WC,RB);for(let k=0;k<g.nRD;k++){const a=a0+k*WP;wquad(c,[wIso(a+.35,y1+.22,1.0),wIso(a+WP-.35,y1+.22,1.0),wIso(a+WP-.35,y1+.22,1.5),wIso(a+.35,y1+.22,1.5)],"#3d5a73");}});
-    add(a0+(y1+yF)/2,()=>wbox(c,a0-.1,y1,a0+.1,yF,0,H*.6,WC,RB));add(a1+(y1+yF)/2,()=>wbox(c,a1-.1,y1,a1+.1,yF,0,H*.6,WC,RB));
-    for(let k=0;k<=g.nRD;k++)add(a0+k*WP+yF+.05,()=>wbox(c,a0+k*WP-.07,yF-.12,a0+k*WP+.07,yF,0,.45,"#d9d2c2"));
-    {const [lx,ly]=wIso((a0+a1)/2,y1+.1,H+.5);c.fillStyle="#2a6fb8";c.beginPath();c.roundRect(lx-34,ly-9,68,16,8);c.fill();c.fillStyle="#fff";c.font="700 10px system-ui";c.textAlign="center";c.fillText("Rettungsdienst",lx,ly+3);}}
+  if(nR){for(let k=0;k<nR+Math.round(WT/WP);k++){const a=y1+k*WP,b=Math.min(yF+nR*WP,a+WP);if(b<=a)break;add(WLEN+WT+(a+b)/2,()=>wbox(c,WLEN+WT-.22,a,WLEN+WT,b,0,.07,WC,"#2a6fb8"));}
+    add(WLEN+WT/2+yF+nR*WP,()=>wbox(c,WLEN,yF+nR*WP-.1,WLEN+WT,yF+nR*WP+.1,0,.07,WC,"#2a6fb8"));}
   // Zwischenpfosten nur niedrig, damit die Fahrzeuge nicht verdeckt werden
   for(let k=0;k<=n1;k++)add(k*WP+yF+.05,()=>wbox(c,k*WP-.07,yF-.12,k*WP+.07,yF,0,.45,"#d9d2c2"));
   for(let k=1;k<=nL;k++)add(yF+k*WP,()=>wbox(c,-.12,yF+k*WP-.07,0,yF+k*WP+.07,0,.45,"#d9d2c2"));
@@ -2025,7 +2016,7 @@ function catchUp(sec){
 
 
 /* ============ PWA / AUTO-UPDATE ============ */
-const BUILD="11-30 12:21 UTC";
+const BUILD="11-30 12:25 UTC";
 let pendingReload=false;
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&G)save();});window.addEventListener('pagehide',()=>{if(G)save();});
 if("serviceWorker" in navigator && /^https?:$/.test(location.protocol)){
