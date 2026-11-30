@@ -847,7 +847,18 @@ function pip(lat,lon,ring){let c=false;for(let i=0,j=ring.length-1;i<ring.length
 function countryOf(lat,lon){for(const k of ["LU","BE","FR","DE"])for(const r of GEO[k])if(pip(lat,lon,r))return k;return null;}
 function nearestPlace(lat,lon){let b=null,bd=1e9;for(const p of PLACES){if(p[4]!=="n")continue;const d=hav([lat,lon],[p[1],p[2]]);if(d<bd){bd=d;b=p;}}return [b,bd];}
 function stationPos(st){return [st.lat,st.lon];}
-const fmtMin = s => { const m=Math.max(1,Math.round(s/60)); return m+" min"; };
+const fmtT = s => { s=Math.max(0,Math.round(s)); return Math.floor(s/60)+":"+String(s%60).padStart(2,"0"); };   // m:ss wie im Leitstellenspiel
+const fmtMin = s => fmtT(s)+" Min.";
+// Restdauer des Einsatzes (Sekunden) oder null, wenn gerade niemand arbeitet
+function incLeft(i){if(!i.revealed||i.durSec===undefined)return null;const r=i.vehicles.length?workRate(i):0;if(r<=0)return null;return Math.max(0,(i.durSec-(i.wrk||0))/r);}
+function incTimeLine(i){
+  if(i.phase==="new")return "";
+  const en=i.vehicles.map(id=>G.vehicles.find(v=>v.id===id)).filter(v=>v&&v.state===3&&v.path);
+  const eta=en.length?Math.min(...en.map(v=>v.path.t0+v.path.delay+v.path.dur-G.t)):null;
+  let h="";
+  if(eta!==null)h+=`🚒 Anfahrt noch <b data-ieta="${i.id}"></b> `;
+  if(i.revealed){const l=incLeft(i);h+=l===null?`⏳ Einsatzdauer: <b>wartet auf Kräfte</b>`:`⏳ Einsatzdauer noch <b data-irest="${i.id}"></b>`;}
+  return `<div class="t2" style="margin-top:4px">${h}</div>`;}
 const CTAG={LU:"",BE:" · Belgien",FR:" · Frankreich",DE:" · Deutschland"};
 
 /* ============ SPIELZUSTAND ============ */
@@ -1472,11 +1483,11 @@ function renderInc(){
     <div class="t2" style="margin-top:8px">${(inc.calls||[inc.call]).map((c,i)=>`📞 ${i?"Weiterer Anruf":"Anruf"}: „${c}“`).join("<br>")}</div>${ctxChips(inc)}`;
     if(inc.revealed)h+=`<div style="margin-top:6px">📻 <b>Meldung Gruppenführer:</b> ${inc.truth.lage}</div><div style="margin-top:4px">${needRows(inc)}</div>`;
     else h+=`<div class="t2" style="margin-top:6px">Noch keine Rückmeldung von der Einsatzstelle. Welche Fahrzeuge du schickst, entscheidest du – der Anruf kann falsch oder unvollständig sein. Der erste Gruppenführer meldet die Lage.</div>`;
-    h+=escLine(inc);
+    h+=escLine(inc)+incTimeLine(inc);
     if(inc.phase==="work")h+=`<div class="bar" style="margin-top:8px"><i data-prog="${inc.id}"></i></div><div class="t2" style="margin-top:4px">Belohnung: ${inc.rew} ₡</div>`;
     else h+=`<div class="t2" style="margin-top:4px">Belohnung: ${inc.rew} ₡</div>`;
     h+=`</div>`;
-    if(assigned.length){h+=`<h3>Eingesetzte Fahrzeuge</h3><div class="card" style="padding:4px 10px">`+assigned.map(v=>`<div class="cand">${vSvg(v.type,64,30)}<div class="sp"><div>${vName(v)}</div><div class="t2">${stOf(v).name}</div><div class="t2"><div class="t2">${stateName(v)}${v.state===3?` · <span data-eta="${v.id}"></span>`:""}</div></div>${inc.phase!=="work"?`<button class="btn sm" data-act="release" data-id="${v.id}">Zurück</button>`:""}</div>`).join("")+`</div>`;}
+    if(assigned.length){h+=`<h3>Eingesetzte Fahrzeuge</h3><div class="card" style="padding:4px 10px">`+assigned.map(v=>`<div class="cand">${vSvg(v.type,64,30)}<div class="sp"><div>${vName(v)}</div><div class="t2">${stOf(v).name} · ${stateName(v)}${v.state===3?` · <span data-eta="${v.id}"></span>`:""}</div></div>${inc.phase!=="work"?`<button class="btn sm" data-act="release" data-id="${v.id}">Zurück</button>`:""}</div>`).join("")+`</div>`;}
     if(inc.phase!=="work"){
       const cands=candidates(inc);
       h+=`<h3>${missing||!inc.revealed?"Fahrzeuge alarmieren":"Verstärkung nachfordern"}</h3><div class="card" style="padding:4px 10px">`;
@@ -1490,7 +1501,7 @@ function renderInc(){
   h+=`<div class="t2" style="margin-bottom:8px">Fahrzeuge: <b>${free}</b> frei · <b>${G.vehicles.length-free}</b> im Einsatz · erledigte Einsätze: <b>${G.done}</b> · Unterhalt: <b>${upkeepRate()} ₡/Std.</b></div>`;
   if(!G.incidents.length)h+=`<div class="card t2">Keine laufenden Einsätze. Der nächste Notruf kommt bestimmt …<br>Tipp: Mit mehr Fahrzeugen kommen auch größere Einsätze.</div>`;
   for(const i of G.incidents){h+=`<div class="card tap" data-act="open" data-id="${i.id}"><div class="row"><div class="ico">${i.sc.i}</div><div class="sp"><div class="t1">${i.sc.n}</div><div class="t2">${i.label}</div></div>
-    <div style="text-align:right"><span class="chip ${i.phase==="new"?"new":i.phase==="active"?"act":"wrk"}">${i.phase==="new"?"Neu":i.phase==="active"?"Läuft":"Abarbeitung"}</span><div class="t2">${i.vehicles.length} Fzg.</div></div></div>${escLine(i)}</div>`;}
+    <div style="text-align:right"><span class="chip ${i.phase==="new"?"new":i.phase==="active"?"act":"wrk"}">${i.phase==="new"?"Neu":i.phase==="active"?"Läuft":"Abarbeitung"}</span><div class="t2">${i.vehicles.length} Fzg.</div></div></div>${escLine(i)}${incTimeLine(i)}</div>`;}
   return h;
 }
 const MODS={
@@ -2027,6 +2038,8 @@ function makeSig(){
 function tickUi(){
   $("#credits").textContent="₡ "+Math.floor(G.credits).toLocaleString("de-DE");
   document.querySelectorAll("[data-eta]").forEach(e=>{const v=G.vehicles.find(x=>x.id==e.dataset.eta);if(v&&v.path){const left=v.path.t0+v.path.delay+v.path.dur-G.t;e.textContent="noch "+fmtMin(left);}});
+  document.querySelectorAll("[data-irest]").forEach(e=>{const i=incOf(+e.dataset.irest),l=i&&incLeft(i);e.textContent=l?fmtT(l):"0:00";});
+  document.querySelectorAll("[data-ieta]").forEach(e=>{const i=incOf(+e.dataset.ieta);if(!i)return;let m=1e9;for(const id of i.vehicles){const v=G.vehicles.find(x=>x.id===id);if(v&&v.state===3&&v.path)m=Math.min(m,v.path.t0+v.path.delay+v.path.dur-G.t);}e.textContent=m<1e9?fmtT(m):"";});
   document.querySelectorAll("[data-esc]").forEach(e=>{const i=incOf(+e.dataset.esc);if(i){const tm=incTier(i),l=Math.max(0,(i.esc?2:1)*tm*60-(G.t-i.born));e.textContent=Math.floor(l/60)+":"+String(Math.floor(l%60)).padStart(2,"0");}});
   document.querySelectorAll("[data-prog]").forEach(e=>{const i=incOf(+e.dataset.prog);if(i)e.style.width=Math.min(100,(i.wrk!==undefined?i.wrk:G.t-i.workStart)/i.durSec*100)+"%";});
 }
@@ -2188,7 +2201,7 @@ function catchUp(sec){
 
 
 /* ============ PWA / AUTO-UPDATE ============ */
-const BUILD="11-30 14:22 UTC";
+const BUILD="11-30 14:29 UTC";
 let pendingReload=false;
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&G)save();});window.addEventListener('pagehide',()=>{if(G)save();});
 if("serviceWorker" in navigator && /^https?:$/.test(location.protocol)){
