@@ -1965,7 +1965,7 @@ function catchUp(sec){
 
 
 /* ============ PWA / AUTO-UPDATE ============ */
-const BUILD="11-30 10:01 UTC";
+const BUILD="11-30 10:06 UTC";
 let pendingReload=false;
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&G)save();});window.addEventListener('pagehide',()=>{if(G)save();});
 if("serviceWorker" in navigator && /^https?:$/.test(location.protocol)){
@@ -1995,8 +1995,21 @@ window.addEventListener("resize",()=>{resize();});
 if(window.ResizeObserver)new ResizeObserver(()=>resize()).observe($("#mapwrap"));
 if(window.visualViewport)visualViewport.addEventListener("resize",()=>resize());
 resize();
-loadRoads().then(loadOsmRoads);loadPoi();
-if(load()){UI.wv=G.stations[0].id;renderSpeeds();fitView();}else{renderSpeeds();fitView();showStart();}
+// Fahrwege neu auf das Straßennetz legen (Restzeit bleibt gleich), z. B. wenn das Netz erst nach dem Laden bereit war
+function rerouteAll(onlyMissing){
+  if(!G||!ROAD.ok)return;
+  for(const v of G.vehicles){const o=v.path;if(!o||TYPES[v.type].air||(onlyMissing&&o.pts))continue;
+    if(v.state!==1&&v.state!==3&&v.state!==7)continue;
+    const left=o.t0+o.delay+o.dur-G.t;if(left<=0)continue;
+    const dl=Math.max(0,o.t0+o.delay-G.t),from=vPos(v),rp=roadPath(from,o.to);
+    if(rp)v.path={from,to:o.to,t0:G.t,delay:dl,dur:Math.max(5,left-dl),pts:rp.pts,ct:rp.ct};}
+  sig="";
+}
+loadPoi();
+loadRoads().then(()=>{
+  if(load()){UI.wv=G.stations[0].id;renderSpeeds();fitView();}else{renderSpeeds();fitView();showStart();}
+  loadOsmRoads().then(()=>rerouteAll(false));
+});
 window.__G=()=>G; window.__step=step;
 requestAnimationFrame(frame);
 </script>
