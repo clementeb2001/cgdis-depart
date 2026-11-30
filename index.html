@@ -621,6 +621,46 @@ const SC = [
  {id:"pkwtunnel",n:"Verkehrsunfall mit Einklemmung",i:"🚧",w:5,call:"Auto gegen Baum, Fahrer sitzt noch drin und stöhnt.",
   base:{lage:"Fahrer eingeklemmt, Fahrzeug stabil.",need:{H:1,R:1,S:1},dur:[18,28],rew:300},
   up:[{p:.2,lage:"Fahrzeug brennt, zwei Personen eingeklemmt.",need:{H:1,L:1,R:2,S:1,E:1},dur:[26,38],rew:540}]},
+ // ---- Erweiterung 4: mehr Rettungsdienst ----
+ {id:"herz",n:"Herzinfarkt-Verdacht",i:"💔",w:5,call:"Mein Vater hat einen Druck auf der Brust, der in den Arm ausstrahlt!",
+  base:{lage:"Akutes Koronarsyndrom, Patient ansprechbar.",need:{R:1,S:1},dur:[14,22],rew:170},
+  up:[{p:0.15,lage:"Kreislaufstillstand, Reanimation läuft.",need:{R:2,S:1},dur:[18,28],rew:320}]},
+ {id:"schlag",n:"Schlaganfall-Verdacht",i:"🧠",w:4,call:"Meine Frau kann plötzlich nicht mehr richtig sprechen, ihr Gesicht hängt schief.",
+  base:{lage:"Verdacht auf Schlaganfall, zeitkritisch, Stroke Unit informiert.",need:{R:1,S:1},dur:[12,20],rew:180}},
+ {id:"krampf",n:"Krampfanfall",i:"⚡",w:5,call:"Mein Kollege liegt am Boden und zuckt am ganzen Körper!",
+  base:{lage:"Epileptischer Anfall, Patient wird wieder ansprechbar.",need:{R:1},dur:[8,14],rew:90},
+  up:[{p:0.15,lage:"Status epilepticus, Notarzt nachgefordert.",need:{R:1,S:1},dur:[14,22],rew:200}]},
+ {id:"allergie",n:"Allergische Reaktion",i:"🐝",w:4,call:"Er wurde von einer Wespe gestochen und schwillt im Gesicht an, er bekommt schlecht Luft.",
+  base:{lage:"Anaphylaktische Reaktion, Adrenalin gegeben.",need:{R:1,S:1},dur:[10,16],rew:150},
+  down:{p:0.35,lage:"Nur lokale Reaktion, Kühlung und Beobachtung.",need:{R:1},dur:[5,8],rew:70}},
+ {id:"zucker",n:"Unterzuckerung",i:"🍬",w:6,call:"Mein Mann ist Diabetiker, er ist verwirrt und schwitzt stark.",
+  base:{lage:"Hypoglykämie, nach Gabe von Glukose ansprechbar.",need:{R:1},dur:[8,12],rew:80}},
+ {id:"kindfieber",n:"Kind mit Fieberkrampf",i:"👶",w:4,call:"Mein kleiner Sohn hat 40 Fieber und ist plötzlich ganz steif geworden!",
+  base:{lage:"Fieberkrampf, Kind wird kinderärztlich vorgestellt.",need:{R:1},dur:[8,14],rew:100},
+  up:[{p:0.1,lage:"Kind bewusstlos, Notarzt nötig.",need:{R:1,S:1},dur:[14,22],rew:240}]},
+ {id:"intox",n:"Alkohol- und Drogenintoxikation",i:"🍺",w:5,call:"Vor der Bar liegt jemand und reagiert nicht richtig, er hat wohl viel getrunken.",
+  base:{lage:"Intoxikierte Person, stabiler Kreislauf, Transport.",need:{R:1},dur:[8,14],rew:75},
+  up:[{p:0.12,lage:"Atemdepression, Notarzt nachgefordert.",need:{R:1,S:1},dur:[14,22],rew:190}]},
+ {id:"arbeitsunfall",n:"Arbeitsunfall",i:"🦺",w:4,call:"Auf der Baustelle ist ein Kollege von der Leiter gefallen, sein Bein sieht komisch aus.",
+  base:{lage:"Fraktur Unterschenkel, Schienung und Transport.",need:{R:1},dur:[10,16],rew:110},
+  up:[{p:0.2,lage:"Schwere Verletzungen, Notarzt nachgefordert.",need:{R:1,S:1},dur:[16,24],rew:230}]},
+ {id:"sport",n:"Sportunfall",i:"⚽",w:5,call:"Beim Fußballspiel ist ein Spieler schwer gestürzt und schreit vor Schmerzen.",
+  base:{lage:"Knieverletzung, Transport in sitzender Position.",need:{R:1},dur:[8,12],rew:85},
+  up:[{p:0.1,lage:"Kopfverletzung, Spieler eingetrübt.",need:{R:1,S:1},dur:[14,22],rew:210}]},
+ {id:"verbruehung",n:"Verbrühung Kind",i:"♨️",w:3,call:"Mein Kind hat sich mit heißem Wasser verbrüht, die Haut ist ganz rot und es schreit.",
+  base:{lage:"Verbrühung 2. Grades, Kühlung und Kinderklinik.",need:{R:1},dur:[8,14],rew:110}},
+ {id:"biss",n:"Tierbiss",i:"🐕",w:3,call:"Ein Hund hat unser Kind gebissen, die Wunde blutet stark.",
+  base:{lage:"Bisswunde, Druckverband, Transport.",need:{R:1},dur:[8,12],rew:85}},
+ {id:"bewusstlos",n:"Bewusstlose Person auf der Straße",i:"😵",w:4,call:"Hier liegt jemand auf dem Gehweg und rührt sich nicht!",
+  base:{lage:"Person bewusstlos, Atmung vorhanden, stabile Seitenlage.",need:{R:1,S:1},dur:[10,18],rew:160},
+  up:[{p:0.2,lage:"Reanimationspflichtig, Reanimation durch Ersthelfer begonnen.",need:{R:2,S:1},dur:[18,28],rew:320}]},
+ {id:"verlegung",n:"Intensivverlegung",i:"🛏️",w:2,call:"Patient muss zwischen den Krankenhäusern verlegt werden, intensivpflichtig.",
+  base:{lage:"Verlegung mit Notarztbegleitung.",need:{Z:1,S:1},dur:[18,28],rew:260}},
+ {id:"pflegeheim",n:"Notfall im Pflegeheim",i:"🏥",w:4,call:"Im Pflegeheim ist eine Bewohnerin kollabiert, bitte schnell kommen!",
+  base:{lage:"Bewohnerin ansprechbar, Verdacht auf Lungenentzündung.",need:{R:1},dur:[10,16],rew:95},
+  up:[{p:0.15,lage:"Bewohnerin reanimationspflichtig.",need:{R:1,S:1},dur:[16,24],rew:260}]},
+ {id:"vutr",n:"Verkehrsunfall mit Fußgänger",i:"🚶",w:3,call:"Eine Frau wurde auf dem Zebrastreifen angefahren, sie liegt auf der Straße.",
+  base:{lage:"Fußgängerin leicht verletzt, Wirbelsäule wird immobilisiert.",need:{R:1,S:1},dur:[12,20],rew:190}},
  // ---- Erweiterung 3: weitere Alltagseinsätze ----
  {id:"ladung",n:"Verlorene Ladung auf der Fahrbahn",i:"📦",w:5,call:"Von einem LKW sind Paletten auf die Straße gefallen, Autos müssen ausweichen.",
   base:{lage:"Paletten und Folie auf zwei Fahrstreifen, Straße wird geräumt.",need:{L:1},dur:[10,16],rew:80},
@@ -1023,7 +1063,7 @@ const LOCMAP={mull:["road:res"],bma:["industrial","mall","school","hotel","nursi
  oberleitung:["road:main"],geburt:["apartments","house","road:res"],fussgaenger:["road:main"],landeplatz:["sport","farmland"],tunnel:["tunnel"],
  rauchmelder:["apartments","house"],balkon:["apartments"],trockner:["apartments","house"],gartenhuette:["house"],fettbrand:["hotel","mall"],pelletheizung:["house"],trafo:["road:any"],kita:["school"],sporthalle:["sport"],chlor:["sport"],
  silo:["farm"],biogas:["farm"],motorrad:["road:rural","road:main"],graben:["road:rural"],autofluss:["river"],wohnmobil:["road:any"],rohrbruch:["road:res"],tgwasser:["parking_ug"],kindauto:["parking_multi","mall","road:res"],
- gleisbrand:["rail"],ladung:["road:main"],wild:["road:rural"],holzstapel:["farm","forest"],kellerbrand:["apartments","house"],atemnot:["apartments","house","road:res"],kuh:["farm"],gasflasche:["house","apartments"],kollaps:["sport","road:res"],bagger:["construction"],feuerwerk:["sport","farmland"],grillhuette:["forest"],forstunfall:["forest"],wanderer:["climb","forest"],ldkw:["road:main"]};
+ gleisbrand:["rail"],herz:["apartments","house","road:res"],schlag:["apartments","house","road:res"],krampf:["apartments","house","industrial"],allergie:["house","apartments","road:res"],zucker:["apartments","house"],kindfieber:["apartments","house"],intox:["hotel","mall","road:res"],arbeitsunfall:["construction","industrial"],sport:["sport"],verbruehung:["apartments","house"],biss:["house","road:res"],bewusstlos:["road:res","mall"],verlegung:["hospital"],pflegeheim:["nursing"],vutr:["road:main"],ladung:["road:main"],wild:["road:rural"],holzstapel:["farm","forest"],kellerbrand:["apartments","house"],atemnot:["apartments","house","road:res"],kuh:["farm"],gasflasche:["house","apartments"],kollaps:["sport","road:res"],bagger:["construction"],feuerwerk:["sport","farmland"],grillhuette:["forest"],forstunfall:["forest"],wanderer:["climb","forest"],ldkw:["road:main"]};
 const POILBL={hotel:"Hotel",school:"Schule",hospital:"Krankenhaus",nursing:"Altenheim",mall:"Einkaufszentrum"};
 function roadLoc(kind,st,rad){
   const R=ROAD;if(!R.ok)return null;
@@ -1092,6 +1132,7 @@ function extraCalls(sc,truth){
   const out=[];let t=rnd(40,90);for(let i=0;i<k;i++){out.push({at:t,text:pool[i%pool.length]});t+=rnd(40,100);}
   return out;
 }
+const rdW=s=>{const k=Object.keys(s.base.need);return k.length&&k.every(x=>"RSZ".includes(x))?1.8:1;};   // reine Rettungsdiensteinsätze häufiger (im echten Dienst die Mehrheit)
 function spawnIncident(opt){
   opt=opt||{};
   const wait=G.incidents.filter(i=>i.phase==="new"&&!i.vehicles.length).length;   // unbearbeitete Notrufe: Liste füllt sich nur bis zu einem Limit
@@ -1099,8 +1140,8 @@ function spawnIncident(opt){
   if(opt.ids&&G.incidents.length>=48) return;
   const ok=SC.filter(s=>(!opt.ids||opt.ids.includes(s.id))&&canDo(s.base.need)&&hasLoc(s));
   if(!ok.length) return;
-  let tot=ok.reduce((a,s)=>a+s.w,0),r=Math.random()*tot,sc=ok[0];
-  for(const s of ok){r-=s.w;if(r<=0){sc=s;break;}}
+  let tot=ok.reduce((a,s)=>a+s.w*rdW(s),0),r=Math.random()*tot,sc=ok[0];
+  for(const s of ok){r-=s.w*rdW(s);if(r<=0){sc=s;break;}}
   let truth=sc.base, r2=Math.random(), acc=0;
   const variants=[]; if(sc.down)variants.push(sc.down); (sc.up||[]).forEach(u=>variants.push(u));
   for(const v of variants){acc+=v.p; if(r2<acc){ if(canDo(v.need)) truth=v; break; }}
@@ -2143,7 +2184,7 @@ function catchUp(sec){
 
 
 /* ============ PWA / AUTO-UPDATE ============ */
-const BUILD="11-30 13:59 UTC";
+const BUILD="11-30 14:04 UTC";
 let pendingReload=false;
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&G)save();});window.addEventListener('pagehide',()=>{if(G)save();});
 if("serviceWorker" in navigator && /^https?:$/.test(location.protocol)){
