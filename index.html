@@ -298,11 +298,11 @@ const TYPES = {
  GIS:  {n:"GIS",   long:"GIS NRBC (Chemie/Dekon)",           price:2400, col:"#b0b030", spd:.95, large:1, grp:"FW"},
  GRIMP:{n:"GRIMP", long:"GRIMP Höhenrettung (GW-HRET)",      price:1900, col:"#c26a8a", spd:1.0,  grp:"FW"},
  KRAN: {n:"Kran",  long:"Kranwagen",                         price:2000, col:"#777777", spd:.85, large:1, grp:"FW"},
- ABRUEST:{n:"AB-Rüst",long:"WLF + AB Rüst",                  price:1400, col:"#9a4a4a", spd:.9,  large:1, grp:"AB"},
- ABSCHL:{n:"AB-Schl",long:"WLF + AB Schlauch (Wasserförderung)",price:1200,col:"#4a7a9a",spd:.9, large:1, grp:"AB"},
- ABWALD:{n:"AB-Wald",long:"WLF + AB Waldbrand",              price:1300, col:"#3a7a4a", spd:.9,  large:1, grp:"AB"},
- ABHW: {n:"AB-HW", long:"WLF + AB Hochwasser",               price:1200, col:"#3a6ab0", spd:.9,  large:1, grp:"FW"},
- ABMANV:{n:"AB-MANV",long:"WLF + AB MANV/Betreuung",         price:1500, col:"#3a9a7a", spd:.9,  large:1, grp:"AB"},
+ ABRUEST:{n:"AB-Rüst",long:"Abrollbehälter Rüst",price:600, col:"#9a4a4a", spd:.9,  large:1, grp:"AB"},
+ ABSCHL:{n:"AB-Schlauch",long:"Abrollbehälter Schlauch (Wasserförderung)",price:600,col:"#4a7a9a",spd:.9, large:1, grp:"AB"},
+ ABWALD:{n:"AB-Waldbrand",long:"Abrollbehälter Waldbrand",price:700, col:"#3a7a4a", spd:.9,  large:1, grp:"AB"},
+ ABHW: {n:"AB-HW", long:"Abrollbehälter Hochwasser",price:600, col:"#3a6ab0", spd:.9,  large:1, grp:"AB"},
+ ABMANV:{n:"AB-MANV/Betreuung",long:"Abrollbehälter MANV/Betreuung",price:800, col:"#3a9a7a", spd:.9,  large:1, grp:"AB"},
  RTW:  {n:"RTW",   long:"Rettungswagen (RTW)",               price:600,  col:"#3a8f5c", spd:1.1,  grp:"RD"},
  SRTW: {n:"SRTW",  long:"Schwerlast-RTW (SRTW)",             price:1100, col:"#2f7a50", spd:1.0,  grp:"RD"},
  SAMU: {n:"SAMU",  long:"Notarzt (SAMU)",                    price:900,  col:"#2f7fc4", spd:1.15, grp:"RD"},
@@ -311,22 +311,22 @@ const TYPES = {
 
 // Fahrzeugdaten im CGDIS-Stil: crew=Besatzung (Führer:Mannschaft), tank/gear=Besonderheit, rdy=Wiederbereitschaft nach Einsatz (s), kind=Silhouette
 const VSPEC = {
- LF:{crew:"1:5",gear:"2000 L Wasser · Atemschutz",rdy:90,kind:"lf"},
- HLF:{crew:"1:5",gear:"2000 L Wasser + 200 L Schaum · Hydraulisches Rettungsgerät",rdy:100,kind:"hlf"},
- TLF:{crew:"1:2",gear:"Großtank 2000 L (Waldbrand/Wassertransport)",rdy:130,kind:"tlf"},
- TLFW:{crew:"1:2",gear:"Wasserträger 5000 L",rdy:150,kind:"tlf"},
- DLK:{crew:"1:2",gear:"Drehleiter 32 m · Höhenrettung",rdy:140,kind:"dlk"},
+ LF:{crew:"1:5",gear:"Pumpe · 2000 L Wasser + Schaummittel · Atemschutz · Rettungssatz",rdy:90,kind:"lf"},
+ HLF:{crew:"1:5",gear:"2000 L Wasser + 200 L Schaum · Hydr. Rettungsgerät · Atemschutz · Beleuchtung",rdy:100,kind:"hlf"},
+ TLF:{crew:"1:2",gear:"Tank 2000 L + Schaum · Hochleistungspumpe · Atemschutz",rdy:130,kind:"tlf"},
+ TLFW:{crew:"1:2",gear:"Wasserträger 5000 L · Schaum · Schnellangriff",rdy:150,kind:"tlf"},
+ DLK:{crew:"1:2",gear:"Drehleiter 32 m · Rettungskorb · Wenderohr · Höhenrettung",rdy:140,kind:"dlk"},
  ELW:{crew:"1:2",gear:"Einsatzleitung · Funk · Lagekarte",rdy:60,kind:"elw"},
  GWARI:{crew:"1:2",gear:"Atemschutz-Logistik · Füllstation",rdy:150,kind:"gw"},
  GWGEF:{crew:"1:2",gear:"Gefahrgut · Umwelt · Auffangwannen",rdy:200,kind:"gw"},
  GIS:{crew:"1:3",gear:"Spezialeinheit NRBC · Dekon · Messtechnik",rdy:240,kind:"gw"},
  GRIMP:{crew:"1:3",gear:"Höhen- und Tiefenrettung · Seiltechnik",rdy:180,kind:"gw"},
  KRAN:{crew:"1:1",gear:"Kranwagen · schwere Bergung",rdy:200,kind:"kran"},
- ABRUEST:{crew:"1:1",gear:"Wechsellader · Abrollbehälter Rüst",rdy:180,kind:"wlf"},
- ABSCHL:{crew:"1:1",gear:"Wechsellader · Abrollbehälter Schlauch",rdy:180,kind:"wlf"},
- ABWALD:{crew:"1:1",gear:"Wechsellader · Abrollbehälter Waldbrand",rdy:180,kind:"wlf"},
- ABHW:{crew:"1:1",gear:"Wechsellader · Abrollbehälter Hochwasser",rdy:180,kind:"wlf"},
- ABMANV:{crew:"1:1",gear:"Wechsellader · Abrollbehälter MANV/Betreuung",rdy:200,kind:"wlf"},
+ ABRUEST:{crew:"–",gear:"Rüst-/Bergemittel · braucht WLF",rdy:180,kind:"wlf"},
+ ABSCHL:{crew:"–",gear:"Schlauchmaterial · Wasserförderung · braucht WLF",rdy:180,kind:"wlf"},
+ ABWALD:{crew:"–",gear:"Waldbrand · Löschwasser · braucht WLF",rdy:180,kind:"wlf"},
+ ABHW:{crew:"–",gear:"Pumpen · Hochwasserschutz · braucht WLF",rdy:180,kind:"wlf"},
+ ABMANV:{crew:"–",gear:"MANV/Betreuung · Material · braucht WLF",rdy:200,kind:"wlf"},
  RTW:{crew:"1:1",gear:"Rettungswagen · Trage · Defibrillator",rdy:60,kind:"rtw"},
  SRTW:{crew:"1:2",gear:"Schwerlast-RTW · Bariatrie · Intensivtransport",rdy:90,kind:"rtw"},
  SAMU:{crew:"1:1",gear:"Notarzt (SAMU) · Notfallausrüstung",rdy:45,kind:"samu"},
@@ -1802,6 +1802,8 @@ function renderWV(){
     h+=`<div class="card"><div class="row">${vSvg(sv.type,84,40)}<div class="sp"><div class="t1">${vName(sv)} <button class="btn sm" data-act="rename" data-id="${sv.id}" style="padding:2px 8px">✏️</button></div><div class="t2">${T.long} · Besatzung ${T.crew} · Tempo ${Math.round(T.spd*100)} %${T.large?" · groß":""}</div><div class="t2">${T.gear}</div></div></div>
     <div style="margin-top:6px">Status: <b>${stateName(sv)}</b>${inc?` · ${inc.sc.n}`:""}${sv.state===7||sv.state===8?` · ${sv.hosp||""}`:""}${sv.state===3||sv.state===7||sv.state===1?` · <span data-eta="${sv.id}"></span>`:""}${sv.state!==2?` <button class="btn sm" data-act="vcenter" data-id="${sv.id}" style="margin-left:6px">📍 Auf Karte</button>`:""}</div></div>`;}
   h+=`<button class="btn pri" data-act="shop" style="width:100%;margin-bottom:6px">🛒 Fahrzeugshop</button>`;
+  {const abs=vs.filter(v=>TYPES[v.type].grp==="AB"),wl=vs.filter(v=>v.type==="WLF").length;
+   if(abs.length||wl)h+=`<div class="t2" style="margin:2px 0 8px">🚛 ${wl} WLF · AB-Lager (${abs.length}/${ABMAX}): ${abs.length?abs.map(v=>`<span class="chip" data-act="wvlistopen" data-id="${v.id}" data-st="${st.id}" style="cursor:pointer;opacity:${v.state===2?1:.5}">${TYPES[v.type].n}</span>`).join(""):"–"}<br>Ein WLF holt bei Alarm den gewählten AB – mehrere AB teilen sich einen WLF, aber nur einer fährt gleichzeitig.</div>`;}
   h+=`<div class="grid2"><button class="btn" data-act="buyslot" data-id="${st.id}" ${st.slots>=MAX_SLOTS||G.credits<slotCost(st)?"disabled":""}>🚒 Erweitern FW · ${slotCost(st)} ₡</button><button class="btn" data-act="buyrd" data-id="${st.id}" ${st.rd>=MAX_RD||G.credits<rdCost(st)?"disabled":""}>🚑 Erweitern RD · ${rdCost(st)} ₡</button></div>`;
   h+=`<div class="row" style="padding:6px 0"><div class="ico" style="font-size:18px;width:26px">⏱️</div><div class="sp"><div style="font-size:13px">Ausrückzeit</div><div class="t2">Zeit bis das Fahrzeug nach dem Alarm losfährt</div></div><button class="btn sm" data-act="outchg" data-id="${st.id}" data-d="-15" ${(st.out||0)<=0?"disabled":""}>−</button><b style="min-width:46px;text-align:center">${st.out||0} s</b><button class="btn sm" data-act="outchg" data-id="${st.id}" data-d="15" ${(st.out||0)>=180?"disabled":""}>+</button></div>`;
   for(const k in MODS){const M=MODS[k],l=st.mod[k]||0,done=l>=M.max,cost=M.cost[l];
@@ -1920,8 +1922,10 @@ document.addEventListener("click",e=>{
   else if(a==="rate"){UI.rate=(UI.rate+1)%3;try{localStorage.setItem("cgdis-rate",UI.rate);}catch(e){}if(G)G.nextSpawn=Math.min(G.nextSpawn,G.t+RATES[UI.rate][1]*60);openMenu();}
   else if(a==="fit"){fitView();closeModal();}
 });
-const SHOPCAT=[["FW","🚒 Feuerwehr",["LF","HLF","TLF","TLFW","DLK","ELW"]],["SP","🧰 Spezial",["GWARI","GWGEF","GIS","GRIMP","KRAN","ABRUEST","ABSCHL","ABWALD","ABHW","ABMANV"]],["RD","🚑 Rettung",["RTW","SRTW","SAMU"]],["AIR","🚁 Luft",["HELI"]]];
+const ABMAX=8;
+const SHOPCAT=[["FW","🚒 Feuerwehr",["LF","HLF","TLF","TLFW","DLK","ELW"]],["SP","🧰 Spezial",["GWARI","GWGEF","GIS","GRIMP","KRAN"]],["AB","🚛 WLF/AB",["WLF","ABR","ABSCHL","ABWALD","ABHW","ABMANV","ABWASSER","ABUMW","ABDEKP","ABDEKV","ABCMIC","ABMESSNR"]],["RD","🚑 Rettung",["RTW","SRTW","SAMU"]],["AIR","🚁 Luft",["HELI"]]];
 function freeSlotFor(st,k){const T=TYPES[k];
+  if(T.grp==="AB"){for(let i=0;i<ABMAX;i++)if(!G.vehicles.some(v=>v.st===st.id&&v.slot===1000+i))return 1000+i;return null;}
   if(T.air){return st.mod.pad&&!G.vehicles.some(v=>v.st===st.id&&v.slot===900)?900:null;}
   const base=T.grp==="RD"?100:0,n=T.grp==="RD"?st.rd:st.slots;
   for(let i=0;i<n;i++)if(!G.vehicles.some(v=>v.st===st.id&&v.slot===base+i))return base+i;return null;}
@@ -1931,14 +1935,14 @@ function shopHtml(st){
   h+=`<div class="shtab">${SHOPCAT.map(c=>`<button class="${c[0]===C[0]?"on":""}" data-act="shopcat" data-c="${c[0]}">${c[1]}</button>`).join("")}</div>`;
   h+=C[2].map(k=>{const T=TYPES[k],V=VSPEC[k]||{},slot=freeSlotFor(st,k),own=G.vehicles.filter(v=>v.type===k),here=own.filter(v=>v.st===st.id).length,can=G.credits>=T.price;
     let btn,note="";
-    if(slot===null){const noPad=T.air&&!st.mod.pad;btn=`<button class="btn sm" disabled>${noPad?"Kein Landeplatz":"Kein Platz"}</button>`;note=T.air?"Landeplatz in der Wache ausbauen.":`Stellplatz erweitern (${T.grp==="RD"?"RD":"FW"}-Tor).`;}
+    if(slot===null){const noPad=T.air&&!st.mod.pad;btn=`<button class="btn sm" disabled>${noPad?"Kein Landeplatz":T.grp==="AB"?"Lager voll":"Kein Platz"}</button>`;note=T.grp==="AB"?"AB-Lager voll ("+ABMAX+").":T.air?"Landeplatz in der Wache ausbauen.":`Stellplatz erweitern (${T.grp==="RD"?"RD":"FW"}-Tor).`;}
     else btn=`<button class="btn grn sm" data-act="dobuy" data-st="${st.id}" data-slot="${slot}" data-type="${k}" data-shop="1" ${can?"":"disabled"}>Kaufen</button>`;
-    return `<div class="shrow">${vSvg(k,76,36)}<div class="sp" style="flex:1"><div class="nm">${T.long}</div><div class="ds">Besatzung ${T.crew} · ${V.gear||""}<br>Tempo ${Math.round(T.spd*100)} %${T.large?" · groß":""} · Bestand: ${here} hier, ${own.length} gesamt</div>${note?`<div class="ds" style="color:var(--red)">${note}</div>`:""}</div><div style="text-align:right"><div style="font-weight:800;color:${can?"#8a5a00":"var(--red)"}">${T.price} ₡</div>${btn}</div></div>`;}).join("");
+    return `<div class="shrow">${vSvg(k,76,36)}<div class="sp" style="flex:1"><div class="nm">${T.long}</div><div class="ds">${T.grp==="AB"?"":`Besatzung ${T.crew} · `}${V.gear||""}<br>${T.grp==="AB"?"":`Tempo ${Math.round(T.spd*100)} %${T.large?" · groß":""} · `}Bestand: ${here} hier, ${own.length} gesamt</div>${note?`<div class="ds" style="color:var(--red)">${note}</div>`:""}</div><div style="text-align:right"><div style="font-weight:800;color:${can?"#8a5a00":"var(--red)"}">${T.price} ₡</div>${btn}</div></div>`;}).join("");
   h+=`<div class="grid2" style="margin-top:10px"><button class="btn" data-act="buyslot" data-id="${st.id}" ${st.slots>=MAX_SLOTS||G.credits<slotCost(st)?"disabled":""}>🚒 FW-Tor · ${slotCost(st)} ₡</button><button class="btn" data-act="buyrd" data-id="${st.id}" ${st.rd>=MAX_RD||G.credits<rdCost(st)?"disabled":""}>🚑 RD-Tor · ${rdCost(st)} ₡</button></div>`;
   return h;}
 function openBuyVeh(st,slot){
   const S=G.stations.find(x=>x.id===st);
-  const fits=k=>{const T=TYPES[k];return slot===900?!!T.air:slot>=100?(T.grp==="RD"&&!T.air):(T.grp==="FW"||T.grp==="AB");};
+  const fits=k=>{const T=TYPES[k];return slot===900?!!T.air:slot>=100?(T.grp==="RD"&&!T.air):T.grp==="FW";};
   const spec=k=>{const T=TYPES[k];return `Besatzung ${T.crew} · ${T.gear}<br>Tempo ${Math.round(T.spd*100)} %${T.large?" · groß (enge Straßen langsamer)":""}`;};
   const list=Object.keys(TYPES).filter(fits).map(k=>`<div class="card" style="padding:7px 10px"><div class="row">${vSvg(k,64,30)}<div class="sp"><div class="t1" style="font-size:14px">${TYPES[k].long}</div><div class="t2" style="font-size:11px">${spec(k)}</div></div><button class="btn grn sm" data-act="dobuy" data-st="${st}" data-slot="${slot}" data-type="${k}" ${G.credits<TYPES[k].price?"disabled":""}>${TYPES[k].price} ₡</button></div></div>`).join("");
   showModal(`<h2>${slot===900?"Hubschrauber":slot>=100?"Rettungsdienst-Fahrzeug":"Feuerwehr-Fahrzeug"} kaufen</h2><div class="small">Guthaben: ${Math.floor(G.credits)} ₡</div>${list}<button class="btn" data-act="close" style="width:100%;margin-top:8px">Schließen</button>`);
@@ -1993,7 +1997,7 @@ function catchUp(sec){
 
 
 /* ============ PWA / AUTO-UPDATE ============ */
-const BUILD="11-30 11:50 UTC";
+const BUILD="11-30 11:56 UTC";
 let pendingReload=false;
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&G)save();});window.addEventListener('pagehide',()=>{if(G)save();});
 if("serviceWorker" in navigator && /^https?:$/.test(location.protocol)){
