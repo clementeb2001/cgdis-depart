@@ -781,7 +781,8 @@ const CTAG={LU:"",BE:" · Belgien",FR:" · Frankreich",DE:" · Deutschland"};
 /* ============ SPIELZUSTAND ============ */
 let G = null;
 const RATES=[["Langsam",3],["Normal",1.5],["Schnell",.5]]; // Minuten zwischen neuen Notrufen (wie im Leitstellenspiel: 30 s bis 3 min)
-const UI = {tab:"inc", sel:null, picks:new Set(), fold:false, sound:true, stSel:null, rate:(()=>{try{const r=+localStorage.getItem("cgdis-rate");return r>=0&&r<=2&&localStorage.getItem("cgdis-rate")!==null?r:1;}catch(e){return 1;}})()};
+const RADII=[3,5,8,12,20];
+const UI = {radius:(()=>{try{const r=+localStorage.getItem("cgdis-radius");return localStorage.getItem("cgdis-radius")!==null&&r>=0&&r<RADII.length?r:2;}catch(e){return 2;}})(), tab:"inc", sel:null, picks:new Set(), fold:false, sound:true, stSel:null, rate:(()=>{try{const r=+localStorage.getItem("cgdis-rate");return r>=0&&r<=2&&localStorage.getItem("cgdis-rate")!==null?r:1;}catch(e){return 1;}})()};
 
 function newGame(cisName){
   const p = PLACES.find(x=>x[0]===cisName);
@@ -996,23 +997,23 @@ function hasLoc(sc){
   if(cats&&sc.ctx!=="motorway"&&!(sc.zone&&(sc.zp||1)>=1)){
     const hasRoad=cats.some(c=>c.startsWith("road:"))&&ROAD.ok;
     if(!POI)return hasRoad;
-    return cats.some(c=>!c.startsWith("road:")&&G.stations.some(st=>poiNear(c,st.lat,st.lon,10).length))||hasRoad;}
-  if(sc.ctx==="motorway")return MWY.some(m=>m.pts.some(p=>nearAnyStation(p[0],p[1],12)));
-  if(sc.zone&&(sc.zp||1)>=1){const z=ZONES[sc.zone];return nearAnyStation(z.lat,z.lon,z.r+6);}
+    return cats.some(c=>!c.startsWith("road:")&&G.stations.some(st=>poiNear(c,st.lat,st.lon,RADII[UI.radius]).length))||hasRoad;}
+  if(sc.ctx==="motorway")return MWY.some(m=>m.pts.some(p=>nearAnyStation(p[0],p[1],RADII[UI.radius])));
+  if(sc.zone&&(sc.zp||1)>=1){const z=ZONES[sc.zone];return nearAnyStation(z.lat,z.lon,z.r+RADII[UI.radius]);}
   return true;
 }
 function pickLocation(sc){
-  if(sc.ctx==="motorway"&&ROAD.ok&&ROAD.full){for(let t=0;t<10;t++){const r=roadLoc("hw",pick(G.stations),12);if(r)return {lat:r.lat,lon:r.lon,hw:"Autobahn"};}}
+  if(sc.ctx==="motorway"&&ROAD.ok&&ROAD.full){for(let t=0;t<10;t++){const r=roadLoc("hw",pick(G.stations),RADII[UI.radius]);if(r)return {lat:r.lat,lon:r.lon,hw:"Autobahn"};}}
   if(sc.ctx==="motorway"){
     for(let k=0;k<40;k++){const m=pick(MWY),i=Math.floor(Math.random()*(m.pts.length-1)),f=Math.random();
       const a=m.pts[i],b=m.pts[i+1],lat=a[0]+(b[0]-a[0])*f,lon=a[1]+(b[1]-a[1])*f;
-      if(nearAnyStation(lat,lon,12))return {lat,lon,hw:m.n};}
+      if(nearAnyStation(lat,lon,RADII[UI.radius]))return {lat,lon,hw:m.n};}
     return null;}
   const cats=LOCMAP[sc.id];
-  if(cats&&!(sc.zone&&nearAnyStation(ZONES[sc.zone].lat,ZONES[sc.zone].lon,ZONES[sc.zone].r+6)&&Math.random()<(sc.zp||1))){
-    const rad=Math.min(12,3+Math.pow(Math.random(),1.3)*(5+1.2*Math.min(G.stations.length,6)));
+  if(cats&&!(sc.zone&&nearAnyStation(ZONES[sc.zone].lat,ZONES[sc.zone].lon,ZONES[sc.zone].r+RADII[UI.radius])&&Math.random()<(sc.zp||1))){
+    const rad=RADII[UI.radius];
     if(POI)for(let t=0;t<20;t++){const st=pick(G.stations),opts=[];
-      for(const c of cats){if(c.startsWith("road:"))continue;const l=poiNear(c,st.lat,st.lon,Math.max(rad,6));if(l.length)opts.push([c,l]);}
+      for(const c of cats){if(c.startsWith("road:"))continue;const l=poiNear(c,st.lat,st.lon,rad);if(l.length)opts.push([c,l]);}
       if(!opts.length)continue;
       const [c,l]=pick(opts);let best=null,bw=-1;
       for(let k=0;k<6;k++){const q=pick(l),w=Math.random()/(1+q[1]/3);if(w>bw){bw=w;best=q;}}
@@ -1021,14 +1022,14 @@ function pickLocation(sc){
     if(rc){for(let t=0;t<15;t++){const r=roadLoc(rc.slice(5),pick(G.stations),rad);if(r)return r;}}
     if(POI&&!rc)return null;
   }
-  if(sc.zone&&nearAnyStation(ZONES[sc.zone].lat,ZONES[sc.zone].lon,ZONES[sc.zone].r+6)&&Math.random()<(sc.zp||1)){
+  if(sc.zone&&nearAnyStation(ZONES[sc.zone].lat,ZONES[sc.zone].lon,ZONES[sc.zone].r+RADII[UI.radius])&&Math.random()<(sc.zp||1)){
     const z=ZONES[sc.zone];
     for(let k=0;k<30;k++){const [x,y]=proj(z.lat,z.lon),a=Math.random()*6.283,r=Math.sqrt(Math.random())*z.r;
-      const [lat,lon]=unproj(x+Math.cos(a)*r,y+Math.sin(a)*r); if(countryOf(lat,lon))return {lat,lon,zone:z.name};}
+      const [lat,lon]=unproj(x+Math.cos(a)*r,y+Math.sin(a)*r); if(countryOf(lat,lon)&&nearAnyStation(lat,lon,RADII[UI.radius]))return {lat,lon,zone:z.name};}
   }
   for(let k=0;k<30;k++){
     const st=pick(G.stations);
-    const rad=1+Math.pow(Math.random(),1.6)*(4+1.5*Math.min(G.stations.length,6));
+    const rad=Math.sqrt(Math.random())*RADII[UI.radius];
     const ang=Math.random()*Math.PI*2;
     const [x,y]=proj(st.lat,st.lon);
     const [lat,lon]=unproj(x+Math.cos(ang)*rad,y+Math.sin(ang)*rad);
@@ -1909,6 +1910,7 @@ document.addEventListener("click",e=>{
   else if(a==="outchg"){const S=G.stations.find(x=>x.id==+t.dataset.id);if(S){S.out=Math.max(0,Math.min(180,(S.out||0)+(+t.dataset.d)));sig="";save();}}
   else if(a==="menu"){openMenu();}
   else if(a==="sound"){UI.sound=!UI.sound;openMenu();}
+  else if(a==="radius"){UI.radius=(UI.radius+1)%RADII.length;try{localStorage.setItem("cgdis-radius",UI.radius);}catch(e){}openMenu();}
   else if(a==="rate"){UI.rate=(UI.rate+1)%3;try{localStorage.setItem("cgdis-rate",UI.rate);}catch(e){}if(G)G.nextSpawn=Math.min(G.nextSpawn,G.t+RATES[UI.rate][1]*60);openMenu();}
   else if(a==="fit"){fitView();closeModal();}
 });
@@ -1931,7 +1933,7 @@ function introStep(n){
 }
 function showIntro(){introStep(0);}
 function openMenu(){
-  showModal(`<h2>Menü</h2><div class="grid2"><button class="btn" data-act="fit">Karte zentrieren</button><button class="btn" data-act="sound">Ton: ${UI.sound?"an":"aus"}</button><button class="btn" data-act="rate">Einsatzrate: ${RATES[UI.rate][0]}</button><button class="btn" data-act="reset">Neues Spiel</button><button class="btn" data-act="close">Schließen</button></div>
+  showModal(`<h2>Menü</h2><div class="grid2"><button class="btn" data-act="fit">Karte zentrieren</button><button class="btn" data-act="sound">Ton: ${UI.sound?"an":"aus"}</button><button class="btn" data-act="rate">Einsatzrate: ${RATES[UI.rate][0]}</button><button class="btn" data-act="radius">Einsatzradius: ${RADII[UI.radius]} km</button><button class="btn" data-act="reset">Neues Spiel</button><button class="btn" data-act="close">Schließen</button></div>
   <div class="small" style="margin:6px 0">Version: ${BUILD}</div><h3>So funktioniert's</h3><div class="small">Neue Einsätze erscheinen in deinem Einsatzgebiet. Tippe auf einen Einsatz, wähle Fahrzeuge (Fahrzeit steht dabei) und alarmiere. Das erste Fahrzeug meldet die Lage vor Ort, die vom Notruf abweichen kann – dann fordere Verstärkung nach. Sind alle benötigten Fahrzeuge da, wird der Einsatz abgearbeitet und bringt Credits. Mit Credits kaufst du Fahrzeuge, Stellplätze und neue Wachen; größere Einsätze gibt es nur, wenn du die passenden Fahrzeuge besitzt.<br><br>Straßenkontext: Autobahn-Einsätze (schnellere Anfahrt), enge Zufahrten (große Fahrzeuge langsamer) und Radwege (Zugang zu Fuß). 1× entspricht Echtzeit. <b>Fahrzeiten:</b> Die Anfahrt im Eildienst ist 20 % schneller als das echte Tempolimit, die Rückfahrt fährt genau Tempolimit. Die Ausrückzeit ist standardmäßig 0 Sekunden; wer es realistischer mag, kann sie pro Wache einstellen. <br><br><b>Einsatzrate:</b> Neue Notrufe kommen wie im Leitstellenspiel alle 3 Minuten (langsam), 90 Sekunden (normal) oder 30 Sekunden (schnell) – nur solange die Liste nicht schon voll ist und nur, wenn du online bist. <b>Eskalation:</b> Schwere Einsätze (Brand, Rettungsdienst) verschärfen sich nach 5 Minuten ohne alarmiertes Fahrzeug, normale nach 10, kleine nach 20 (die Anfahrt zählt nicht mit). Nach der doppelten Zeit scheitert der Einsatz, die Belohnung ist verloren (eine Strafzahlung gibt es nicht). <b>Unterhalt:</b> Fahrzeuge und Wachen kosten laufend Credits (${upkeepRate()} ₡ pro Stunde).</div>
   <h3>Status</h3><div class="small"><b>1</b> Frei auf Funk (Rückfahrt) · <b>2</b> Frei auf Wache · <b>3</b> Anfahrt zum Einsatz · <b>4</b> An der Einsatzstelle · <b>6</b> Nicht einsatzbereit · <b>7</b> Mit Patient zum Krankenhaus (RTW) · <b>8</b> Am Krankenhaus, Patientenübergabe</div><div style="margin-top:8px"><button class="btn" data-act="intro">Einführung nochmal ansehen</button></div>`);
 }
@@ -1969,7 +1971,7 @@ function catchUp(sec){
 
 
 /* ============ PWA / AUTO-UPDATE ============ */
-const BUILD="11-30 11:34 UTC";
+const BUILD="11-30 11:41 UTC";
 let pendingReload=false;
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&G)save();});window.addEventListener('pagehide',()=>{if(G)save();});
 if("serviceWorker" in navigator && /^https?:$/.test(location.protocol)){
