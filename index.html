@@ -1357,7 +1357,7 @@ const HOSEL={LF:300,HLF:300,LF3:300,LFA:200,ULF:300,TLF:150,TLFW:150,TLF3:150,TL
 const FALSEAL=/Fehlalarm|nichts passiert|Nur Geruch|bereits gelöscht|harmlos/i;
 const waterNeed=inc=>{if(inc.wf===undefined||!inc.truth)return 0;const n=inc.truth.need;return Math.round((1400*(n.L||0)+2800*(n.T||0)+600*(n.D||0))*inc.wf/100)*100;};
 const sceneV=(inc,st)=>inc.vehicles.map(id=>G.vehicles.find(v=>v.id===id)).filter(v=>v&&(st?v.state===st:v.state===4||v.state===3));
-const REFILL=30;
+const REFILL=30,LEITFILL=120;
 const wlev=v=>{const c=WTANK[v.type]||0;return c?(v.water===undefined?c:Math.min(c,v.water)):0;};
 const tankStr=v=>WTANK[v.type]&&!isAB(v)?`💧 ${Math.round(wlev(v))}/${WTANK[v.type]} L`:"";
 const capOf=vs=>vs.reduce((a,v)=>a+(WTANK[v.type]||0),0);
@@ -1394,7 +1394,7 @@ function waterHtml(inc){
   if(inc.wf===undefined||!inc.revealed)return "";
   const b=waterNeed(inc),on=sceneV(inc,4),en=sceneV(inc,3).filter(v=>v.state===3),tk=tankOf(on),tke=tankOf(en),hs=hoseOf(on),can=leitCan(inc),ok=waterOk(inc);
   let h=`<div class="card" style="margin:8px 0 0;padding:8px 10px"><div class="t1" style="font-size:14px">💧 Wasserversorgung</div><div style="margin-top:4px"><span class="chip">Bedarf ${b} L</span><span class="chip ${ok?"ok":""}">Tank aktuell ${Math.round(tk)}/${capOf(on)} L${tke?` (+${Math.round(tke)} unterwegs)`:""}</span><span class="chip">${inc.src} ${inc.dist} m</span><span class="chip ${hs>=inc.dist?"ok":""}">Schlauch ${hs} m</span></div>`;
-  if(inc.leitOk)h+=`<div style="margin-top:6px">✅ Wasserleitung steht – Wasser unbegrenzt. Die Schlauchfahrzeuge bleiben bis Einsatzende.</div>`;
+  if(inc.leitOk)h+=`<div style="margin-top:6px">✅ Wasserleitung steht – die Tanks füllen sich laufend nach, Wasser unbegrenzt. Die Schlauchfahrzeuge bleiben bis Einsatzende.</div>`;
   else if(inc.leit)h+=`<div style="margin-top:6px">🔧 Leitung wird gelegt – noch <b data-lb="${inc.id}"></b></div>`;
   else{h+=`<div class="t2" style="margin-top:6px">${ok?"Das Wasser in den Tanks reicht noch.":"Die Tanks reichen nicht mehr: Leitung legen oder Fahrzeuge mit vollem Tank schicken."}</div>`;
     h+=`<button class="btn sm" data-act="leitung" data-id="${inc.id}" style="margin-top:6px" ${can==="ok"?"":"disabled"}>💧 Leitung legen · ${fmtMin(leitSec(inc))}</button>${can&&can!=="ok"?`<div class="t2" style="color:var(--red);margin-top:4px">${can}</div>`:""}`;}
@@ -1437,6 +1437,7 @@ function step(dt){
   }
   for(const inc of G.incidents){if(inc.pend&&inc.pend.length&&!inc.revealed&&G.t-inc.born>=inc.pend[0].at){const c=inc.pend.shift();(inc.calls=inc.calls||[inc.call]).push(c.text);toast(`📞 <b>Weiterer Anruf</b> – ${inc.sc.n}<br><span class="small">${c.text}</span>`,"r");beep(760);sig="";}}
   for(const inc of G.incidents.slice()){
+    if(inc.leitOk&&inc.wf!==undefined)for(const v of sceneV(inc,4)){const c=WTANK[v.type]||0;if(c&&!isAB(v)&&wlev(v)<c)v.water=Math.min(c,wlev(v)+LEITFILL*dt);}
     if(inc.leit&&!inc.leitOk&&G.t>=inc.leit.t0+inc.leit.dur){inc.leitOk=true;sig="";if(!G.away){toast(`💧 Wasserleitung steht – ${inc.sc.n}`,"g");snd("done");}}
     if((inc.phase==="active"||inc.phase==="work")&&!inc.vehicles.length)inc.phase="new";   // alle Fahrzeuge zurückgerufen: Einsatz wartet wieder auf Besetzung
     if(inc.phase==="new"&&!inc.vehicles.length){
@@ -2412,7 +2413,7 @@ function catchUp(sec){
 
 
 /* ============ PWA / AUTO-UPDATE ============ */
-const BUILD="12-01 15:27 UTC";
+const BUILD="12-01 15:30 UTC";
 let pendingReload=false;
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&G)save();});window.addEventListener('pagehide',()=>{if(G)save();});
 if("serviceWorker" in navigator && /^https?:$/.test(location.protocol)){
