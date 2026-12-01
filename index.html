@@ -23,6 +23,8 @@ html,body{margin:0;height:100%;height:100dvh;background:var(--bg);color:var(--tx
 #top>*{pointer-events:auto}
 .pill{background:rgba(251,243,223,.96);border:2px solid var(--gold);box-shadow:0 2px 8px rgba(80,60,10,.22),inset 0 1px 0 rgba(255,255,255,.8);backdrop-filter:blur(4px);border-radius:999px;padding:6px 12px;font-weight:600;white-space:nowrap}
 #credits{color:#9a6b00}
+#app.nomap #mctl{display:none}
+#mctl{position:absolute;right:8px;bottom:34px;display:flex;flex-direction:column;gap:6px;z-index:5}#mctl button{width:40px;height:40px;border-radius:50%;border:2px solid var(--gold);background:rgba(251,243,223,.96);font:700 18px system-ui;color:#5a4620;box-shadow:0 2px 8px rgba(80,60,10,.22);padding:0}
 #speeds{display:flex;gap:2px;padding:3px;margin-left:auto}
 #speeds button{border:0;background:transparent;color:var(--mut);font:600 13px system-ui;padding:5px 9px;border-radius:999px}
 #speeds button.on{background:var(--red);color:#fff}
@@ -99,6 +101,7 @@ h3{margin:12px 0 6px;font-size:13px;color:var(--mut);text-transform:uppercase;le
     </div>
     <div id="toasts"></div>
     <div id="prevbar"></div>
+    <div id="mctl"><button data-act="mzin" aria-label="Zoom +">＋</button><button data-act="mzout" aria-label="Zoom −">－</button><button data-act="mfit" aria-label="Ganze Karte">⌖</button><button data-act="mnext" aria-label="Nächster Einsatz">🚨</button><button data-act="mlay" aria-label="Ebenen &amp; Suche">🗂️</button></div>
   </div>
   <div id="panel">
         <div id="pbody"></div>
@@ -871,7 +874,7 @@ const CTAG={LU:"",BE:" · Belgien",FR:" · Frankreich",DE:" · Deutschland"};
 let G = null;
 const RATES=[["Langsam",3],["Normal",1.5],["Schnell",.5]]; // Minuten zwischen neuen Notrufen (wie im Leitstellenspiel: 30 s bis 3 min)
 const RADII=[3,5,8,12,20];
-const UI = {statTab:0,radius:(()=>{try{const r=+localStorage.getItem("cgdis-radius");return localStorage.getItem("cgdis-radius")!==null&&r>=0&&r<RADII.length?r:2;}catch(e){return 2;}})(), tab:"inc", sel:null, picks:new Set(), fold:false, sound:true, stSel:null, rate:(()=>{try{const r=+localStorage.getItem("cgdis-rate");return r>=0&&r<=2&&localStorage.getItem("cgdis-rate")!==null?r:1;}catch(e){return 1;}})()};
+const UI = {lay:(()=>{try{return Object.assign({pl:1,ho:1,vl:1,rt:1},JSON.parse(localStorage.getItem("cgdis-lay")||"{}"));}catch(e){return {pl:1,ho:1,vl:1,rt:1};}})(),nx:0,statTab:0,radius:(()=>{try{const r=+localStorage.getItem("cgdis-radius");return localStorage.getItem("cgdis-radius")!==null&&r>=0&&r<RADII.length?r:2;}catch(e){return 2;}})(), tab:"inc", sel:null, picks:new Set(), fold:false, sound:true, stSel:null, rate:(()=>{try{const r=+localStorage.getItem("cgdis-rate");return r>=0&&r<=2&&localStorage.getItem("cgdis-rate")!==null?r:1;}catch(e){return 1;}})()};
 
 // Statistik pro Kalendertag (echte Zeit), 14 Tage werden aufbewahrt
 const dayKey=d=>{d=d||new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");};
@@ -1578,7 +1581,11 @@ function mapTap(px,py){
   let best=null,bd=22;
   for(const i of G.incidents){const [x,y]=S2(...proj(i.lat,i.lon));const d=Math.hypot(x-px,y-py);if(d<bd){bd=d;best=["i",i];}}
   for(const s of G.stations){const [x,y]=S2(...proj(s.lat,s.lon));const d=Math.hypot(x-px,y-py);if(d<bd){bd=d;best=["s",s];}}
+  for(const v of G.vehicles){if(v.state===2||v.state===6)continue;const p=vPos(v);let [x,y]=S2(...proj(p[0],p[1]));if(v.state===4){x+=((v.id%7)-3)*9;y+=20;}const d=Math.hypot(x-px,y-py);if(d<bd){bd=d;best=["v",v];}}
+  if(UI.lay.ho)for(const h of HOSP){const [x,y]=S2(...proj(h[1],h[2]));const d=Math.hypot(x-px,y-py);if(d<bd){bd=d;best=["h",h];}}
   if(!best)return;
+  if(best[0]==="v"){openVeh(best[1].id);return;}
+  if(best[0]==="h"){const h=best[1];toast(`🏥 ${h[0]}: ${bedsFree(h)}/${h[3]} Betten frei`,"");return;}
   if(best[0]==="i"){UI.tab="inc";UI.sel=best[1].id;UI.picks.clear();UI.fold=false;sig="";}
   else{UI.tab="st";UI.stSel=best[1].id;UI.fold=false;UI.wv=best[1].id;UI.wvVeh=null;sig="";}
 }
@@ -1611,21 +1618,29 @@ function draw(now){
   // Orte
   cx.font="600 11px system-ui";cx.lineJoin="round";
   for(const p of PLACES){const [x,y]=S2(...proj(p[1],p[2]));if(x<-30||y<-10||x>W+30||y>H+10)continue;
-    if(p[4]==="c"||p[4]==="f")continue;
+    if(p[4]==="c"||p[4]==="f"||!UI.lay.pl)continue;
     const show=p[5]==="big"||V.s>9,lu=p[3]==="LU";
     cx.fillStyle=lu?"#8a7448":"#b0a07a";cx.strokeStyle="#fff";cx.lineWidth=1.2;cx.beginPath();cx.arc(x,y,2.3,0,7);cx.fill();cx.stroke();
     if(show){cx.lineWidth=3.2;cx.strokeStyle="rgba(251,244,224,.92)";cx.strokeText(p[0],x,y-6);cx.fillStyle=lu?"#4f3f20":"#85764f";cx.fillText(p[0],x,y-6);}}
   if(!G)return;
+  // Kliniken
+  if(UI.lay.ho){for(const h of HOSP){const [x,y]=S2(...proj(h[1],h[2]));if(x<-30||y<-30||x>W+30||y>H+30)continue;const f=bedsFree(h);
+    cx.fillStyle="#fff";cx.strokeStyle=f===0?"#c8322a":"#2a5f9a";cx.lineWidth=2.4;cx.beginPath();cx.roundRect?cx.roundRect(x-8,y-8,16,16,4):cx.rect(x-8,y-8,16,16);cx.fill();cx.stroke();
+    cx.fillStyle=f===0?"#c8322a":"#2a5f9a";cx.fillRect(x-1.8,y-5,3.6,10);cx.fillRect(x-5,y-1.8,10,3.6);
+    if(V.s>=9||UI.sel){cx.font="700 10px system-ui";cx.lineWidth=3;cx.strokeStyle="rgba(251,244,224,.95)";const t=`${h[0]} · ${f}/${h[3]}`;cx.strokeText(t,x,y+20);cx.fillStyle="#2a5f9a";cx.fillText(t,x,y+20);}}}
   // Fahrwege
   cx.lineWidth=1.2;cx.setLineDash([4,4]);
-  for(const v of G.vehicles){if(v.state!==3&&v.state!==1)continue;if(!v.path)continue;
-    cx.strokeStyle=v.state===3?"rgba(240,170,60,.7)":"rgba(90,72,40,.5)";cx.beginPath();
+  if(UI.lay.rt)for(const v of G.vehicles){if(v.state!==3&&v.state!==1)continue;if(!v.path)continue;const hot=UI.sel&&v.inc===UI.sel;
+    cx.setLineDash(hot?[]:[4,4]);cx.lineWidth=hot?2.6:1.2;cx.strokeStyle=v.state===3?(hot?"rgba(230,120,20,.9)":"rgba(240,170,60,.7)"):"rgba(90,72,40,.5)";cx.beginPath();
     const a=S2(...proj(...vPos(v)));cx.moveTo(a[0],a[1]);
     if(v.path.pts){const p=v.path,el=G.t-p.t0-p.delay,x=Math.max(0,el)/p.dur*p.ct[p.ct.length-1];
       for(let i=0;i<p.pts.length;i++){if(p.ct[i]<=x)continue;const q=S2(...proj(p.pts[i][0],p.pts[i][1]));cx.lineTo(q[0],q[1]);}}
     else{const b=S2(...proj(...v.path.to));cx.lineTo(b[0],b[1]);}
     cx.stroke();}
   cx.setLineDash([]);
+  // Vorschau: gewählte Fahrzeuge → gewählter Einsatz
+  if(UI.sel&&UI.picks.size){const I=incOf(UI.sel);if(I){const b=S2(...proj(I.lat,I.lon));cx.setLineDash([2,5]);cx.lineWidth=1.6;cx.strokeStyle="rgba(42,95,154,.85)";
+    for(const id of UI.picks){const v=G.vehicles.find(x=>x.id===id);if(!v)continue;const a=S2(...proj(...vPos(v)));cx.beginPath();cx.moveTo(a[0],a[1]);cx.lineTo(b[0],b[1]);cx.stroke();}cx.setLineDash([]);}}
   if(UI.prev){const p=PLACES.find(x=>x[0]===UI.prev);if(p){const [x,y]=S2(...proj(p[1],p[2]));cx.setLineDash([4,3]);cx.strokeStyle="#c4201e";cx.lineWidth=2;cx.fillStyle="rgba(196,32,30,.25)";cx.beginPath();cx.arc(x,y,11+Math.sin(now/200)*2,0,7);cx.fill();cx.stroke();cx.setLineDash([]);cx.font="700 12px system-ui";cx.fillStyle="#8f1513";cx.fillText("CIS "+p[0],x,y+26);}}
   // Wachen
   for(const s of G.stations){const [x,y]=S2(...proj(s.lat,s.lon));
@@ -1641,13 +1656,15 @@ function draw(now){
     cx.fillStyle="#fffaf0";cx.strokeStyle=col;cx.lineWidth=3;cx.beginPath();cx.arc(x,y,14,0,7);cx.fill();cx.stroke();
     cx.font="15px system-ui";cx.fillStyle="#3b2f1a";cx.fillText(i.sc.i,x,y+5.5);
     if(UI.sel===i.id){cx.strokeStyle="#3b2f1a";cx.lineWidth=1.5;cx.beginPath();cx.arc(x,y,19,0,7);cx.stroke();}
+    if(V.s>=12||UI.sel===i.id){const t=i.sc.n+(UI.sel===i.id&&i.addr?" · "+i.addr:"");cx.font="700 10px system-ui";cx.lineWidth=3.2;cx.lineJoin="round";cx.strokeStyle="rgba(251,244,224,.95)";cx.strokeText(t,x,y-24);cx.fillStyle="#3b2f1a";cx.fillText(t,x,y-24);}
     if(i.phase==="work"||(i.phase==="active"&&i.wrk>0)){const f=Math.min(1,(i.wrk!==undefined?i.wrk:G.t-i.workStart)/i.durSec);cx.strokeStyle="#3fb67a";cx.lineWidth=3;cx.beginPath();cx.arc(x,y,19,-Math.PI/2,-Math.PI/2+f*Math.PI*2);cx.stroke();}}
   // Fahrzeuge
   cx.font="700 8px system-ui";
   for(const v of G.vehicles){if(v.state===2||v.state===6)continue;const p=vPos(v);const [x,y]=S2(...proj(p[0],p[1]));
     let ox=0,oy=0; if(v.state===4){const k=(v.id%7)-3;ox=k*9;oy=20;}
-    cx.fillStyle=TYPES[v.type].col;cx.strokeStyle="#fff";cx.lineWidth=1.2;const tw=Math.max(20,cx.measureText(TYPES[v.type].n).width+8);cx.beginPath();cx.roundRect?cx.roundRect(x+ox-tw/2,y+oy-6,tw,12,3):cx.rect(x+ox-tw/2,y+oy-6,tw,12);cx.fill();cx.stroke();
-    cx.fillStyle="#fff";cx.fillText(TYPES[v.type].n,x+ox,y+oy+3);}
+    const SC={1:"#3a9a5c",3:"#e0a020",4:"#e5483a",7:"#3a7fc4",8:"#2a5f9a"};cx.fillStyle=TYPES[v.type].col;cx.strokeStyle=SC[v.state]||"#fff";cx.lineWidth=1.8;const tw=Math.max(20,cx.measureText(TYPES[v.type].n).width+8);cx.beginPath();cx.roundRect?cx.roundRect(x+ox-tw/2,y+oy-6,tw,12,3):cx.rect(x+ox-tw/2,y+oy-6,tw,12);cx.fill();cx.stroke();
+    cx.fillStyle="#fff";cx.fillText(TYPES[v.type].n,x+ox,y+oy+3);
+    if(UI.lay.vl&&V.s>=14){const t=v.rz||(v.name?v.name:"");if(t){cx.font="600 9px system-ui";cx.lineWidth=2.6;cx.strokeStyle="rgba(251,244,224,.95)";cx.strokeText(t,x+ox,y+oy-9);cx.fillStyle="#3b2f1a";cx.fillText(t,x+ox,y+oy-9);cx.font="700 8px system-ui";}}}
   cx.textAlign="left";cx.fillStyle="rgba(90,72,40,.7)";cx.font="10px system-ui";
   cx.fillText("Natural Earth · Wachen: OpenStreetMap · Straßen & Orte: OpenStreetMap (Luxemburg + Grenzregion)",8,H-8);
 }
@@ -2384,6 +2401,17 @@ document.addEventListener("click",e=>{
   else if(a==="cfgrem"){const C=UI.cfg;if(C){cfgSync();const k=t.dataset.k;if(M[k].grp==="tank"){toast("Ein Wassertank ist Pflicht – ersetze ihn durch eine andere Größe","");}else C.sel=C.sel.filter(x=>x!==k);cfgRender();}}
   else if(a==="cfghide"){const C=UI.cfg;if(C){cfgSync();C.hide=!C.hide;cfgRender();}}
   else if(a==="cfgbuy"){cfgApply();}
+  else if(a==="mzin"){zoomAt(W/2,H/2,1.5);}
+  else if(a==="mzout"){zoomAt(W/2,H/2,1/1.5);}
+  else if(a==="mfit"){fitView();}
+  else if(a==="mnext"){const L=G.incidents.slice().sort((x,y)=>(x.phase==="new"?0:1)-(y.phase==="new"?0:1));if(!L.length){toast("Keine laufenden Einsätze","");}else{const i=L[UI.nx%L.length];UI.nx++;centerOn(i.lat,i.lon,Math.max(V.s,12));}}
+  else if(a==="mlay"||a==="laytog"){if(a==="laytog"){UI.lay[t.dataset.k]=UI.lay[t.dataset.k]?0:1;try{localStorage.setItem("cgdis-lay",JSON.stringify(UI.lay));}catch(e){}}
+    const L=[["pl","📍 Orte"],["ho","🏥 Kliniken"],["rt","🛣️ Fahrwege"],["vl","🏷️ Rufzeichen"]];
+    showModal(`<h2 style="margin:0 0 6px">🗂️ Karte</h2><div style="margin-bottom:8px">${L.map(([k,l])=>`<button class="btn sm${UI.lay[k]?" pri":""}" data-act="laytog" data-k="${k}" style="margin:0 6px 6px 0">${l}</button>`).join("")}</div>
+    <div class="t1" style="font-size:14px">Ort suchen</div><div style="display:flex;gap:6px;margin:4px 0"><input id="msq" list="mdl" placeholder="z. B. Esch, Diekirch …" style="flex:1;padding:8px;border-radius:8px;border:1px solid #bba;font-size:14px"><button class="btn pri" data-act="msearch">Suchen</button></div>
+    <datalist id="mdl">${PLACES.filter(p=>p[4]!=="c"&&p[4]!=="f").map(p=>`<option value="${p[0]}">`).join("")}</datalist><button class="btn" data-act="close" style="width:100%;margin-top:8px">Schließen</button>`);}
+  else if(a==="msearch"){const q=(($("#msq")||{}).value||"").trim().toLowerCase();const P=PLACES.filter(p=>p[4]!=="c"&&p[4]!=="f");const p=P.find(x=>x[0].toLowerCase()===q)||P.find(x=>x[0].toLowerCase().startsWith(q))||P.find(x=>x[0].toLowerCase().includes(q));
+    if(q&&p){closeModal();centerOn(p[1],p[2],14);}else toast("Ort nicht gefunden","");}
   else if(a==="unq"){const v=G.vehicles.find(x=>x.id===id);if(v){v.next=null;sig="";}}
   else if(a==="pick"){if(t.checked)UI.picks.add(id);else UI.picks.delete(id);sig="";}
   else if(a==="cfilter"){UI.cfilter=t.dataset.k;sig="";}
@@ -2545,7 +2573,7 @@ function catchUp(sec){
 
 
 /* ============ PWA / AUTO-UPDATE ============ */
-const BUILD="12-01 18:33 UTC";
+const BUILD="12-01 19:18 UTC";
 let pendingReload=false;
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&G)save();});window.addEventListener('pagehide',()=>{if(G)save();});
 if("serviceWorker" in navigator && /^https?:$/.test(location.protocol)){
