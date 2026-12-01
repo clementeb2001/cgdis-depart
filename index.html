@@ -406,7 +406,7 @@ const vSvg=(t,w=56,h=26)=>typeof wveh==="function"?vIcon(t,Math.round(w*1.15),h)
 // Kräfteklassen (Reihenfolge = Zuordnungsreihenfolge, Spezielles zuerst)
 const CLS = ["C","K","N","Y","G","M","F","O","W","Q","U","A","D","T","H","S","B","E","Z","R","L"];
 const COVER = {Q:["ABSCHAUM","ULF"],Y:["ABDEKP","ABDEKV"],C:["RWKRAN","KRAN","FWKRAN"],K:["GRIMP"],N:["GIS","GWMESS"],G:["GWGEF","GWUMW","ABUMW"],M:["ABMANV","BUS"],F:["LFA","TLFA","TLFW","ABWALD"],O:["ABHW","BOOT","LBOOT"],W:["ABSCHL","ABWASSER","ULF","GTLF","TLF3","LF3"],U:["RW2","LRW2","ABRUEST","ABR"],A:["GWARI"],
-  D:["DLK","TMF"],T:["TLF","TLFW","TLF3"],H:["HLF","RW","LRW"],S:["SAMU"],B:["HELI"],E:["ELW","ELW2"],Z:["SRTW"],R:["RTW","SRTW","GRTW"],L:["LF","HLF","TLF","LRW","TLFW"]};
+  D:["DLK","TMF"],T:["TLF","TLFW","TLF3"],H:["HLF","RW","LRW"],S:["SAMU","HELI"],B:["HELI"],E:["ELW","ELW2"],Z:["SRTW"],R:["RTW","SRTW","GRTW"],L:["LF","HLF","TLF","LRW","TLFW"]};
 const CLSNAME = {Q:"AB Schaum",Y:"AB Dekon",C:"Kran",K:"GRIMP",N:"GIS NRBC",G:"GW Gefahrgut",M:"AB MANV",F:"AB Waldbrand",O:"AB Hochwasser",W:"AB Schlauch",U:"AB Rüst",A:"GW-ARI",
   D:"DLK",T:"TLF",H:"HLF",S:"SAMU",B:"Hubschrauber",E:"ELW",Z:"SRTW",R:"RTW",L:"Löschfahrzeug"};
 
@@ -874,11 +874,13 @@ const UI = {statTab:0,radius:(()=>{try{const r=+localStorage.getItem("cgdis-radi
 const dayKey=d=>{d=d||new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");};
 function stat(k,n){if(!G)return;const m=G.stats||(G.stats={}),d=dayKey(),o=m[d]||(m[d]={});o[k]=(o[k]||0)+(n===undefined?1:n);}
 const STATTABS=[["Heute",[0]],["Gestern",[1]],["7 Tage",[0,1,2,3,4,5,6]]];
+const histHtml=()=>{const H=(G.hist||[]).slice(0,12);if(!H.length)return "";
+  return `<h3 style="margin:14px 0 6px">📜 Letzte Einsätze</h3>`+H.map(e=>`<div class="row" style="padding:4px 0;border-bottom:1px solid #0001"><div class="ico" style="font-size:18px;width:26px">${e.i}</div><div class="sp" style="font-size:13px">${e.n}${e.fa?" <span class=\"t2\">(Fehlalarm)</span>":""}<div class="t2" style="font-size:11px">${e.loc||""}${e.ok?` · ${fmtT(e.dur)} · ${e.nv} Fzg.`:" · nicht rechtzeitig besetzt"}</div></div><b style="color:${e.ok?"#2f7a50":"#c8322a"}">${e.ok?"+"+e.rew+" ₡":"verloren"}</b></div>`).join("");};
 function statsHtml(){
   const T=STATTABS[UI.statTab]||STATTABS[0],o=statSum(T[1]),mm=sec=>{sec=Math.round(sec);return Math.floor(sec/60)+":"+String(sec%60).padStart(2,"0")+" min";};
   const done=o.done||0,lost=o.lost||0,bil=(o.rew||0)-(o.upk||0);
-  const rows=[["Notrufe",o.calls||0],["Großlagen",o.gl||0],["Erledigt",done],["Verloren",lost],["Eskaliert",o.esc||0],["Einnahmen","+"+(o.rew||0)+" ₡"],["Unterhalt","−"+(o.upk||0)+" ₡"],["Bilanz",(bil>=0?"+":"−")+Math.abs(bil)+" ₡"],["Ø Anfahrt bis Erstkraft",o.etaN?mm(o.eta/o.etaN):"–"]];
-  return `<h3 style="margin:12px 0 6px">📊 Statistik</h3><div class="shtab">${STATTABS.map((x,i)=>`<button class="${i===UI.statTab?"on":""}" data-act="stattab" data-v="${i}">${x[0]}</button>`).join("")}</div><div class="grid2">`+rows.map(([k,v])=>`<div class="card" style="margin:0"><div class="t2">${k}</div><div class="t1" style="font-size:16px">${v}</div></div>`).join("")+`</div>`+(done+lost?`<div class="t2" style="margin-top:6px">Erfolgsquote: <b>${Math.round(100*done/(done+lost))} %</b> · Zeitraum nach echtem Kalendertag</div>`:`<div class="t2" style="margin-top:6px">Noch keine abgeschlossenen Einsätze in diesem Zeitraum.</div>`);
+  const rows=[["Notrufe",o.calls||0],["Großlagen",o.gl||0],["Erledigt",done],["Verloren",lost],["Eskaliert",o.esc||0],["Einnahmen","+"+(o.rew||0)+" ₡"],["Unterhalt","−"+(o.upk||0)+" ₡"],["Bilanz",(bil>=0?"+":"−")+Math.abs(bil)+" ₡"],["Investitionen","−"+(o.buy||0)+" ₡"],["Ø Anfahrt bis Erstkraft",o.etaN?mm(o.eta/o.etaN):"–"]];
+  return `<h3 style="margin:12px 0 6px">📊 Statistik</h3><div class="shtab">${STATTABS.map((x,i)=>`<button class="${i===UI.statTab?"on":""}" data-act="stattab" data-v="${i}">${x[0]}</button>`).join("")}</div><div class="grid2">`+rows.map(([k,v])=>`<div class="card" style="margin:0"><div class="t2">${k}</div><div class="t1" style="font-size:16px">${v}</div></div>`).join("")+`</div>`+(done+lost?`<div class="t2" style="margin-top:6px">Erfolgsquote: <b>${Math.round(100*done/(done+lost))} %</b> · Zeitraum nach echtem Kalendertag</div>`:`<div class="t2" style="margin-top:6px">Noch keine abgeschlossenen Einsätze in diesem Zeitraum.</div>`)+histHtml();
 }
 function statSum(days){const out={},now=new Date();for(let i=0;i<days.length;i++){const d=new Date(now.getFullYear(),now.getMonth(),now.getDate()-days[i]),o=(G.stats||{})[dayKey(d)]||{};for(const k in o)out[k]=(out[k]||0)+o[k];}return out;}
 function newGame(cisName){
@@ -1150,6 +1152,13 @@ function extraCalls(sc,truth){
   return out;
 }
 const rdW=s=>{const k=Object.keys(s.base.need);return k.length&&k.every(x=>"RSZ".includes(x))?1.8:1;};   // reine Rettungsdiensteinsätze häufiger (im echten Dienst die Mehrheit)
+const SEAS={winter:{kamin:2.8,co:2,pelletheizung:2.5,trockner:1.3,vublech:1.5,vupers:1.5,graben:1.6,lkw:1.3,fussgaenger:1.3,eiseinbruch:1.5,wespe:0,kollaps:0,boot:.2,gekentert:.2,wasser:.4,wald:.1,hecke:.15,flaeche:0,heu:.3,gleisbrand:.3,grillhuette:.2,kueche:1.2,wohnung:1.2,dach:1.2,fettbrand:1.2,feuerwerk:1.6},
+ summer:{wald:2.5,hecke:2.5,flaeche:3,heu:2.5,gleisbrand:2,grillhuette:2.5,wespe:3.5,kollaps:3.5,boot:3,gekentert:3,wasser:2.5,eiseinbruch:0,kamin:.1,co:.15,pelletheizung:.1,vublech:.8,graben:.7,mtb:2,wanderer:2.5,kletter:2,radweg:1.5,starkregen:1.4,blitz:1.6,feuerwerk:.5,gartenhuette:1.5,pvbrand:1.8,motorrad:2.2,sport:1.6},
+ autumn:{sturm:2,baum:2.2,keller:1.4,starkregen:1.5,wald:.6,wespe:.3,kollaps:.1,wild:2.5,kamin:1.8,co:1.5,pelletheizung:1.6,oberleitung:1.5,boot:.4,eiseinbruch:0},
+ spring:{wald:1.3,hecke:1.8,flaeche:1.5,wespe:1.5,motorrad:1.8,mtb:1.5,wanderer:1.5,kamin:.5,eiseinbruch:0}};
+const SEASTXT={winter:["❄️ Winter","mehr Kamin-, CO- und Glätteunfälle, keine Wespen"],summer:["☀️ Sommer","mehr Flächenbrände, Wasserunfälle, Wespen und Hitzekollaps"],autumn:["🍂 Herbst","mehr Sturmschäden, Wildunfälle und Heizungseinsätze"],spring:["🌱 Frühling","mehr Heckenbrände, Motorrad- und Wanderunfälle"]};
+const seasonKey=()=>{const m=new Date().getMonth();return m===11||m<2?"winter":m<5?"spring":m<8?"summer":"autumn";};
+const seasonW=s=>{const t=SEAS[seasonKey()];return t&&t[s.id]!==undefined?t[s.id]:1;};
 function spawnIncident(opt){
   opt=opt||{};
   const wait=G.incidents.filter(i=>i.phase==="new"&&!i.vehicles.length).length;   // unbearbeitete Notrufe: Liste füllt sich nur bis zu einem Limit
@@ -1157,8 +1166,8 @@ function spawnIncident(opt){
   if(opt.ids&&G.incidents.length>=48) return;
   const ok=SC.filter(s=>(!opt.ids||opt.ids.includes(s.id))&&canDo(s.base.need)&&hasLoc(s));
   if(!ok.length) return;
-  let tot=ok.reduce((a,s)=>a+s.w*rdW(s),0),r=Math.random()*tot,sc=ok[0];
-  for(const s of ok){r-=s.w*rdW(s);if(r<=0){sc=s;break;}}
+  let tot=ok.reduce((a,s)=>a+s.w*rdW(s)*seasonW(s),0),r=Math.random()*tot,sc=ok[0];
+  for(const s of ok){r-=s.w*rdW(s)*seasonW(s);if(r<=0){sc=s;break;}}
   let truth=sc.base, r2=Math.random(), acc=0;
   const variants=[]; if(sc.down)variants.push(sc.down); (sc.up||[]).forEach(u=>variants.push(u));
   for(const v of variants){acc+=v.p; if(r2<acc){ if(canDo(v.need)) truth=v; break; }}
@@ -1254,11 +1263,33 @@ function abort(inc){
 }
 function finish(inc){
   inc.phase="done"; G.credits+=inc.rew; G.done++; stat("done"); stat("rew",inc.rew);
-  toast(`✅ ${inc.sc.n} abgeschlossen: <b>+${inc.rew} ₡</b>`,"g");snd("done");
+  const dur=G.t-(inc.firstAt||inc.born),nv=inc.vehicles.length,fa=inc.truth===inc.sc.down;
+  toast(`✅ <b>${inc.sc.n}</b> abgeschlossen: <b>+${inc.rew} ₡</b><br><span class="small">Einsatzdauer ${fmtT(dur)} · ${nv} Fzg.${fa?" · Fehlalarm":""}</span>`,"g");snd("done");
+  (G.hist=G.hist||[]).unshift({t:G.t,i:inc.sc.i,n:inc.sc.n,ok:1,rew:inc.rew,dur:Math.round(dur),nv,loc:inc.label,fa:fa?1:0});G.hist.length=Math.min(G.hist.length,50);
   inc.vehicles.map(id=>G.vehicles.find(v=>v.id===id)).filter(Boolean).forEach(v=>{if(isRtw(v)&&v.state===4&&((inc.truth.need.R||0)+(inc.truth.need.Z||0))>0)transport(v,inc);else release(v);});
-  G.incidents=G.incidents.filter(i=>i!==inc); if(UI.sel===inc.id)UI.sel=null; sig=""; save();
+  G.incidents=G.incidents.filter(i=>i!==inc); if(UI.sel===inc.id)UI.sel=null; sig="";
+  // Folgeeinsatz: frei gewordene Fahrzeuge auf Rückfahrt können direkt umgeleitet werden
+  const free=G.vehicles.filter(v=>v.state===1&&v.path&&!isAB(v)&&v.type!=="WLF");
+  if(free.length&&!G.away){const open=G.incidents.filter(i=>i.phase==="new"&&!i.vehicles.length);let best=null;
+    for(const i of open){const nd=i.sc.base.need,fv=free.filter(v=>Object.keys(nd).some(c=>COVER[c]&&COVER[c].includes(v.type)));if(!fv.length)continue;
+      const eta=Math.min(...fv.map(v=>travelSec(vPos(v),[i.lat,i.lon],v.type,false,i)));if(!best||eta<best.eta)best={i,eta,n:fv.length};}
+    if(best)toast(`↪ <b>Folgeeinsatz möglich</b><br><span class="small">${best.n} Fzg. auf Rückfahrt frei: ${best.i.sc.n} (${fmtMin(best.eta)})</span>`,"b");}
+  save();
 }
 const RADIO={D:"Wir brauchen die Drehleiter – Menschenrettung über Leiter!",A:"Atemschutzlogistik nachfordern, die Trupps sind knapp!",W:"Wasserversorgung reicht nicht – Schlauch-AB nachfordern!",Q:"Wasser wirkt hier kaum – Schaum nachfordern!",S:"Patient kritisch – Notarzt nachfordern!",Y:"Betroffene sind kontaminiert – Dekon nachfordern!",E:"Lage unübersichtlich – Einsatzleitung nachfordern!"};
+function lageChange(inc){
+  if(inc.truth===inc.sc.down||Object.values(inc.truth.need).reduce((a,b)=>a+b,0)<2)return;
+  const x=Math.random();
+  if(x<.3)radioReq(inc);
+  else if(x<.42&&inc.truth.need.L&&canDo(Object.assign({},inc.truth.need,{L:inc.truth.need.L+1}))){
+    const n=Object.assign({},inc.truth.need,{L:inc.truth.need.L+1});
+    const nt=Object.assign({},inc.truth,{need:n,lage:inc.truth.lage+" Das Feuer breitet sich aus.",rew:Math.round(inc.truth.rew*1.15)});
+    inc.etruth=nt;inc.truth=nt;inc.rew=Math.round(inc.rew*1.15);inc.durSec*=1.15;
+    if(!G.away){toast(`📻 <b>Gruppenführer</b> – ${inc.sc.n}<br><span class="small">Der Wind hat gedreht, das Feuer breitet sich aus – ein weiteres Löschfahrzeug nachfordern!</span>`,"r");snd("arrive");}sig="";}
+  else if(x<.57&&!inc.entw){
+    inc.entw=1;inc.durSec=Math.max(inc.wrk+20,inc.durSec*.7);
+    if(!G.away){toast(`📻 <b>Gruppenführer</b> – ${inc.sc.n}<br><span class="small">Die Lage entspannt sich, wir sind schneller fertig als gedacht.</span>`,"g");}sig="";}
+}
 function radioReq(inc){
   const need=inc.truth.need,pool=[];
   if(need.L)["D","A","W","Q"].forEach(c=>{if(!need[c]&&canDo({[c]:1}))pool.push(c);});
@@ -1311,7 +1342,7 @@ function step(dt){
     if(inc.phase==="new"&&!inc.vehicles.length){
       const tm=incTier(inc),age=G.t-inc.born;
       if(!inc.esc&&age>tm*60)escalate(inc);
-      else if(inc.esc&&age>2*tm*60){stat("lost");snd("lost");toast(`❌ ${inc.sc.i} <b>${inc.sc.n}</b>: nicht rechtzeitig besetzt, die Belohnung ist verloren`,"r");
+      else if(inc.esc&&age>2*tm*60){stat("lost");snd("lost");(G.hist=G.hist||[]).unshift({t:G.t,i:inc.sc.i,n:inc.sc.n,ok:0,rew:0,dur:0,nv:0,loc:inc.label});G.hist.length=Math.min(G.hist.length,50);toast(`❌ ${inc.sc.i} <b>${inc.sc.n}</b>: nicht rechtzeitig besetzt, die Belohnung ist verloren`,"r");
         G.incidents=G.incidents.filter(i=>i!==inc); if(UI.sel===inc.id)UI.sel=null; sig=""; continue;}
     }
     if((inc.phase==="active"||inc.phase==="work")&&inc.revealed){
@@ -1319,7 +1350,7 @@ function step(dt){
       const m=match(inc.truth.need,onScene),met=CLS.every(c=>(inc.truth.need[c]||0)<=(m.fill[c]||0));
       if(inc.wrk===undefined)inc.wrk=0;
       inc.wrk+=dt*workRate(inc);
-      if(!inc.nf&&inc.wrk>=inc.durSec*.3){inc.nf=1;if(inc.truth!==inc.sc.down&&Object.values(inc.truth.need).reduce((a,b)=>a+b,0)>=2&&Math.random()<.35)radioReq(inc);}
+      if((inc.nf||0)<2&&inc.wrk>=inc.durSec*(inc.nf?.65:.3)){inc.nf=(inc.nf||0)+1;lageChange(inc);}
       if(!met)inc.wrk=Math.min(inc.wrk,inc.durSec*.85);        // ohne vollständige Kräfte stockt die Abarbeitung kurz vor dem Ende
       else if(inc.phase==="active"){inc.phase="work";inc.workStart=G.t;sig="";}
       if(met&&inc.wrk>=inc.durSec)finish(inc);
@@ -1491,13 +1522,18 @@ function transport(v,inc){
 }
 function openFms(){
   const col={1:"#3a9a5c",2:"#2f7a50",3:"#d9a21e",4:"#c8322a",6:"#8a8a8a",7:"#3a7fc4",8:"#2a5f9a"},NM={1:"Frei auf Funk",2:"Auf Wache",3:"Anfahrt",4:"Einsatzstelle",6:"Nicht bereit",7:"Mit Patient",8:"Am Krankenhaus"};
-  const part=(t,fn)=>{const vs=G.vehicles.filter(fn);
+  const F=UI.fms=UI.fms||{s:"all",w:"all"};
+  const SF=[["all","Alle",()=>true],["free","Frei",v=>v.state===1||v.state===2],["go","Anfahrt",v=>v.state===3],["scene","Einsatzstelle",v=>v.state===4],["pat","Patient",v=>v.state===7||v.state===8],["na","Nicht bereit",v=>v.state===6]];
+  const sfn=(SF.find(x=>x[0]===F.s)||SF[0])[2],wfn=v=>F.w==="all"||v.st==F.w;
+  const chip=(k,v,l,on)=>`<button class="btn sm${on?" pri":""}" data-act="fmsf" data-k="${k}" data-v="${v}" style="padding:3px 9px;margin:0 4px 4px 0">${l}</button>`;
+  const filt=`<div style="margin:4px 0 2px">${SF.map(x=>chip("s",x[0],x[1],F.s===x[0])).join("")}</div>`+(G.stations.length>1?`<div style="margin:0 0 4px">${chip("w","all","Alle Wachen",F.w==="all")}${G.stations.map(st=>chip("w",st.id,st.place,F.w==st.id)).join("")}</div>`:"");
+  const part=(t,fn0)=>{const fn=v=>fn0(v)&&sfn(v)&&wfn(v);const vs=G.vehicles.filter(fn);
     const cnt=[1,2,3,4,6,7,8].map(k=>[k,vs.filter(v=>v.state===k).length]).filter(x=>x[1]);
     let h=`<h3 style="margin:10px 0 4px">${t} (${vs.length})</h3><div style="display:flex;flex-wrap:wrap;gap:4px;margin-bottom:6px">${cnt.length?cnt.map(([k,n])=>`<span class="chip" style="background:${col[k]};color:#fff;border-color:${col[k]}">${k} · ${NM[k]} ${n}</span>`).join(""):`<span class="t2">keine Fahrzeuge</span>`}</div>`;
     h+=vs.slice().sort((a,b)=>a.state-b.state).map(v=>`<div class="row" style="padding:3px 0;border-bottom:1px solid #0001"><span style="min-width:26px;text-align:center;border-radius:6px;background:${col[v.state]||"#888"};color:#fff;font-weight:700;font-size:12px;padding:1px 0">${v.state}</span><div class="sp" style="font-size:13px;margin-left:8px">${vName(v)}<div class="t2" style="font-size:11px">${stOf(v).name}${v.lief?" · 🚚 Lieferung":""}${v.hosp&&(v.state===7||v.state===8)?" · "+v.hosp:""}</div></div></div>`).join("");
     return h;};
   const beds=HOSP.map(h=>{const f=bedsFree(h);return `<div class="row" style="padding:3px 0"><div class="sp" style="font-size:13px">🏥 ${h[0]}</div><b style="color:${f===0?"#c8322a":f<=1?"#d9a21e":"#2f7a50"}">${f}/${h[3]} Betten frei</b></div>`;}).join("");
-  showModal(`<h2 style="margin:0 0 4px">📊 Fahrzeugstatus (FMS)</h2>`+part("🚒 Feuerwehr",v=>TYPES[v.type].grp!=="RD")+part("🚑 Rettungsdienst",v=>TYPES[v.type].grp==="RD")+`<h3 style="margin:12px 0 4px">Krankenhäuser</h3>${beds}<div class="t2" style="margin-top:4px">Transporte gehen zur nächsten Klinik mit freiem Bett.</div><button class="btn pri" data-act="close" style="width:100%;margin-top:10px">Schließen</button>`);
+  showModal(`<h2 style="margin:0 0 4px">📊 Fahrzeugstatus (FMS)</h2>`+filt+part("🚒 Feuerwehr",v=>TYPES[v.type].grp!=="RD")+part("🚑 Rettungsdienst",v=>TYPES[v.type].grp==="RD")+`<h3 style="margin:12px 0 4px">Krankenhäuser</h3>${beds}<div class="t2" style="margin-top:4px">Transporte gehen zur nächsten Klinik mit freiem Bett.</div><button class="btn pri" data-act="close" style="width:100%;margin-top:10px">Schließen</button>`);
 }
 const vt=t=>`<span class="vt" style="background:${TYPES[t].col}">${TYPES[t].n}</span>`;
 
@@ -1546,7 +1582,7 @@ function renderInc(){
       h+=`<div class="cf">${CF.map(([k,l])=>`<button class="${f===k?"on":""}" data-act="cfilter" data-k="${k}">${l}${k==="need"&&missing?` (${all.filter(({v})=>needsType(rem,v)).length})`:""}</button>`).join("")}</div>`;
       if(missing&&inc.revealed)h+=`<div style="margin:2px 0 6px"><button class="btn sm" data-act="autopick" data-id="${inc.id}">✨ Benötigte vorwählen</button></div>`;
       h+=`<div class="card" style="padding:4px 10px">`;
-      h+=cands.length?cands.slice(0,60).map(({v,eta,off})=>`<label class="cand" ${off?'style="opacity:.45"':""}><input type="checkbox" data-act="pick" data-id="${v.id}" ${UI.picks.has(v.id)?"checked":""} ${off?"disabled":""}>${vSvg(v.type,64,30)}<div class="sp"><div>${vName(v)}</div><div class="t2">${stOf(v).name} · ${off?"kein freier WLF auf der Wache":stateName(v)+(isAB(v)?" · WLF lädt auf":"")}</div></div><b>${fmtMin(eta)}</b></label>`).join(""):`<div class="t2" style="padding:10px 0">Kein passendes Fahrzeug frei.</div>`;
+      h+=cands.length?cands.slice(0,60).map(({v,eta,off})=>`<label class="cand" ${off?'style="opacity:.45"':""}><input type="checkbox" data-act="pick" data-id="${v.id}" ${UI.picks.has(v.id)?"checked":""} ${off?"disabled":""}>${vSvg(v.type,64,30)}<div class="sp"><div>${vName(v)}</div><div class="t2">${stOf(v).name} · ${off?"kein freier WLF auf der Wache":(v.state===1?"↪ Rückfahrt – direkt umleitbar":stateName(v))+(isAB(v)?" · WLF lädt auf":"")}</div></div><b>${fmtMin(eta)}</b></label>`).join(""):`<div class="t2" style="padding:10px 0">Kein passendes Fahrzeug frei.</div>`;
       const nextOpen=G.incidents.some(x=>x.id!==inc.id&&x.phase==="new"&&!x.vehicles.length);
       h+=`</div><div class="sticky"><button class="btn pri sp" data-act="alarm" ${UI.picks.size?"":"disabled"}>Alarmieren (${UI.picks.size})</button>${nextOpen?`<button class="btn sp" data-act="alarmnext" ${UI.picks.size?"":"disabled"}>Alarmieren &amp; weiter ▸</button>`:""}</div>`;
     }
@@ -1555,6 +1591,7 @@ function renderInc(){
   let h="";
   const free=G.vehicles.filter(v=>v.state===1||v.state===2).length,lief=G.vehicles.filter(v=>v.lief).length;
   h+=`<div class="t2" style="margin-bottom:8px">Fahrzeuge: <b>${free}</b> frei · <b>${G.vehicles.length-free-lief}</b> im Einsatz${lief?` · <b>${lief}</b> 🚚 in Lieferung`:""} · erledigte Einsätze: <b>${G.done}</b> · Unterhalt: <b>${upkeepRate()} ₡/Std.</b> <button class="btn sm" data-act="fms" style="margin-left:6px">📊 Status</button></div>`;
+  {const S=SEASTXT[seasonKey()];h+=`<div class="t2" style="margin-bottom:6px">${S[0]}: ${S[1]}.</div>`;}
   if(!G.incidents.length)h+=`<div class="card t2">Keine laufenden Einsätze. Der nächste Notruf kommt bestimmt …<br>Tipp: Mit mehr Fahrzeugen kommen auch größere Einsätze.</div>`;
   for(const i of G.incidents){h+=`<div class="card tap" data-act="open" data-id="${i.id}"><div class="row"><div class="ico">${i.sc.i}</div><div class="sp"><div class="t1">${i.sc.n}</div><div class="t2">${i.label}</div></div>
     <div style="text-align:right"><span class="chip ${i.phase==="new"?"new":i.phase==="active"?"act":"wrk"}">${i.phase==="new"?"Neu":i.phase==="active"?"Läuft":"Abarbeitung"}</span><div class="t2">${i.vehicles.length} Fzg.</div></div></div>${escLine(i)}${incTimeLine(i)}</div>`;}
@@ -2121,7 +2158,7 @@ document.addEventListener("click",e=>{
   else if(a==="release"){const v=G.vehicles.find(x=>x.id===id);if(v){release(v);sig="";}}
   else if(a==="relall"){const i=incOf(id);if(i){[...i.vehicles].forEach(vid=>{const v=G.vehicles.find(x=>x.id===vid);if(v)release(v);});sig="";toast("↩ Alle Fahrzeuge zurückalarmiert","b");}}
   else if(a==="abort"){const i=incOf(id);if(i)abort(i);}
-  else if(a==="buyslot"){const s=G.stations.find(x=>x.id===id);if(s&&s.slots<MAX_SLOTS&&G.credits>=slotCost(s)){G.credits-=slotCost(s);s.slots++;sig="";save();}}
+  else if(a==="buyslot"){const s=G.stations.find(x=>x.id===id);if(s&&s.slots<MAX_SLOTS&&G.credits>=slotCost(s)){stat("buy",slotCost(s));G.credits-=slotCost(s);s.slots++;sig="";save();}}
   else if(a==="wvopen"){UI.wv=id;UI.wvVeh=null;sig="";}
   else if(a==="wvclose"||a==="gmap"){UI.wv=null;UI.wvProg=false;if(a==="gmap")UI.fold=true;sig="";renderWV();}
   else if(a==="ginc"){UI.wv=null;UI.wvProg=false;UI.tab="inc";UI.sel=null;UI.fold=false;sig="";renderWV();}
@@ -2148,10 +2185,10 @@ document.addEventListener("click",e=>{
         const refund=k==="rd"?rdRefund(S):fwRefund(S);G.credits+=refund;if(k==="rd")S.rd--;else S.slots--;
         S.order=(S.order||[]).filter(x=>x<100&&x<S.slots);
         toast(`🔧 ${k==="rd"?"RD":"FW"}-Tor abgebaut (+${refund} ₡)`,"g");sig="";WV.fit=true;save();}}}}
-  else if(a==="buyrd"){const s=G.stations.find(x=>x.id===id);if(s&&s.rd<MAX_RD&&G.credits>=rdCost(s)){G.credits-=rdCost(s);s.rd++;sig="";save();}}
-  else if(a==="upmod"){const s=G.stations.find(x=>x.id===id),M=MODS[t.dataset.m];if(s&&M){const l=s.mod[t.dataset.m]||0;if(l<M.max&&G.credits>=M.cost[l]){G.credits-=M.cost[l];s.mod[t.dataset.m]=l+1;toast(`🔧 ${M.n} ausgebaut`,"g");sig="";save();}}}
-  else if(a==="vrush"){const v=G.vehicles.find(x=>x.id===id);if(v&&v.state===6&&v.lief){const c=rushCost(v);if(G.credits>=c){G.credits-=c;v.rdyAt=G.t;snd("coin");sig="";save();}}}
-  else if(a==="dobuy"){const st=+t.dataset.st,slot=+t.dataset.slot,ty=t.dataset.type;if(G.credits>=TYPES[ty].price){G.credits-=TYPES[ty].price;addVehicle(ty,st,slot,1);toast(`🚚 ${TYPES[ty].long} bestellt – Lieferung in ${fmtMin(delivSec(ty))}`,"g");snd("coin");if(!t.dataset.shop)closeModal();sig="";save();}}
+  else if(a==="buyrd"){const s=G.stations.find(x=>x.id===id);if(s&&s.rd<MAX_RD&&G.credits>=rdCost(s)){stat("buy",rdCost(s));G.credits-=rdCost(s);s.rd++;sig="";save();}}
+  else if(a==="upmod"){const s=G.stations.find(x=>x.id===id),M=MODS[t.dataset.m];if(s&&M){const l=s.mod[t.dataset.m]||0;if(l<M.max&&G.credits>=M.cost[l]){stat("buy",M.cost[l]);G.credits-=M.cost[l];s.mod[t.dataset.m]=l+1;toast(`🔧 ${M.n} ausgebaut`,"g");sig="";save();}}}
+  else if(a==="vrush"){const v=G.vehicles.find(x=>x.id===id);if(v&&v.state===6&&v.lief){const c=rushCost(v);if(G.credits>=c){stat("buy",c);G.credits-=c;v.rdyAt=G.t;snd("coin");sig="";save();}}}
+  else if(a==="dobuy"){const st=+t.dataset.st,slot=+t.dataset.slot,ty=t.dataset.type;if(G.credits>=TYPES[ty].price){stat("buy",TYPES[ty].price);G.credits-=TYPES[ty].price;addVehicle(ty,st,slot,1);toast(`🚚 ${TYPES[ty].long} bestellt – Lieferung in ${fmtMin(delivSec(ty))}`,"g");snd("coin");if(!t.dataset.shop)closeModal();sig="";save();}}
   else if(a==="shop"){UI.wv=UI.wv||UI.stSel||G.stations[0].id;UI.wvShop=true;UI.wvList=false;UI.wvProg=false;UI.wvVeh=null;closeModal();sig="";}
   else if(a==="stattab"){UI.statTab=+t.dataset.v;sig="";}
   else if(a==="vstation"){const v=G.vehicles.find(x=>x.id===id);if(v&&v.state===2){
@@ -2167,12 +2204,13 @@ document.addEventListener("click",e=>{
   else if(a==="shopcat"){UI.shopCat=t.dataset.c;sig="";}
   else if(a==="prevst"){const p=PLACES.find(x=>x[0]===t.dataset.name);if(p){UI.prev=p[0];UI.wv=null;UI.wvProg=false;UI.wvList=false;UI.fold=true;centerOn(p[1],p[2],14);sig="";renderWV();}}
   else if(a==="prevcancel"){UI.prev=null;sig="";}
-  else if(a==="newst"){UI.prev=null;const p=PLACES.find(x=>x[0]===t.dataset.name);if(p&&G.credits>=stationCost()){G.credits-=stationCost();const s=addStation(p);UI.tab="st";UI.stSel=s.id;toast(`🏢 ${s.name} eröffnet`,"g");sig="";save();centerOn(s.lat,s.lon,Math.max(V.s,8));}}
+  else if(a==="newst"){UI.prev=null;const p=PLACES.find(x=>x[0]===t.dataset.name);if(p&&G.credits>=stationCost()){stat("buy",stationCost());G.credits-=stationCost();const s=addStation(p);UI.tab="st";UI.stSel=s.id;toast(`🏢 ${s.name} eröffnet`,"g");sig="";save();centerOn(s.lat,s.lon,Math.max(V.s,8));}}
   else if(a==="start"){newGame(t.dataset.name);UI.wv=G.stations[0].id;UI.wvVeh=null;sig="";closeModal();renderSpeeds();try{if(!localStorage.getItem("cgdis-intro"))showIntro();}catch(e){}}
   else if(a==="intro"){showIntro();}
   else if(a==="intronext"){introStep(+t.dataset.n);}
   else if(a==="close"){closeModal();}
   else if(a==="fms"){openFms();}
+  else if(a==="fmsf"){UI.fms=UI.fms||{s:"all",w:"all"};UI.fms[t.dataset.k]=t.dataset.v;const mb=$("#mbox"),y=mb?mb.scrollTop:0;openFms();if(mb)mb.scrollTop=y;}
   else if(a==="reset"){showModal(`<h2>Neues Spiel?</h2><div class="small" style="margin:8px 0">Dein aktueller Spielstand geht dabei verloren.</div><div class="grid2"><button class="btn" data-act="close">Abbrechen</button><button class="btn pri" data-act="reset2">Ja, neu starten</button></div>`);}
   else if(a==="reset2"){showStart();}
   else if(a==="outchg"){const S=G.stations.find(x=>x.id==+t.dataset.id);if(S){S.out=Math.max(0,Math.min(180,(S.out||0)+(+t.dataset.d)));sig="";save();}}
@@ -2239,11 +2277,11 @@ function showStart(){
 /* ============ SPEICHERN / LADEN ============ */
 const tkey=i=>i.etruth&&i.truth===i.etruth?"e":i.truth===i.sc.base?"b":i.truth===i.sc.down?"d":"u"+(i.sc.up||[]).indexOf(i.truth);
 function save(){try{if(G.stats){const ks=Object.keys(G.stats).sort();while(ks.length>14)delete G.stats[ks.shift()];}localStorage.setItem(SAVE_KEY,JSON.stringify({credits:G.credits,stats:G.stats||{},uid:G.uid,done:G.done,speed:G.speed,stations:G.stations,
-  t:G.t,nextSpawn:G.nextSpawn,nextGL:G.nextGL||0,hb:G.hb||{},savedAt:Date.now(),
+  t:G.t,nextSpawn:G.nextSpawn,nextGL:G.nextGL||0,hb:G.hb||{},hist:(G.hist||[]).slice(0,50),savedAt:Date.now(),
   incidents:G.incidents.map(i=>{const o=Object.assign({},i);o.sc=i.sc.id;o.tr=tkey(i);delete o.truth;return o;}),
   vehicles:G.vehicles.map(v=>({id:v.id,type:v.type,st:v.st,slot:v.slot,state:v.state,inc:v.inc,path:v.path,pair:v.pair||null,name:v.name||null,rdyAt:v.rdyAt||0,hAt:v.hAt||0,hosp:v.hosp||null,lief:v.lief||0,liefT:v.liefT||0}))}));}catch(e){}}
 function load(){try{const s=JSON.parse(localStorage.getItem(SAVE_KEY)||"null");if(!s||!s.stations||!s.stations.length)return false;
-  G={credits:s.credits,stats:s.stats||{},t:s.t||0,speed:(s.speed!==undefined?s.speed:1),uid:s.uid,done:s.done||0,stations:s.stations.map(x=>Object.assign({rd:0,mod:{}},x,{mod:Object.assign({pad:0},x.mod||{})})),incidents:[],nextGL:s.nextGL||0,hb:s.hb||{},nextSpawn:s.nextSpawn||60,
+  G={credits:s.credits,stats:s.stats||{},t:s.t||0,speed:(s.speed!==undefined?s.speed:1),uid:s.uid,done:s.done||0,stations:s.stations.map(x=>Object.assign({rd:0,mod:{}},x,{mod:Object.assign({pad:0},x.mod||{})})),incidents:[],nextGL:s.nextGL||0,hb:s.hb||{},hist:s.hist||[],nextSpawn:s.nextSpawn||60,
      vehicles:s.vehicles.map(v=>({id:v.id,type:v.type,st:v.st,slot:v.slot,state:v.state||2,inc:v.inc||null,path:v.path||null,pair:v.pair||null,name:v.name||null,rdyAt:v.rdyAt||0,hAt:v.hAt||0,hosp:v.hosp||null,lief:v.lief||0,liefT:v.liefT||0}))};
   for(const o of (s.incidents||[])){const sc=SC.find(x=>x.id===o.sc);if(!sc)continue;
     const truth=o.tr==="e"?o.etruth:o.tr==="b"?sc.base:o.tr==="d"?sc.down:(sc.up||[])[+o.tr.slice(1)];if(!truth)continue;
@@ -2266,7 +2304,7 @@ function catchUp(sec){
 
 
 /* ============ PWA / AUTO-UPDATE ============ */
-const BUILD="12-01 14:03 UTC";
+const BUILD="12-01 14:10 UTC";
 let pendingReload=false;
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&G)save();});window.addEventListener('pagehide',()=>{if(G)save();});
 if("serviceWorker" in navigator && /^https?:$/.test(location.protocol)){
