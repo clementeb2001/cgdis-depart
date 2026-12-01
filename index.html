@@ -903,6 +903,7 @@ const rushCost=v=>Math.max(1,Math.ceil(TYPES[v.type].price*.3*Math.max(0,v.rdyAt
 const delivSec=t=>Math.max(45,Math.min(300,Math.round(TYPES[t].price*.15)));
 function addVehicle(type, stId, slot, deliver){
   const v = {id:G.uid++, type, st:stId, slot, state:2, inc:null, path:null};
+  v.up=[...defOf(type)];v.cfg=2;
   if(WTANK[type]&&!/^AB/.test(type))v.water=WTANK[type];
   if(deliver){v.state=6;v.lief=1;v.rdyAt=G.t+delivSec(type);v.liefT=delivSec(type);}
   G.vehicles.push(v); return v;
@@ -1043,7 +1044,7 @@ function travelSec(a,b,type,rueck,inc){
   return t*TRAVEL_F;
 }
 function startPath(v,to,rueck,delay,inc){
-  const from=vPos(v), dur=Math.max(12,travelSec(from,to,v.type,rueck,inc)*((inc&&inc.narrow&&TYPES[v.type].large&&hasUp(v,"awd"))?1/1.35:1));
+  const from=vPos(v), dur=Math.max(12,travelSec(from,to,v.type,rueck,inc)*((inc&&inc.narrow&&TYPES[v.type].large&&(hasUp(v,"awd")||hasUp(v,"winde")))?1/1.35:1));
   const T=TYPES[v.type], rp=T.air?null:roadPath(from,to);
   v.path={from,to,t0:G.t,delay:delay||0,dur};
   if(rp){v.path.pts=rp.pts;v.path.ct=rp.ct;}
@@ -1303,7 +1304,7 @@ function abort(inc){
   G.incidents=G.incidents.filter(i=>i!==inc); if(UI.sel===inc.id)UI.sel=null; sig=""; save();
 }
 function finish(inc){
-  if(inc.vehicles.some(id=>hasUp(G.vehicles.find(v=>v.id===id),"cam")))inc.rew=Math.round(inc.rew*1.1);
+  if(inc.vehicles.some(id=>{const v=G.vehicles.find(x=>x.id===id);return hasUp(v,"cam")||hasUp(v,"drohne");}))inc.rew=Math.round(inc.rew*1.1);
   inc.phase="done"; G.credits+=inc.rew; G.done++; stat("done"); stat("rew",inc.rew);
   const dur=G.t-(inc.firstAt||inc.born),nv=inc.vehicles.length,fa=inc.truth===inc.sc.down;
   toast(`✅ <b>${inc.sc.n}</b> abgeschlossen: <b>+${inc.rew} ₡</b><br><span class="small">Einsatzdauer ${fmtT(dur)} · ${nv} Fzg.${fa?" · Fehlalarm":""}</span>`,"g");snd("done");
@@ -1362,34 +1363,70 @@ const REFILL=30,LEITFILL=120;
 // ---- Fahrzeug-Umbauten (Shop) ----
 const isABt=t=>TYPES[t].grp==="AB";
 const FWT=t=>!!WTANK[t]&&!isABt(t);
-const UPG={
- tank:{ic:"🛢️",n:"Großtank (+50 % Wasser)",d:"Mehr Löschwasser an Bord: weniger Nachschub, längere Einsätze ohne Leitung",f:.30,ok:FWT},
- foam:{ic:"🧴",n:"Schaummittel-Tank &amp; Zumischer",d:"Das Fahrzeug erfüllt Schaum-Anforderungen selbst (zählt als „AB Schaum“)",f:.25,ok:FWT},
- mon:{ic:"💦",n:"Löschmonitor",d:"+25 % Arbeitstempo bei Bränden",f:.20,ok:FWT},
- hose:{ic:"🧵",n:"Schlauchbox (+200 m)",d:"Mehr Schlauch an Bord für die Wasserleitung",f:.15,ok:t=>!!HOSEL[t]&&t!=="ABSCHL"},
- hydr:{ic:"🔧",n:"Hydraulisches Rettungsgerät",d:"Zählt bei Unfällen als „HLF“ (Spreizer, Schere); +25 % Tempo bei technischer Hilfe",f:.30,ok:t=>FWT(t)&&!COVER.H.includes(t)||t==="HLF"||t==="RW"||t==="LRW"},
- tauch:{ic:"🌊",n:"Tauchpumpe &amp; Wassersauger",d:"Das Fahrzeug erfüllt Wasserförderung bei Hochwasser und Rohrbruch (zählt als „AB Schlauch“)",f:.15,ok:FWT},
- cbrn:{ic:"☣️",n:"CBRN-Messtechnik &amp; Dekon-Schleuse",d:"Zählt als „AB Dekon“; braucht den Wachausbau „CBRN-Stützpunkt“",f:.40,ok:t=>t==="HLF"||t==="LF3"||t==="LF"||t==="TLF",need:"cbrn"},
- med:{ic:"🩺",n:"Intensivtransport-Ausstattung",d:"+25 % Tempo bei Rettungseinsätzen, Patiententransport 20 % schneller",f:.28,ok:t=>COVER.R.includes(t)||COVER.S.includes(t)},
- cam:{ic:"🌡️",n:"Wärmebildkamera",d:"+10 % Belohnung bei Einsätzen, an denen das Fahrzeug teilnimmt",f:.18,ok:t=>COVER.L.includes(t)||COVER.E.includes(t)||TYPES[t].kind==="lf"},
- awd:{ic:"🛞",n:"Allradantrieb",d:"Keine Verzögerung auf engen Zufahrten",f:.25,ok:t=>!TYPES[t].air&&!isABt(t)&&!!TYPES[t].large}
+const TKP={1000:30,1200:45,1600:55,1800:60,2000:75,2400:80,3000:90,4000:100,5000:110,6000:120};
+const M={
+ atK:{ic:"😷",n:"Atemschutzgerät (klein)",d:"Geräteträger an Bord: +5 % Tempo bei Bränden",k:30,grp:"ats"},
+ atM:{ic:"😷",n:"Atemschutzgerät (mittel)",d:"+10 % Tempo bei Bränden",k:60,grp:"ats"},
+ atG:{ic:"😷",n:"Atemschutzgerät (groß)",d:"+15 % Tempo bei Bränden",k:90,grp:"ats"},
+ atemb:{ic:"🫁",n:"Atemschutzbehälter",d:"Zählt als „GW-ARI“ (Atemschutz-Nachschub)",k:350},
+ foam:{ic:"🧴",n:"Schaumtank",d:"Zählt als „AB Schaum“",k:50},
+ mon:{ic:"💦",n:"Monitor",d:"+25 % Tempo bei Bränden",k:45},
+ awd:{ic:"🛞",n:"Allradantrieb",d:"Keine Verzögerung auf engen Zufahrten",k:45},
+ hose:{ic:"🧵",n:"Schlauchhaspel",d:"+200 m Schlauch für die Wasserleitung",k:30},
+ schl1:{ic:"🧵",n:"Schlauchwagen 1000",d:"+1000 m Schlauch",k:45},
+ schl2:{ic:"🧵",n:"Schlauchwagen 2000",d:"+2000 m Schlauch",k:80},
+ tkp:{ic:"⛽",n:"Tragkraftspritze",d:"+10 % Tempo bei Bränden",k:45},
+ winde:{ic:"🪢",n:"Seilwinde",d:"Keine Verzögerung auf engen Zufahrten, +10 % bei technischer Hilfe",k:50},
+ tech:{ic:"🧰",n:"Technische Ausrüstung",d:"+10 % Tempo bei technischer Hilfe",k:30},
+ hyd:{ic:"🔧",n:"Hydraulikset (klein)",d:"Zählt bei Unfällen als „HLF“; +20 % bei technischer Hilfe",k:30},
+ umw:{ic:"🌿",n:"Umweltschutz",d:"Zählt als „AB Schlauch“ (Wasserförderung, Gewässerschutz)",k:50},
+ cam:{ic:"🌡️",n:"Wärmebildkamera",d:"+10 % Belohnung bei Einsätzen",k:40},
+ drohne:{ic:"🛸",n:"Drohne",d:"+10 % Belohnung bei Einsätzen",k:60},
+ kranz:{ic:"🏗️",n:"Kranzubehör",d:"+25 % Tempo bei Kran-Einsätzen",k:100},
+ hoehe:{ic:"🧗",n:"Höhenrettung",d:"Zählt als „GRIMP“",k:40},
+ med:{ic:"🩺",n:"Intensivtransport",d:"+25 % Tempo bei Rettungseinsätzen, Transport 20 % schneller",k:60},
+ cbrnm:{ic:"☣️",n:"CBRN-Messtechnik",d:"Zählt als „GIS NRBC“",k:120,need:"cbrn"},
+ gef:{ic:"🛢️",n:"Gefahrgut-Ausrüstung",d:"Zählt als „GW Gefahrgut“",k:80,need:"cbrn"},
+ dekon:{ic:"🚿",n:"Dekontamination",d:"Zählt als „AB Dekon“",k:100,need:"cbrn"}
 };
-const MODC={Q:"foam",H:"hydr",W:"tauch",Y:"cbrn"};
-const covers=(v,c)=>COVER[c].includes(v.type)||(MODC[c]&&hasUp(v,MODC[c])&&UPG[MODC[c]].ok(v.type));
-const upMax=t=>FWT(t)||t==="RW"?3:2, UMB_SEC=150;
+for(const s in TKP)M["tk"+s]={ic:"💧",n:`Wassertank ${s} l`,d:`Fasst ${s} Liter Löschwasser`,k:TKP[s],grp:"tank"};
+const TKS=n=>"tk"+n;
+const ATS=["atK","atM","atG"], CBR=["cbrnm","gef","dekon"];
+const TYC={
+ LF:{slots:4,def:[TKS(1600),"atK"],opt:["tk1200","tk1600","tk1800","tk2000",...ATS,"foam","awd","hose","tkp","winde","mon","hyd","tech","umw","cam"]},
+ HLF:{slots:8,def:[TKS(2000),"atK","hyd","winde","tech","umw"],opt:["tk1600","tk2000","tk2400",...ATS,"foam","awd","hose","tkp","mon","cam",...CBR]},
+ TLF:{slots:4,def:[TKS(4000),"atK"],opt:["tk2000","tk3000","tk4000","tk5000",...ATS,"foam","awd","tkp","winde","mon","hose"]},
+ TLFW:{slots:4,def:[TKS(5000),"atK"],opt:["tk4000","tk5000","tk6000",...ATS,"foam","awd","tkp","winde","mon","hose"]},
+ DLK:{slots:4,def:["mon","tech","atK"],opt:["mon","tech",...ATS,"awd","cam","hoehe","winde","drohne"]},
+ ELW:{slots:2,def:[],opt:["tech","awd","drohne","cam"]},
+ GWARI:{slots:2,def:[],opt:["atemb",...ATS,"tech","umw","winde","schl1","schl2","tkp"]},
+ GWGEF:{slots:2,def:[],opt:["tech","umw","atK","atM","winde",...CBR]},
+ GIS:{slots:2,def:[],opt:["tech","atK","atM",...CBR,"awd"]},
+ GRIMP:{slots:2,def:[],opt:["hoehe","winde","tech","atK","awd","drohne"]},
+ KRAN:{slots:2,def:[],opt:["kranz","winde","tech","awd"]},
+ ABSCHL:{slots:1,def:[],opt:["schl1","schl2"]},
+ RTW:{slots:2,def:[],opt:["med","awd","cam"]},SRTW:{slots:2,def:[],opt:["med","awd","cam"]},SAMU:{slots:2,def:[],opt:["med","awd","cam"]}
+};
+const hasCfg=t=>!!TYC[t];
+const defOf=t=>TYC[t]?TYC[t].def:[];
+const upMax=t=>TYC[t]?TYC[t].slots:0, UMB_SEC=150;
 const hasUp=(v,k)=>!!(v&&v.up&&v.up.includes(k));
-const modCost=(t,k)=>Math.max(100,Math.round(TYPES[t].price*UPG[k].f/10)*10);
-const upCost=(v,k)=>modCost(v.type,k);
-const vcap=v=>{const c=WTANK[v.type]||0;return hasUp(v,"tank")?Math.round(c*1.5):c;};
-const vhose=v=>(HOSEL[v.type]||0)+(hasUp(v,"hose")?200:0);
-const stHas=(st,k)=>!UPG[k].need||!!(st&&st.mod&&st.mod[UPG[k].need]);
-function buyUpg(v,k){const U=UPG[k];if(!v||!U||!U.ok(v.type)||hasUp(v,k)||(v.up||[]).length>=upMax(v.type))return;
-  if(!stHas(stOf(v),k)){toast("Dafür fehlt der Wachausbau","");return;}
-  if(v.state!==2){toast("Das Fahrzeug muss auf der Wache stehen","");return;}
-  const c=upCost(v,k);if(G.credits<c){toast("Nicht genug Credits","");return;}
-  stat("buy",c);G.credits-=c;(v.up=v.up||[]).push(k);v.state=6;v.lief=0;v.umb=1;v.rdyAt=G.t+UMB_SEC;
-  if(k==="tank"&&v.water!==undefined)v.water=Math.min(v.water,vcap(v));
-  snd("coin");toast(`${U.ic} ${vName(v)}: ${U.n} wird eingebaut (${Math.round(UMB_SEC/60*10)/10} min)`,"b");sig="";save();}
+const modCost=k=>Math.round(M[k].k*2);
+const MODC={Q:["foam"],H:["hyd"],W:["umw"],Y:["dekon"],N:["cbrnm"],G:["gef"],K:["hoehe"],A:["atemb"]};
+const covers=(v,c)=>COVER[c].includes(v.type)||(!!MODC[c]&&MODC[c].some(k=>hasUp(v,k)));
+const tkOf=v=>{const m=(v.up||[]).find(k=>/^tk\d+$/.test(k));return m?+m.slice(2):0;};
+const vcap=v=>{const c=WTANK[v.type]||0;if(!c)return 0;const t=tkOf(v);return t||c;};
+const vhose=v=>(HOSEL[v.type]||0)+(hasUp(v,"hose")?200:0)+(hasUp(v,"schl1")?1000:0)+(hasUp(v,"schl2")?2000:0);
+const stHas=(st,k)=>!M[k].need||!!(st&&st.mod&&st.mod[M[k].need]);
+const grpOf=(list,k)=>M[k].grp?list.find(x=>M[x].grp===M[k].grp):null;
+// Preis der Änderung von inst → sel (Gruppen-Ersatz: nur Differenz)
+function cfgCost(inst,sel){let tot=0;for(const k of sel){if(inst.includes(k))continue;const o=grpOf(inst,k);tot+=Math.max(0,modCost(k)-(o?modCost(o):0));}return tot;}
+function migUp(v){if(v.cfg===2)return;const old=v.up||[],T=TYC[v.type];v.cfg=2;
+  if(!T){v.up=[];return;}let up=[...T.def];const L={tank:"MAXTK",foam:"foam",mon:"mon",hose:"hose",hydr:"hyd",tauch:"umw",cbrn:"dekon",med:"med",cam:"cam",awd:"awd"};
+  for(const k of old){let n=L[k];if(!n)continue;if(n==="MAXTK"){const tk=T.opt.filter(x=>/^tk\d+$/.test(x)).pop();if(!tk)continue;up=up.filter(x=>!/^tk\d+$/.test(x));up.push(tk);continue;}
+    if(!T.opt.includes(n)&&!T.def.includes(n))continue;if(!up.includes(n)&&up.length<T.slots)up.push(n);}
+  v.up=up;if(v.water!==undefined)v.water=Math.min(v.water,vcap(v));}
+function buyUpg(){}
 const wlev=v=>{const c=vcap(v);return c?(v.water===undefined?c:Math.min(c,v.water)):0;};
 const tankStr=v=>WTANK[v.type]&&!isAB(v)?`💧 ${Math.round(wlev(v))}/${vcap(v)} L`:"";
 const capOf=vs=>vs.reduce((a,v)=>a+vcap(v),0);
@@ -1444,11 +1481,11 @@ function escalate(inc){
   (inc.calls=inc.calls||[inc.call]).push(txt);
   toast(`⚠️ <b>Eskaliert</b> – ${inc.sc.n}<br><span class="small">${inc.label}</span>`,"r");beep(760);sig="";
 }
-const upkeepRate=()=>Math.round(G.vehicles.reduce((a,v)=>a+TYPES[v.type].price*.02+(v.up||[]).length*4,0)+G.stations.length*30); // ₡ pro Stunde
+const upkeepRate=()=>Math.round(G.vehicles.reduce((a,v)=>a+TYPES[v.type].price*.02+(v.up||[]).filter(k=>!defOf(v.type).includes(k)).length*4,0)+G.stations.length*30); // ₡ pro Stunde
 // Einsatzwert wie im Leitstellenspiel: jedes Fahrzeug vor Ort arbeitet ab, die Arbeit beginnt mit dem ersten Fahrzeug,
 // doppelt so viele Fahrzeuge = halbe Dauer; geleistete Arbeit bleibt erhalten, wenn Fahrzeuge abziehen.
 function workRate(inc){let N=0;const nd=inc.truth.need||{};for(const id of inc.vehicles){const v=G.vehicles.find(x=>x.id===id);if(v&&v.state===4&&!isAB(v)&&v.type!=="WLF"){let k=1;
-    if(hasUp(v,"mon")&&(nd.L||nd.T||nd.F))k+=.25;if(hasUp(v,"hydr")&&(nd.H||nd.C))k+=.25;if(hasUp(v,"med")&&(nd.R||nd.S))k+=.25;N+=k;}}
+    if(hasUp(v,"mon")&&(nd.L||nd.T||nd.F))k+=.25;if(hasUp(v,"hyd")&&(nd.H||nd.C))k+=.2;if((nd.H||nd.C)&&(hasUp(v,"tech")||hasUp(v,"winde")))k+=.1;if(hasUp(v,"kranz")&&nd.C)k+=.25;if(hasUp(v,"tkp")&&(nd.L||nd.T||nd.F))k+=.1;if(nd.L||nd.T||nd.F||nd.A)k+=hasUp(v,"atG")?.15:hasUp(v,"atM")?.1:hasUp(v,"atK")?.05:0;if(hasUp(v,"med")&&(nd.R||nd.S))k+=.25;N+=k;}}
   const M=Math.max(1,CLS.reduce((a,c)=>a+(inc.truth.need[c]||0),0));return Math.min(2.5,N/M);}
 function step(dt){
   G.t+=dt;
@@ -1673,18 +1710,39 @@ function openFms(){
 const vt=t=>`<span class="vt" style="background:${TYPES[t].col}">${TYPES[t].n}</span>`;
 
 function upgHtml(v){
-  const have=(v.up||[]),av=Object.keys(UPG).filter(k=>UPG[k].ok(v.type)),mx=upMax(v.type),st=stOf(v);if(!av.length)return "";
-  let h=`<div class="card" style="margin-top:6px"><div class="t1" style="font-size:14px">🛠️ Module <span class="t2">(${have.length}/${mx} Plätze · Umbau ${Math.round(UMB_SEC/60*10)/10} min auf der Wache)</span></div>`;
-  for(const k of av){const U=UPG[k],on=have.includes(k),c=upCost(v,k),miss=!stHas(st,k),dis=on||have.length>=mx||v.state!==2||G.credits<c||miss;
-    h+=`<div class="row" style="padding:5px 0"><div class="ico" style="font-size:18px;width:26px">${U.ic}</div><div class="sp"><div style="font-size:13px">${U.n}</div><div class="t2">${U.d}${miss?` · <span class="warn">braucht Wachausbau: ${MODS[U.need].n}</span>`:""}</div></div>${on?`<span class="chip ok">eingebaut</span>`:`<button class="btn sm" data-act="upg" data-id="${v.id}" data-k="${k}" ${dis?"disabled":""}>${c} ₡</button>`}</div>`;}
-  return h+`</div>`;}
-// Konfigurator beim Kauf
-function cfgOpen(st,slot,ty,shop){UI.cfg={st,slot,ty,shop,mods:[]};cfgRender();$("#mbox").scrollTop=0;}
-function cfgRender(){const C=UI.cfg;if(!C)return;const T=TYPES[C.ty],S=G.stations.find(x=>x.id===C.st),mx=upMax(C.ty);
-  const av=Object.keys(UPG).filter(k=>UPG[k].ok(C.ty)),tot=T.price+C.mods.reduce((a,k)=>a+modCost(C.ty,k),0);
-  showModal(`<h2>${T.long}</h2><div class="small">Basispreis ${T.price} ₡ · Module ${C.mods.length}/${mx}</div>`+av.map(k=>{const U=UPG[k],on=C.mods.includes(k),miss=!stHas(S,k),dis=miss||(!on&&C.mods.length>=mx);
-    return `<label class="cand" ${dis?'style="opacity:.5"':""}><input type="checkbox" data-act="cfgtog" data-k="${k}" ${on?"checked":""} ${dis?"disabled":""}><div class="ico" style="font-size:18px;width:26px">${U.ic}</div><div class="sp"><div style="font-size:13px">${U.n}</div><div class="t2">${U.d}${miss?` · <span class="warn">braucht Wachausbau: ${MODS[U.need].n}</span>`:""}</div></div><b>${modCost(C.ty,k)} ₡</b></label>`;}).join("")
-   +`<div class="sticky"><button class="btn grn sp" data-act="cfgbuy" ${G.credits>=tot?"":"disabled"}>Bestellen · ${tot} ₡</button><button class="btn" data-act="close">Abbrechen</button></div>`);}
+  if(!hasCfg(v.type))return "";const T=TYC[v.type],have=v.up||[],can=v.state===2&&!v.lief;
+  return `<div class="card" style="margin-top:6px"><div class="t1" style="font-size:14px">🛠️ Ausstattung <span class="t2">(${have.length}/${T.slots} Slots${v.rz?" · "+v.rz:""})</span></div>
+  <div style="margin:4px 0">${have.length?have.map(k=>`<span class="chip">${M[k].ic} ${M[k].n}</span>`).join(" "):`<span class="t2">Keine Module eingebaut</span>`}</div>
+  <button class="btn sm" data-act="cfgedit" data-id="${v.id}" ${can?"":"disabled"}>🛠️ Konfigurieren</button>${can?"":`<span class="t2"> nur auf der Wache möglich</span>`}</div>`;}
+function cfgOpen(st,slot,ty,shop){UI.cfg={mode:"buy",st,slot,ty,shop,sel:[...defOf(ty)],inst:[...defOf(ty)],name:"",rz:"",hide:false,fresh:1};cfgRender();$("#mbox").scrollTop=0;}
+function cfgEdit(v){UI.cfg={mode:"edit",vid:v.id,st:v.st,ty:v.type,sel:[...(v.up||[])],inst:[...(v.up||[])],name:v.name||"",rz:v.rz||"",hide:false,fresh:1};cfgRender();$("#mbox").scrollTop=0;}
+function cfgSync(){const C=UI.cfg,a=document.getElementById("cfgn"),b=document.getElementById("cfgr");if(C&&a)C.name=a.value;if(C&&b)C.rz=b.value;}
+function cfgTotal(C){return C.mode==="buy"?TYPES[C.ty].price+cfgCost(C.inst,C.sel):cfgCost(C.inst,C.sel);}
+function cfgRender(){const C=UI.cfg;if(!C)return;if(C.fresh)C.fresh=0;else cfgSync();const T=TYPES[C.ty],Y=TYC[C.ty],S=G.stations.find(x=>x.id===C.st);
+  const tot=cfgTotal(C),free=Y.slots-C.sel.length,esc=s=>String(s).replace(/"/g,"&quot;").replace(/</g,"&lt;");
+  const chg=C.mode==="edit"&&(C.sel.length!==C.inst.length||C.sel.some(k=>!C.inst.includes(k)));
+  const ok=G.credits>=tot&&(C.mode==="buy"||chg);
+  let h=`<div style="background:#b3161b;color:#fff;margin:-14px -14px 10px;padding:12px 14px"><h2 style="margin:0 0 6px;color:#fff">${C.mode==="buy"?"Fahrzeug konfigurieren":"Fahrzeug umbauen"}</h2>
+  <div class="small" style="color:#fdd">${T.long}</div>
+  <div style="display:flex;gap:8px;margin-top:6px"><label style="flex:1;font-size:11px">Name<input id="cfgn" value="${esc(C.name)}" placeholder="${esc(T.long)}" maxlength="28" style="width:100%;box-sizing:border-box;padding:6px;border-radius:6px;border:0"></label>
+  <label style="flex:1;font-size:11px">Rufzeichen<input id="cfgr" value="${esc(C.rz)}" placeholder="z. B. 1-LF-1" maxlength="14" style="width:100%;box-sizing:border-box;padding:6px;border-radius:6px;border:0"></label></div></div>`;
+  h+=`<div class="t1" style="font-size:14px;margin-bottom:4px">Erweiterungsslots <span class="t2">(${C.sel.length}/${Y.slots})</span></div><div style="display:grid;grid-template-columns:1fr 1fr;gap:6px">`;
+  for(const k of C.sel)h+=`<div data-act="cfgrem" data-k="${k}" style="border:1.5px dashed #888;border-radius:8px;padding:7px;font-size:12px;cursor:pointer"><div>${M[k].ic} <b>${M[k].n}</b></div><span class="chip">${C.inst.includes(k)?"eingebaut":modCost(k)+" ₡"}</span> <span class="t2">✕</span></div>`;
+  for(let i=0;i<free;i++)h+=`<div style="border:1.5px dashed #bbb;border-radius:8px;padding:7px;font-size:12px;color:#999;text-align:center">＋ Freier Slot</div>`;
+  h+=`</div><div style="text-align:center;margin:8px 0"><button class="btn sm" data-act="cfghide">${C.hide?"Module einblenden":"Module ausblenden"}</button></div>`;
+  if(!C.hide){h+=`<div class="t1" style="font-size:14px;margin-bottom:4px">Verfügbare Module</div>`;
+    for(const k of Y.opt){if(C.sel.includes(k))continue;const U=M[k],miss=!stHas(S,k),o=grpOf(C.sel,k),full=!o&&free<=0,dis=miss||full,pr=Math.max(0,modCost(k)-(o?modCost(o):0));
+      h+=`<div class="cand" style="${dis?"opacity:.55":""}"><div class="ico" style="font-size:18px;width:26px">${U.ic}</div><div class="sp"><div style="font-size:13px"><b>${U.n}</b> <span class="chip">${o?(pr?"+":"")+pr:modCost(k)} ₡</span></div><div class="t2">${U.d}</div>${miss?`<div class="warn" style="font-size:11px">🔒 Benötigt Ausbau: ${MODS[U.need].n}</div>`:""}</div><button class="btn sm" data-act="cfgadd" data-k="${k}" ${dis?"disabled":""}>${o?"Ersetzen":"＋ Hinzufügen"}</button></div>`;}}
+  h+=`<div class="sticky" style="background:#fbf1dc;box-shadow:0 -6px 8px #fbf1dc;align-items:center"><div class="sp" style="font-size:13px">Gesamtpreis<br><b>${tot} ₡</b></div><button class="btn grn" data-act="cfgbuy" ${ok?"":"disabled"}>${C.mode==="buy"?"Fahrzeug kaufen":"Umbauen"}</button><button class="btn" data-act="close">✕</button></div>`;
+  showModal(h);}
+function cfgApply(){const C=UI.cfg;if(!C)return;cfgSync();const tot=cfgTotal(C);if(G.credits<tot){toast("Nicht genug Credits","");return;}
+  const name=C.name.trim().slice(0,28)||null,rz=C.rz.trim().slice(0,14)||null;
+  if(C.mode==="buy"){stat("buy",tot);G.credits-=tot;const v=addVehicle(C.ty,C.st,C.slot,1);v.up=[...C.sel];v.cfg=2;v.name=name;v.rz=rz;const ex=30*cfgCost(C.inst,C.sel)/100;const add=Math.min(300,Math.round(ex));v.rdyAt+=add;v.liefT+=add;if(v.water!==undefined)v.water=vcap(v);
+    toast(`🚚 ${vName(v)} bestellt – Lieferung in ${fmtMin(v.liefT)}`,"g");}
+  else{const v=G.vehicles.find(x=>x.id===C.vid);if(!v||v.state!==2){toast("Das Fahrzeug muss auf der Wache stehen","");return;}
+    v.name=name;v.rz=rz;const chg=C.sel.length!==C.inst.length||C.sel.some(k=>!C.inst.includes(k));
+    if(chg){stat("buy",tot);G.credits-=tot;v.up=[...C.sel];v.state=6;v.lief=0;v.umb=1;v.rdyAt=G.t+UMB_SEC;if(v.water!==undefined)v.water=Math.min(v.water,vcap(v));toast(`🛠️ ${vName(v)} wird umgebaut (${Math.round(UMB_SEC/60*10)/10} min)`,"b");}}
+  snd("coin");UI.cfg=null;closeModal();sig="";save();}
 const addrOf=i=>i.addr?`${i.addr}<br>${i.city}`:i.label;
 function needRows(inc){
   const need=inc.truth.need, assigned=inc.vehicles.map(id=>G.vehicles.find(v=>v.id===id)).filter(Boolean);
@@ -1750,7 +1808,7 @@ function renderInc(){
 }
 const MODS={
  pad:{n:"Hubschrauber-Landeplatz",max:1,cost:[2500],ic:"🚁",d:l=>l?"vorhanden":"nötig für Air Rescue"},
- cbrn:{n:"CBRN-Stützpunkt",max:1,cost:[3000],ic:"☣️",d:l=>l?"vorhanden":"nötig für CBRN-Umbauten an Fahrzeugen"}
+ cbrn:{n:"CBRN-Einheit",max:1,cost:[3000],ic:"☣️",d:l=>l?"vorhanden":"nötig für CBRN-Umbauten an Fahrzeugen"}
 };
 const rdCost=st=>300+st.rd*120, MAX_RD=10;
 const fwRefund=st=>250+Math.max(0,st.slots-1-2)*90, rdRefund=st=>300+(st.rd-1)*120;
@@ -2302,10 +2360,11 @@ document.addEventListener("click",e=>{
   else if(a==="back"){UI.sel=null;UI.picks.clear();sig="";}
   else if(a==="center"){const i=incOf(id);if(i){UI.fold=true;sig="";centerOn(i.lat,i.lon,Math.max(V.s,10));}}
   else if(a==="center-st"){const s=G.stations.find(x=>x.id===id);if(s)centerOn(s.lat,s.lon,Math.max(V.s,10));}
-  else if(a==="upg"){const v=G.vehicles.find(x=>x.id===id);if(v)buyUpg(v,t.dataset.k);}
-  else if(a==="cfgtog"){const C=UI.cfg;if(C){const k=t.dataset.k;C.mods=C.mods.includes(k)?C.mods.filter(x=>x!==k):[...C.mods,k];cfgRender();}}
-  else if(a==="cfgbuy"){const C=UI.cfg;if(C){const tot=TYPES[C.ty].price+C.mods.reduce((x,k)=>x+modCost(C.ty,k),0);if(G.credits>=tot){stat("buy",tot);G.credits-=tot;const v=addVehicle(C.ty,C.st,C.slot,1);v.up=[...C.mods];v.rdyAt+=30*C.mods.length;v.liefT+=30*C.mods.length;if(v.water!==undefined)v.water=vcap(v);
-    toast(`🚚 ${TYPES[C.ty].long}${C.mods.length?" mit "+C.mods.length+" Modul"+(C.mods.length>1?"en":""):""} bestellt – Lieferung in ${fmtMin(v.liefT)}`,"g");snd("coin");UI.cfg=null;closeModal();sig="";save();}}}
+  else if(a==="cfgedit"){const v=G.vehicles.find(x=>x.id===id);if(v&&v.state===2&&hasCfg(v.type))cfgEdit(v);}
+  else if(a==="cfgadd"){const C=UI.cfg;if(C){cfgSync();const k=t.dataset.k,o=grpOf(C.sel,k);if(o)C.sel=C.sel.map(x=>x===o?k:x);else if(C.sel.length<TYC[C.ty].slots)C.sel.push(k);cfgRender();}}
+  else if(a==="cfgrem"){const C=UI.cfg;if(C){cfgSync();const k=t.dataset.k;if(M[k].grp==="tank"){toast("Ein Wassertank ist Pflicht – ersetze ihn durch eine andere Größe","");}else C.sel=C.sel.filter(x=>x!==k);cfgRender();}}
+  else if(a==="cfghide"){const C=UI.cfg;if(C){cfgSync();C.hide=!C.hide;cfgRender();}}
+  else if(a==="cfgbuy"){cfgApply();}
   else if(a==="unq"){const v=G.vehicles.find(x=>x.id===id);if(v){v.next=null;sig="";}}
   else if(a==="pick"){if(t.checked)UI.picks.add(id);else UI.picks.delete(id);sig="";}
   else if(a==="cfilter"){UI.cfilter=t.dataset.k;sig="";}
@@ -2348,7 +2407,7 @@ document.addEventListener("click",e=>{
   else if(a==="buyrd"){const s=G.stations.find(x=>x.id===id);if(s&&s.rd<MAX_RD&&G.credits>=rdCost(s)){stat("buy",rdCost(s));G.credits-=rdCost(s);s.rd++;sig="";save();}}
   else if(a==="upmod"){const s=G.stations.find(x=>x.id===id),M=MODS[t.dataset.m];if(s&&M){const l=s.mod[t.dataset.m]||0;if(l<M.max&&G.credits>=M.cost[l]){stat("buy",M.cost[l]);G.credits-=M.cost[l];s.mod[t.dataset.m]=l+1;toast(`🔧 ${M.n} ausgebaut`,"g");sig="";save();}}}
   else if(a==="vrush"){const v=G.vehicles.find(x=>x.id===id);if(v&&v.state===6&&v.lief){const c=rushCost(v);if(G.credits>=c){stat("buy",c);G.credits-=c;v.rdyAt=G.t;snd("coin");sig="";save();}}}
-  else if(a==="dobuy"){const st=+t.dataset.st,slot=+t.dataset.slot,ty=t.dataset.type;if(Object.keys(UPG).some(k=>UPG[k].ok(ty))&&!t.dataset.plain){cfgOpen(st,slot,ty,!!t.dataset.shop);return;}if(G.credits>=TYPES[ty].price){stat("buy",TYPES[ty].price);G.credits-=TYPES[ty].price;addVehicle(ty,st,slot,1);toast(`🚚 ${TYPES[ty].long} bestellt – Lieferung in ${fmtMin(delivSec(ty))}`,"g");snd("coin");if(!t.dataset.shop)closeModal();sig="";save();}}
+  else if(a==="dobuy"){const st=+t.dataset.st,slot=+t.dataset.slot,ty=t.dataset.type;if(hasCfg(ty)&&!t.dataset.plain){cfgOpen(st,slot,ty,!!t.dataset.shop);return;}if(G.credits>=TYPES[ty].price){stat("buy",TYPES[ty].price);G.credits-=TYPES[ty].price;addVehicle(ty,st,slot,1);toast(`🚚 ${TYPES[ty].long} bestellt – Lieferung in ${fmtMin(delivSec(ty))}`,"g");snd("coin");if(!t.dataset.shop)closeModal();sig="";save();}}
   else if(a==="shop"){UI.wv=UI.wv||UI.stSel||G.stations[0].id;UI.wvShop=true;UI.wvList=false;UI.wvProg=false;UI.wvVeh=null;closeModal();sig="";}
   else if(a==="stattab"){UI.statTab=+t.dataset.v;sig="";}
   else if(a==="vstation"){const v=G.vehicles.find(x=>x.id===id);if(v&&v.state===2){
@@ -2439,13 +2498,14 @@ const tkey=i=>i.etruth&&i.truth===i.etruth?"e":i.truth===i.sc.base?"b":i.truth==
 function save(){try{if(G.stats){const ks=Object.keys(G.stats).sort();while(ks.length>14)delete G.stats[ks.shift()];}localStorage.setItem(SAVE_KEY,JSON.stringify({credits:G.credits,stats:G.stats||{},uid:G.uid,done:G.done,speed:G.speed,stations:G.stations,
   t:G.t,nextSpawn:G.nextSpawn,nextGL:G.nextGL||0,hb:G.hb||{},hist:(G.hist||[]).slice(0,50),savedAt:Date.now(),
   incidents:G.incidents.map(i=>{const o=Object.assign({},i);o.sc=i.sc.id;o.tr=tkey(i);delete o.truth;return o;}),
-  vehicles:G.vehicles.map(v=>({id:v.id,type:v.type,st:v.st,slot:v.slot,state:v.state,inc:v.inc,path:v.path,pair:v.pair||null,name:v.name||null,rdyAt:v.rdyAt||0,hAt:v.hAt||0,hosp:v.hosp||null,lief:v.lief||0,liefT:v.liefT||0,wat:v.water,pos:v.pos||null,fill:v.fill||false,nx:v.next||null,up:v.up||[],umb:v.umb||0}))}));}catch(e){}}
+  vehicles:G.vehicles.map(v=>({id:v.id,type:v.type,st:v.st,slot:v.slot,state:v.state,inc:v.inc,path:v.path,pair:v.pair||null,name:v.name||null,rdyAt:v.rdyAt||0,hAt:v.hAt||0,hosp:v.hosp||null,lief:v.lief||0,liefT:v.liefT||0,wat:v.water,pos:v.pos||null,fill:v.fill||false,nx:v.next||null,up:v.up||[],cfg:v.cfg||0,rz:v.rz||null,umb:v.umb||0}))}));}catch(e){}}
 function load(){try{const s=JSON.parse(localStorage.getItem(SAVE_KEY)||"null");if(!s||!s.stations||!s.stations.length)return false;
   G={credits:s.credits,stats:s.stats||{},t:s.t||0,speed:(s.speed!==undefined?s.speed:1),uid:s.uid,done:s.done||0,stations:s.stations.map(x=>Object.assign({rd:0,mod:{}},x,{mod:Object.assign({pad:0},x.mod||{})})),incidents:[],nextGL:s.nextGL||0,hb:s.hb||{},hist:s.hist||[],nextSpawn:s.nextSpawn||60,
-     vehicles:s.vehicles.map(v=>({id:v.id,type:v.type,st:v.st,slot:v.slot,state:v.state||2,inc:v.inc||null,path:v.path||null,pair:v.pair||null,name:v.name||null,rdyAt:v.rdyAt||0,hAt:v.hAt||0,hosp:v.hosp||null,lief:v.lief||0,liefT:v.liefT||0,water:v.wat,pos:v.pos||null,fill:v.fill||false,next:v.nx||null,up:v.up||[],umb:v.umb||0}))};
+     vehicles:s.vehicles.map(v=>({id:v.id,type:v.type,st:v.st,slot:v.slot,state:v.state||2,inc:v.inc||null,path:v.path||null,pair:v.pair||null,name:v.name||null,rdyAt:v.rdyAt||0,hAt:v.hAt||0,hosp:v.hosp||null,lief:v.lief||0,liefT:v.liefT||0,water:v.wat,pos:v.pos||null,fill:v.fill||false,next:v.nx||null,up:v.up||[],cfg:v.cfg||0,rz:v.rz||null,umb:v.umb||0}))};
   for(const o of (s.incidents||[])){const sc=SC.find(x=>x.id===o.sc);if(!sc)continue;
     const truth=o.tr==="e"?o.etruth:o.tr==="b"?sc.base:o.tr==="d"?sc.down:(sc.up||[])[+o.tr.slice(1)];if(!truth)continue;
     const i=Object.assign({},o,{sc,truth});delete i.tr;G.incidents.push(i);}
+  G.vehicles.forEach(migUp);
   // Abrollbehälter stehen in normalen Toren (Spielstände mit AB-Lager zurückführen)
   for(const v of G.vehicles){if(v.slot>=1000){const S=G.stations.find(x=>x.id===v.st);if(!S)continue;let k=0;while(k<S.slots&&G.vehicles.some(q=>q.st===v.st&&q.slot===k))k++;if(k>=S.slots)S.slots=k+1;v.slot=k;}}
   // Fahrzeuge ohne gültigen Einsatz zurück auf die Wache
@@ -2464,7 +2524,7 @@ function catchUp(sec){
 
 
 /* ============ PWA / AUTO-UPDATE ============ */
-const BUILD="12-01 15:41 UTC";
+const BUILD="12-01 15:57 UTC";
 let pendingReload=false;
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&G)save();});window.addEventListener('pagehide',()=>{if(G)save();});
 if("serviceWorker" in navigator && /^https?:$/.test(location.protocol)){
