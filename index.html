@@ -900,6 +900,7 @@ const rushCost=v=>Math.max(1,Math.ceil(TYPES[v.type].price*.3*Math.max(0,v.rdyAt
 const delivSec=t=>Math.max(45,Math.min(300,Math.round(TYPES[t].price*.15)));
 function addVehicle(type, stId, slot, deliver){
   const v = {id:G.uid++, type, st:stId, slot, state:2, inc:null, path:null};
+  if(WTANK[type]&&!/^AB/.test(type))v.water=WTANK[type];
   if(deliver){v.state=6;v.lief=1;v.rdyAt=G.t+delivSec(type);v.liefT=delivSec(type);}
   G.vehicles.push(v); return v;
 }
@@ -1011,6 +1012,7 @@ function roadPath(a,b){
 
 const stOf = v => G.stations.find(s=>s.id===v.st);
 function vPos(v){
+  if(v.state===9&&v.pos)return v.pos;
   if(v.state===4){const i=incOf(v.inc);return i?[i.lat,i.lon]:stationPos(stOf(v));}
   if(v.path){const p=v.path,el=G.t-p.t0-p.delay;
     if(p.pts){if(el<=0)return p.pts[0];if(el>=p.dur)return p.pts[p.pts.length-1];
@@ -1212,7 +1214,7 @@ const EIL=1.2;   // Anfahrt im Eildienst: 20 % schneller als das Tempolimit; Rü
 const outSec=v=>{const s=stOf(v);return s&&s.out?s.out:0;};   // Ausrückzeit pro Wache in Sekunden (Standard 0)
 function candidates(inc){
   const list=[];
-  for(const v of G.vehicles){ if(v.state!==1&&v.state!==2)continue;
+  for(const v of G.vehicles){ if(v.state!==1&&v.state!==2&&v.state!==9)continue;
     if(v.type==="WLF")continue;
     const off=isAB(v)&&!freeWlf(v.st,new Set());
     const delay=(v.state===2?outSec(v):0)+(isAB(v)?75:0); const eta=delay+travelSec(vPos(v),[inc.lat,inc.lon],v.type,false,inc);
@@ -1237,14 +1239,14 @@ function remainingNeed(inc){
 const freeWlf=(st,taken)=>G.vehicles.find(w=>w.type==="WLF"&&w.st===st&&w.state===2&&!taken.has(w.id));
 function dispatch(inc, ids){
   let n=0;const taken=new Set();
-  for(const id of ids){const v=G.vehicles.find(x=>x.id===id); if(!v||(v.state!==1&&v.state!==2)||v.type==="WLF")continue;
+  for(const id of ids){const v=G.vehicles.find(x=>x.id===id); if(!v||(v.state!==1&&v.state!==2&&v.state!==9)||v.type==="WLF")continue;
     if(isAB(v)){ // Abrollbehälter: der WLF der Wache lädt ihn auf und fährt
       const w=freeWlf(v.st,taken);if(!w){toast(`Kein freier WLF auf der Wache für ${TYPES[v.type].n}`,"");continue;}
       taken.add(w.id);
       startPath(w,[inc.lat,inc.lon],false,outSec(w)+75,inc);w.state=3;w.inc=inc.id;inc.vehicles.push(w.id);
       v.pair=w.id;w.pair=v.id;v.state=3;v.inc=inc.id;v.path=JSON.parse(JSON.stringify(w.path));inc.vehicles.push(v.id);n+=2;
       toast(`🚛 WLF lädt ${TYPES[v.type].n} auf`,"b");continue;}
-    startPath(v,[inc.lat,inc.lon],false,v.state===2?outSec(v):0,inc); v.state=3; v.inc=inc.id; inc.vehicles.push(v.id); n++;}
+    startPath(v,[inc.lat,inc.lon],false,v.state===2?outSec(v):0,inc); v.state=3; v.pos=null; v.inc=inc.id; inc.vehicles.push(v.id); n++;}
   if(n&&inc.phase==="new")inc.phase="active";
   if(n){toast(`📟 ${n} Fahrzeug${n>1?"e":""} alarmiert`,"b");snd("go");}
   UI.picks.clear(); sig=""; save();
@@ -1267,7 +1269,7 @@ function finish(inc){
   const dur=G.t-(inc.firstAt||inc.born),nv=inc.vehicles.length,fa=inc.truth===inc.sc.down;
   toast(`✅ <b>${inc.sc.n}</b> abgeschlossen: <b>+${inc.rew} ₡</b><br><span class="small">Einsatzdauer ${fmtT(dur)} · ${nv} Fzg.${fa?" · Fehlalarm":""}</span>`,"g");snd("done");
   (G.hist=G.hist||[]).unshift({t:G.t,i:inc.sc.i,n:inc.sc.n,ok:1,rew:inc.rew,dur:Math.round(dur),nv,loc:inc.label,fa:fa?1:0});G.hist.length=Math.min(G.hist.length,50);
-  inc.vehicles.map(id=>G.vehicles.find(v=>v.id===id)).filter(Boolean).forEach(v=>{if(isRtw(v)&&v.state===4&&((inc.truth.need.R||0)+(inc.truth.need.Z||0))>0)transport(v,inc);else release(v);});
+  inc.vehicles.map(id=>G.vehicles.find(v=>v.id===id)).filter(Boolean).forEach(v=>{if(inc.leitOk&&WTANK[v.type]&&!isAB(v)&&v.state===4&&wlev(v)<WTANK[v.type]){v.pair=null;v.state=9;v.pos=[inc.lat,inc.lon];v.inc=null;v.path=null;return;}if(isRtw(v)&&v.state===4&&((inc.truth.need.R||0)+(inc.truth.need.Z||0))>0)transport(v,inc);else release(v);});
   G.incidents=G.incidents.filter(i=>i!==inc); if(UI.sel===inc.id)UI.sel=null; sig="";
   // Folgeeinsatz: frei gewordene Fahrzeuge auf Rückfahrt können direkt umgeleitet werden
   const free=G.vehicles.filter(v=>v.state===1&&v.path&&!isAB(v)&&v.type!=="WLF");
@@ -1314,11 +1316,15 @@ const HOSEL={LF:300,HLF:300,LF3:300,LFA:200,ULF:300,TLF:150,TLFW:150,TLF3:150,TL
 const FALSEAL=/Fehlalarm|nichts passiert|Nur Geruch|bereits gelöscht|harmlos/i;
 const waterNeed=inc=>{if(inc.wf===undefined||!inc.truth)return 0;const n=inc.truth.need;return Math.round((1400*(n.L||0)+2800*(n.T||0)+600*(n.D||0))*inc.wf/100)*100;};
 const sceneV=(inc,st)=>inc.vehicles.map(id=>G.vehicles.find(v=>v.id===id)).filter(v=>v&&(st?v.state===st:v.state===4||v.state===3));
-const tankOf=vs=>vs.reduce((a,v)=>a+(WTANK[v.type]||0),0), hoseOf=vs=>vs.reduce((a,v)=>a+(HOSEL[v.type]||0),0);
+const REFILL=30;
+const wlev=v=>{const c=WTANK[v.type]||0;return c?(v.water===undefined?c:Math.min(c,v.water)):0;};
+const tankStr=v=>WTANK[v.type]&&!isAB(v)?`💧 ${Math.round(wlev(v))}/${WTANK[v.type]} L`:"";
+const capOf=vs=>vs.reduce((a,v)=>a+(WTANK[v.type]||0),0);
+const tankOf=vs=>vs.reduce((a,v)=>a+wlev(v),0), hoseOf=vs=>vs.reduce((a,v)=>a+(HOSEL[v.type]||0),0);
 const leitSec=inc=>Math.round(30+inc.dist*.25);
 function ensureWater(inc){
   if(inc.wf===undefined)return;
-  const fv=G.vehicles.filter(v=>v.type!=="WLF"),fw=tankOf(fv),fh=hoseOf(fv),b=waterNeed(inc);
+  const fv=G.vehicles.filter(v=>v.type!=="WLF"),fw=capOf(fv),fh=hoseOf(fv),b=waterNeed(inc);
   if(b>fw&&!(inc.dist<=fh)){inc.wf=inc.wf*fw*.9/b;if(waterNeed(inc)<=0)inc.wf=undefined;}
 }
 function initWater(inc,d){
@@ -1329,10 +1335,12 @@ function initWater(inc,d){
   if(RURALIDS.has(inc.sc.id)){inc.dist=Math.round(rnd(500,1800)/50)*50;inc.src="Gewässer";}
   else if(inc.ctx==="motorway"){inc.dist=Math.round(rnd(600,1500)/50)*50;inc.src="Gewässer";}
   else if(inc.sc.id==="tunnel"){inc.dist=Math.round(rnd(60,200)/10)*10;inc.src="Hydrant";}
-  else{inc.dist=d<1.2?Math.round(rnd(40,160)/10)*10:Math.round(rnd(160,520)/10)*10;inc.src="Hydrant";}
+  else{inc.dist=Math.round((d>3?rnd(100,320):rnd(40,200))/10)*10;if(tot<=2)inc.dist=Math.min(inc.dist,250);inc.src="Hydrant";}
   ensureWater(inc);
 }
-function waterOk(inc){const b=waterNeed(inc);if(!b)return true;if(inc.leitOk)return true;return tankOf(sceneV(inc,4))>=b;}
+function waterOk(inc){const b=waterNeed(inc);if(!b)return true;if(inc.leitOk)return true;const rem=b*Math.max(0,1-(inc.wrk||0)/Math.max(1,inc.durSec));return tankOf(sceneV(inc,4))>=rem-1;}
+function drainWater(inc,dw){if(dw<=0||inc.leitOk)return;const vs=sceneV(inc,4).filter(v=>WTANK[v.type]&&wlev(v)>0),tot=tankOf(vs);if(tot<=0)return;
+  const amt=Math.min(tot,waterNeed(inc)*dw/Math.max(1,inc.durSec));vs.forEach(v=>{v.water=Math.max(0,wlev(v)-amt*wlev(v)/tot);});}
 function leitCan(inc){const vs=sceneV(inc,4);if(inc.wf===undefined||inc.leit)return "";
   if(!vs.some(v=>(WTANK[v.type]||0)>0&&!isAB(v)))return "Kein Löschfahrzeug mit Pumpe vor Ort.";
   const h=hoseOf(vs);if(h<inc.dist)return `Es fehlen ${inc.dist-h} m Schlauch – weitere LF oder AB-Schlauch alarmieren.`;return "ok";}
@@ -1344,10 +1352,10 @@ function startLeit(inc){
 function waterHtml(inc){
   if(inc.wf===undefined||!inc.revealed)return "";
   const b=waterNeed(inc),on=sceneV(inc,4),en=sceneV(inc,3).filter(v=>v.state===3),tk=tankOf(on),tke=tankOf(en),hs=hoseOf(on),can=leitCan(inc),ok=waterOk(inc);
-  let h=`<div class="card" style="margin:8px 0 0;padding:8px 10px"><div class="t1" style="font-size:14px">💧 Wasserversorgung</div><div style="margin-top:4px"><span class="chip ${ok?"ok":""}">Bedarf ${b} L</span><span class="chip ${tk>=b?"ok":""}">Tanks vor Ort ${tk} L${tke?` (+${tke} unterwegs)`:""}</span><span class="chip">${inc.src} ${inc.dist} m</span><span class="chip ${hs>=inc.dist?"ok":""}">Schlauch ${hs} m</span></div>`;
+  let h=`<div class="card" style="margin:8px 0 0;padding:8px 10px"><div class="t1" style="font-size:14px">💧 Wasserversorgung</div><div style="margin-top:4px"><span class="chip">Bedarf ${b} L</span><span class="chip ${ok?"ok":""}">Tank aktuell ${Math.round(tk)}/${capOf(on)} L${tke?` (+${Math.round(tke)} unterwegs)`:""}</span><span class="chip">${inc.src} ${inc.dist} m</span><span class="chip ${hs>=inc.dist?"ok":""}">Schlauch ${hs} m</span></div>`;
   if(inc.leitOk)h+=`<div style="margin-top:6px">✅ Wasserleitung steht – Wasser unbegrenzt. Die Schlauchfahrzeuge bleiben bis Einsatzende.</div>`;
   else if(inc.leit)h+=`<div style="margin-top:6px">🔧 Leitung wird gelegt – noch <b data-lb="${inc.id}"></b></div>`;
-  else{h+=`<div class="t2" style="margin-top:6px">${ok?"Das mitgebrachte Wasser reicht für diesen Einsatz.":"Das Wasser reicht nicht: mehr Tankfahrzeuge schicken oder eine Leitung legen."}</div>`;
+  else{h+=`<div class="t2" style="margin-top:6px">${ok?"Das Wasser in den Tanks reicht noch.":"Die Tanks reichen nicht mehr: Leitung legen oder Fahrzeuge mit vollem Tank schicken."}</div>`;
     h+=`<button class="btn sm" data-act="leitung" data-id="${inc.id}" style="margin-top:6px" ${can==="ok"?"":"disabled"}>💧 Leitung legen · ${fmtMin(leitSec(inc))}</button>${can&&can!=="ok"?`<div class="t2" style="color:var(--red);margin-top:4px">${can}</div>`:""}`;}
   return h+`</div>`;}
 const URG=["R","S","D","A","H","C"];
@@ -1372,6 +1380,9 @@ function step(dt){
   G.t+=dt;
   if(!G.away){G.upk=(G.upk||0)+upkeepRate()*dt/3600;if(G.upk>=1){const k=Math.floor(G.upk);G.upk-=k;G.credits=Math.max(0,G.credits-k);stat("upk",k);}}
   for(const v of G.vehicles){
+    if(WTANK[v.type]&&!isAB(v)&&v.state===2&&wlev(v)<WTANK[v.type])v.water=Math.min(WTANK[v.type],wlev(v)+REFILL*dt);
+    if(v.state===9){v.water=Math.min(WTANK[v.type]||0,wlev(v)+REFILL*dt);
+      if(wlev(v)>=(WTANK[v.type]||0)){startPath(v,stationPos(stOf(v)),true,0);v.state=1;v.pos=null;sig="";if(!G.away)toast(`💧 ${vName(v)}: Tank wieder voll – Rückfahrt zur Wache`,"");}}
     if(v.state===3&&v.path&&G.t>=v.path.t0+v.path.delay+v.path.dur){
       v.state=4; v.path=null; snd("arrive"); const inc=incOf(v.inc);
       if(inc){ if(!inc.firstAt){inc.firstAt=G.t;if(!G.away){stat("eta",Math.max(0,G.t-inc.born));stat("etaN");}}
@@ -1397,9 +1408,10 @@ function step(dt){
       const onScene=inc.vehicles.map(id=>G.vehicles.find(v=>v.id===id)).filter(v=>v&&v.state===4);
       const m=match(inc.truth.need,onScene),met=CLS.every(c=>(inc.truth.need[c]||0)<=(m.fill[c]||0))&&waterOk(inc);
       if(inc.wrk===undefined)inc.wrk=0;
-      inc.wrk+=dt*workRate(inc);
+      const w0=inc.wrk;inc.wrk+=dt*workRate(inc);
       if((inc.nf||0)<2&&inc.wrk>=inc.durSec*(inc.nf?.65:.3)){inc.nf=(inc.nf||0)+1;lageChange(inc);}
-      if(!met)inc.wrk=Math.min(inc.wrk,inc.durSec*.85);        // ohne vollständige Kräfte stockt die Abarbeitung kurz vor dem Ende
+      if(!met)inc.wrk=Math.min(inc.wrk,inc.durSec*.85);
+      if(inc.wf!==undefined)drainWater(inc,inc.wrk-w0);        // ohne vollständige Kräfte stockt die Abarbeitung kurz vor dem Ende
       else if(inc.phase==="active"){inc.phase="work";inc.workStart=G.t;sig="";}
       if(met&&inc.wrk>=inc.durSec)finish(inc);
     }
@@ -1553,7 +1565,7 @@ $("#modal").addEventListener("click",e=>{if(e.target.id==="modal"&&G)closeModal(
 function renderSpeeds(){
   $("#speeds").innerHTML=[[0,"⏸"],[1,"1×"],[2,"2×"],[4,"4×"],[8,"8×"]].map(([s,l])=>`<button data-act="speed" data-v="${s}" class="${G&&G.speed===s?"on":""}">${l}</button>`).join("");
 }
-const stateName=v=>({1:"1 · Frei auf Funk",2:"2 · Frei auf der Wache",3:"3 · Auf dem Weg zum Einsatzort",4:"4 · An der Einsatzstelle",6:v.lief?"🚚 In Lieferung":"6 · Nicht einsatzbereit",7:"7 · Mit Patient zum Krankenhaus",8:"8 · Am Krankenhaus, Patientenübergabe"})[v.state];
+const stateName=v=>({1:"1 · Frei auf Funk",2:"2 · Frei auf der Wache",3:"3 · Auf dem Weg zum Einsatzort",4:"4 · An der Einsatzstelle",6:v.lief?"🚚 In Lieferung":"6 · Nicht einsatzbereit",7:"7 · Mit Patient zum Krankenhaus",8:"8 · Am Krankenhaus, Patientenübergabe",9:"💧 Tank füllen an der Einsatzstelle"})[v.state];
 const HOSP=[["CHL Luxembourg",49.619,6.1165,10],["Hôpital Kirchberg",49.625,6.171,10],["CHEM Esch-sur-Alzette",49.497,5.986,10],["CHdN Ettelbruck",49.8475,6.099,10]];
 const bedsFree=h=>{G.hb=G.hb||{};const a=(G.hb[h[0]]=(G.hb[h[0]]||[]).filter(t=>t>G.t));return Math.max(0,h[3]-a.length);};
 const isRtw=v=>VSPEC[v.type]&&VSPEC[v.type].kind==="rtw";
@@ -1569,16 +1581,16 @@ function transport(v,inc){
   const arr=G.hb[h[0]]=G.hb[h[0]]||[];for(let i=0;i<n;i++)arr.push(G.t+(kont?90:0)+v.path.dur+rnd(600,1200));
 }
 function openFms(){
-  const col={1:"#3a9a5c",2:"#2f7a50",3:"#d9a21e",4:"#c8322a",6:"#8a8a8a",7:"#3a7fc4",8:"#2a5f9a"},NM={1:"Frei auf Funk",2:"Auf Wache",3:"Anfahrt",4:"Einsatzstelle",6:"Nicht bereit",7:"Mit Patient",8:"Am Krankenhaus"};
+  const col={1:"#3a9a5c",2:"#2f7a50",3:"#d9a21e",4:"#c8322a",6:"#8a8a8a",7:"#3a7fc4",8:"#2a5f9a",9:"#4a90b8"},NM={1:"Frei auf Funk",2:"Auf Wache",3:"Anfahrt",4:"Einsatzstelle",6:"Nicht bereit",7:"Mit Patient",8:"Am Krankenhaus",9:"Tank füllen"};
   const F=UI.fms=UI.fms||{s:"all",w:"all"};
-  const SF=[["all","Alle",()=>true],["free","Frei",v=>v.state===1||v.state===2],["go","Anfahrt",v=>v.state===3],["scene","Einsatzstelle",v=>v.state===4],["pat","Patient",v=>v.state===7||v.state===8],["na","Nicht bereit",v=>v.state===6]];
+  const SF=[["all","Alle",()=>true],["free","Frei",v=>v.state===1||v.state===2],["go","Anfahrt",v=>v.state===3],["scene","Einsatzstelle",v=>v.state===4],["pat","Patient",v=>v.state===7||v.state===8],["fill","Tank füllen",v=>v.state===9],["na","Nicht bereit",v=>v.state===6]];
   const sfn=(SF.find(x=>x[0]===F.s)||SF[0])[2],wfn=v=>F.w==="all"||v.st==F.w;
   const chip=(k,v,l,on)=>`<button class="btn sm${on?" pri":""}" data-act="fmsf" data-k="${k}" data-v="${v}" style="padding:3px 9px;margin:0 4px 4px 0">${l}</button>`;
   const filt=`<div style="margin:4px 0 2px">${SF.map(x=>chip("s",x[0],x[1],F.s===x[0])).join("")}</div>`+(G.stations.length>1?`<div style="margin:0 0 4px">${chip("w","all","Alle Wachen",F.w==="all")}${G.stations.map(st=>chip("w",st.id,st.place,F.w==st.id)).join("")}</div>`:"");
   const part=(t,fn0)=>{const fn=v=>fn0(v)&&sfn(v)&&wfn(v);const vs=G.vehicles.filter(fn);
-    const cnt=[1,2,3,4,6,7,8].map(k=>[k,vs.filter(v=>v.state===k).length]).filter(x=>x[1]);
+    const cnt=[1,2,3,4,6,7,8,9].map(k=>[k,vs.filter(v=>v.state===k).length]).filter(x=>x[1]);
     let h=`<h3 style="margin:10px 0 4px">${t} (${vs.length})</h3><div style="display:flex;flex-wrap:wrap;gap:4px;margin-bottom:6px">${cnt.length?cnt.map(([k,n])=>`<span class="chip" style="background:${col[k]};color:#fff;border-color:${col[k]}">${k} · ${NM[k]} ${n}</span>`).join(""):`<span class="t2">keine Fahrzeuge</span>`}</div>`;
-    h+=vs.slice().sort((a,b)=>a.state-b.state).map(v=>`<div class="row" style="padding:3px 0;border-bottom:1px solid #0001"><span style="min-width:26px;text-align:center;border-radius:6px;background:${col[v.state]||"#888"};color:#fff;font-weight:700;font-size:12px;padding:1px 0">${v.state}</span><div class="sp" style="font-size:13px;margin-left:8px">${vName(v)}<div class="t2" style="font-size:11px">${stOf(v).name}${v.lief?" · 🚚 Lieferung":""}${v.hosp&&(v.state===7||v.state===8)?" · "+v.hosp:""}</div></div></div>`).join("");
+    h+=vs.slice().sort((a,b)=>a.state-b.state).map(v=>`<div class="row" style="padding:3px 0;border-bottom:1px solid #0001"><span style="min-width:26px;text-align:center;border-radius:6px;background:${col[v.state]||"#888"};color:#fff;font-weight:700;font-size:12px;padding:1px 0">${v.state}</span><div class="sp" style="font-size:13px;margin-left:8px">${vName(v)}<div class="t2" style="font-size:11px">${stOf(v).name}${v.lief?" · 🚚 Lieferung":""}${tankStr(v)?" · "+tankStr(v):""}${v.hosp&&(v.state===7||v.state===8)?" · "+v.hosp:""}</div></div></div>`).join("");
     return h;};
   const beds=HOSP.map(h=>{const f=bedsFree(h);return `<div class="row" style="padding:3px 0"><div class="sp" style="font-size:13px">🏥 ${h[0]}</div><b style="color:${f===0?"#c8322a":f<=1?"#d9a21e":"#2f7a50"}">${f}/${h[3]} Betten frei</b></div>`;}).join("");
   showModal(`<h2 style="margin:0 0 4px">📊 Fahrzeugstatus (FMS)</h2>`+filt+part("🚒 Feuerwehr",v=>TYPES[v.type].grp!=="RD")+part("🚑 Rettungsdienst",v=>TYPES[v.type].grp==="RD")+`<h3 style="margin:12px 0 4px">Krankenhäuser</h3>${beds}<div class="t2" style="margin-top:4px">Transporte gehen zur nächsten Klinik mit freiem Bett.</div><button class="btn pri" data-act="close" style="width:100%;margin-top:10px">Schließen</button>`);
@@ -1618,7 +1630,7 @@ function renderInc(){
     h+=`</div>`;
     if(assigned.length){
       const there=assigned.filter(v=>v.state===4),going=assigned.filter(v=>v.state!==4);
-      const row=v=>`<div class="cand">${vSvg(v.type,56,26)}<div class="sp"><div>${vName(v)}</div><div class="t2">${stOf(v).name}${v.state===3?` · 🚒 noch <b data-eta="${v.id}"></b>`:v.state===4?"":" · "+stateName(v)}</div></div><button class="btn sm" data-act="release" data-id="${v.id}">↩ Zurück</button></div>`;
+      const row=v=>`<div class="cand">${vSvg(v.type,56,26)}<div class="sp"><div>${vName(v)}</div><div class="t2">${stOf(v).name}${v.state===3?` · 🚒 noch <b data-eta="${v.id}"></b>`:v.state===4?"":" · "+stateName(v)}${tankStr(v)?" · "+tankStr(v):""}</div></div><button class="btn sm" data-act="release" data-id="${v.id}">↩ Zurück</button></div>`;
       if(there.length)h+=`<h3 style="color:var(--grn)">✅ Am Einsatzort (${there.length})</h3><div class="card" style="padding:2px 10px">${there.map(row).join("")}</div>`;
       if(going.length)h+=`<h3 style="color:var(--org)">🚨 Alarmiert / auf Anfahrt (${going.length})</h3><div class="card" style="padding:2px 10px">${going.map(row).join("")}</div>`;
       h+=`<div style="margin:6px 0"><button class="btn sm" data-act="relall" data-id="${inc.id}">↩ Alle zurückalarmieren</button></div>`;
@@ -1630,14 +1642,14 @@ function renderInc(){
       h+=`<div class="cf">${CF.map(([k,l])=>`<button class="${f===k?"on":""}" data-act="cfilter" data-k="${k}">${l}${k==="need"&&missing?` (${all.filter(({v})=>needsType(rem,v)).length})`:""}</button>`).join("")}</div>`;
       if(missing&&inc.revealed)h+=`<div style="margin:2px 0 6px"><button class="btn sm" data-act="autopick" data-id="${inc.id}">✨ Benötigte vorwählen</button></div>`;
       h+=`<div class="card" style="padding:4px 10px">`;
-      h+=cands.length?cands.slice(0,60).map(({v,eta,off})=>`<label class="cand" ${off?'style="opacity:.45"':""}><input type="checkbox" data-act="pick" data-id="${v.id}" ${UI.picks.has(v.id)?"checked":""} ${off?"disabled":""}>${vSvg(v.type,64,30)}<div class="sp"><div>${vName(v)}</div><div class="t2">${stOf(v).name} · ${off?"kein freier WLF auf der Wache":(v.state===1?"↪ Rückfahrt – direkt umleitbar":stateName(v))+(isAB(v)?" · WLF lädt auf":"")}</div></div><b>${fmtMin(eta)}</b></label>`).join(""):`<div class="t2" style="padding:10px 0">Kein passendes Fahrzeug frei.</div>`;
+      h+=cands.length?cands.slice(0,60).map(({v,eta,off})=>`<label class="cand" ${off?'style="opacity:.45"':""}><input type="checkbox" data-act="pick" data-id="${v.id}" ${UI.picks.has(v.id)?"checked":""} ${off?"disabled":""}>${vSvg(v.type,64,30)}<div class="sp"><div>${vName(v)}</div><div class="t2">${stOf(v).name} · ${off?"kein freier WLF auf der Wache":(v.state===1?"↪ Rückfahrt – direkt umleitbar":stateName(v))+(isAB(v)?" · WLF lädt auf":"")}${tankStr(v)?" · "+tankStr(v):""}</div></div><b>${fmtMin(eta)}</b></label>`).join(""):`<div class="t2" style="padding:10px 0">Kein passendes Fahrzeug frei.</div>`;
       const nextOpen=G.incidents.some(x=>x.id!==inc.id&&x.phase==="new"&&!x.vehicles.length);
       h+=`</div><div class="sticky"><button class="btn pri sp" data-act="alarm" ${UI.picks.size?"":"disabled"}>Alarmieren (${UI.picks.size})</button>${nextOpen?`<button class="btn sp" data-act="alarmnext" ${UI.picks.size?"":"disabled"}>Alarmieren &amp; weiter ▸</button>`:""}</div>`;
     }
     h+=`<div style="margin-top:10px"><button class="btn sm" data-act="abort" data-id="${inc.id}">Einsatz abbrechen</button></div>`;
     return h;}
   let h="";
-  const free=G.vehicles.filter(v=>v.state===1||v.state===2).length,lief=G.vehicles.filter(v=>v.lief).length;
+  const free=G.vehicles.filter(v=>v.state===1||v.state===2||v.state===9).length,lief=G.vehicles.filter(v=>v.lief).length;
   h+=`<div class="t2" style="margin-bottom:8px">Fahrzeuge: <b>${free}</b> frei · <b>${G.vehicles.length-free-lief}</b> im Einsatz${lief?` · <b>${lief}</b> 🚚 in Lieferung`:""} · erledigte Einsätze: <b>${G.done}</b> · Unterhalt: <b>${upkeepRate()} ₡/Std.</b> <button class="btn sm" data-act="fms" style="margin-left:6px">📊 Status</button></div>`;
   {const S=SEASTXT[seasonKey()];h+=`<div class="t2" style="margin-bottom:6px">${S[0]}: ${S[1]}.</div>`;}
   if(!G.incidents.length)h+=`<div class="card t2">Keine laufenden Einsätze. Der nächste Notruf kommt bestimmt …<br>Tipp: Mit mehr Fahrzeugen kommen auch größere Einsätze.</div>`;
@@ -2109,7 +2121,7 @@ function renderWV(){
    +(n>1?`<button class="btn sm" data-act="wvnav" data-d="-1">‹</button><button class="btn sm" data-act="wvnav" data-d="1">›</button>`:"")+`<b style="color:#f0a030">₡ ${Math.floor(G.credits)}</b><button class="btn sm" data-act="menu" style="margin-left:8px">☰</button>`;
   const sv=UI.wvVeh&&vs.find(v=>v.id===UI.wvVeh);let h="";
   if(sv){const T=TYPES[sv.type],inc=incOf(sv.inc);
-    h+=`<div class="card"><div class="row">${vSvg(sv.type,84,40)}<div class="sp"><div class="t1">${vName(sv)} <button class="btn sm" data-act="rename" data-id="${sv.id}" style="padding:2px 8px">✏️</button></div><div class="t2">${T.long} · Besatzung ${T.crew} · Tempo ${Math.round(T.spd*100)} %${T.large?" · groß":""}</div><div class="t2">${T.gear}</div></div></div>
+    h+=`<div class="card"><div class="row">${vSvg(sv.type,84,40)}<div class="sp"><div class="t1">${vName(sv)} <button class="btn sm" data-act="rename" data-id="${sv.id}" style="padding:2px 8px">✏️</button></div><div class="t2">${T.long} · Besatzung ${T.crew} · Tempo ${Math.round(T.spd*100)} %${T.large?" · groß":""}</div><div class="t2">${T.gear}</div>${tankStr(sv)?`<div class="t2">${tankStr(sv)} · füllt sich auf der Wache</div>`:""}</div></div>
     <div style="margin-top:6px">Status: <b>${stateName(sv)}</b>${inc?` · ${inc.sc.n}`:""}${sv.state===7||sv.state===8?` · ${sv.hosp||""}`:""}${sv.state===3||sv.state===7||sv.state===1?` · <span data-eta="${sv.id}"></span>`:""}${sv.lief?` · <span data-lief="${sv.id}"></span> <button class="btn sm" data-act="vrush" data-id="${sv.id}" ${G.credits<rushCost(sv)?"disabled":""} style="margin-left:6px">⚡ Sofort · ${rushCost(sv)} ₡</button>`:""}${sv.state!==2&&!sv.lief?` <button class="btn sm" data-act="vcenter" data-id="${sv.id}" style="margin-left:6px">📍 Auf Karte</button>`:""} <button class="btn sm" data-act="vmove" data-id="${sv.id}" style="margin-left:6px">🔀 Tor wählen</button>${G.stations.length>1&&sv.state===2?` <button class="btn sm" data-act="vstation" data-id="${sv.id}" style="margin-left:6px">🏢 Andere Wache</button>`:""}</div></div>`;}
   if(UI.wvMove&&sv&&UI.wvMove===sv.id)h=`<div class="card" style="border-color:var(--red)"><b>🔀 ${vName(sv)}: Ziel-Tor wählen</b><div class="t2">Tippe in der Wache auf ein markiertes Tor. Steht dort schon ein Fahrzeug, tauschen beide die Plätze.</div><button class="btn sm" data-act="vmovex" style="margin-top:6px">Abbrechen</button></div>`+h;
   h+=`<button class="btn pri" data-act="shop" style="width:100%;margin-bottom:6px">🛒 Fahrzeugshop</button>`;
@@ -2329,10 +2341,10 @@ const tkey=i=>i.etruth&&i.truth===i.etruth?"e":i.truth===i.sc.base?"b":i.truth==
 function save(){try{if(G.stats){const ks=Object.keys(G.stats).sort();while(ks.length>14)delete G.stats[ks.shift()];}localStorage.setItem(SAVE_KEY,JSON.stringify({credits:G.credits,stats:G.stats||{},uid:G.uid,done:G.done,speed:G.speed,stations:G.stations,
   t:G.t,nextSpawn:G.nextSpawn,nextGL:G.nextGL||0,hb:G.hb||{},hist:(G.hist||[]).slice(0,50),savedAt:Date.now(),
   incidents:G.incidents.map(i=>{const o=Object.assign({},i);o.sc=i.sc.id;o.tr=tkey(i);delete o.truth;return o;}),
-  vehicles:G.vehicles.map(v=>({id:v.id,type:v.type,st:v.st,slot:v.slot,state:v.state,inc:v.inc,path:v.path,pair:v.pair||null,name:v.name||null,rdyAt:v.rdyAt||0,hAt:v.hAt||0,hosp:v.hosp||null,lief:v.lief||0,liefT:v.liefT||0}))}));}catch(e){}}
+  vehicles:G.vehicles.map(v=>({id:v.id,type:v.type,st:v.st,slot:v.slot,state:v.state,inc:v.inc,path:v.path,pair:v.pair||null,name:v.name||null,rdyAt:v.rdyAt||0,hAt:v.hAt||0,hosp:v.hosp||null,lief:v.lief||0,liefT:v.liefT||0,wat:v.water,pos:v.pos||null}))}));}catch(e){}}
 function load(){try{const s=JSON.parse(localStorage.getItem(SAVE_KEY)||"null");if(!s||!s.stations||!s.stations.length)return false;
   G={credits:s.credits,stats:s.stats||{},t:s.t||0,speed:(s.speed!==undefined?s.speed:1),uid:s.uid,done:s.done||0,stations:s.stations.map(x=>Object.assign({rd:0,mod:{}},x,{mod:Object.assign({pad:0},x.mod||{})})),incidents:[],nextGL:s.nextGL||0,hb:s.hb||{},hist:s.hist||[],nextSpawn:s.nextSpawn||60,
-     vehicles:s.vehicles.map(v=>({id:v.id,type:v.type,st:v.st,slot:v.slot,state:v.state||2,inc:v.inc||null,path:v.path||null,pair:v.pair||null,name:v.name||null,rdyAt:v.rdyAt||0,hAt:v.hAt||0,hosp:v.hosp||null,lief:v.lief||0,liefT:v.liefT||0}))};
+     vehicles:s.vehicles.map(v=>({id:v.id,type:v.type,st:v.st,slot:v.slot,state:v.state||2,inc:v.inc||null,path:v.path||null,pair:v.pair||null,name:v.name||null,rdyAt:v.rdyAt||0,hAt:v.hAt||0,hosp:v.hosp||null,lief:v.lief||0,liefT:v.liefT||0,water:v.wat,pos:v.pos||null}))};
   for(const o of (s.incidents||[])){const sc=SC.find(x=>x.id===o.sc);if(!sc)continue;
     const truth=o.tr==="e"?o.etruth:o.tr==="b"?sc.base:o.tr==="d"?sc.down:(sc.up||[])[+o.tr.slice(1)];if(!truth)continue;
     const i=Object.assign({},o,{sc,truth});delete i.tr;G.incidents.push(i);}
@@ -2354,7 +2366,7 @@ function catchUp(sec){
 
 
 /* ============ PWA / AUTO-UPDATE ============ */
-const BUILD="12-01 14:34 UTC";
+const BUILD="12-01 14:52 UTC";
 let pendingReload=false;
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&G)save();});window.addEventListener('pagehide',()=>{if(G)save();});
 if("serviceWorker" in navigator && /^https?:$/.test(location.protocol)){
