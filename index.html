@@ -1244,6 +1244,8 @@ function candidates(inc){
     const off=isAB(v)&&!freeWlf(v.st,new Set());
     const delay=(v.state===2?outSec(v):0)+(isAB(v)?75:0); const eta=delay+travelSec(vPos(v),[inc.lat,inc.lon],v.type,false,inc);
     list.push({v,eta,off});}
+  for(const v of G.vehicles){ if((v.state!==3&&v.state!==4)||v.fill||!v.inc||v.inc===inc.id||isAB(v)||isRtw(v)||v.type==="WLF"||v.pair)continue;
+    if(!incOf(v.inc))continue; list.push({v,eta:99999,off:false,q:incOf(v.inc)});}
   return list.sort((a,b)=>a.eta-b.eta);
 }
 const CF=[["all","Alle"],["need","Benötigt"],["L","🚒 Löschen"],["D","🪜 DLK"],["R","🚑 Rettung"],["E","📡 ELW"],["X","🔧 Sonder"]];
@@ -1270,7 +1272,10 @@ function remainingNeed(inc){
 const freeWlf=(st,taken)=>G.vehicles.find(w=>w.type==="WLF"&&w.st===st&&w.state===2&&!taken.has(w.id));
 function dispatch(inc, ids){
   let n=0;const taken=new Set();
-  for(const id of ids){const v=G.vehicles.find(x=>x.id===id); if(!v||(v.state!==1&&v.state!==2&&!v.fill)||v.type==="WLF")continue;
+  let nq=0;
+  for(const id of ids){const v=G.vehicles.find(x=>x.id===id); if(!v||v.type==="WLF")continue;
+    if((v.state===3||v.state===4)&&!v.fill&&v.inc&&v.inc!==inc.id&&!isAB(v)&&!isRtw(v)&&!v.pair){v.next=inc.id;nq++;continue;}
+    if(v.state!==1&&v.state!==2&&!v.fill)continue;
     if(isAB(v)){ // Abrollbehälter: der WLF der Wache lädt ihn auf und fährt
       const w=freeWlf(v.st,taken);if(!w){toast(`Kein freier WLF auf der Wache für ${TYPES[v.type].n}`,"");continue;}
       taken.add(w.id);
@@ -1278,11 +1283,13 @@ function dispatch(inc, ids){
       v.pair=w.id;w.pair=v.id;v.state=3;v.inc=inc.id;v.path=JSON.parse(JSON.stringify(w.path));inc.vehicles.push(v.id);n+=2;
       toast(`🚛 WLF lädt ${TYPES[v.type].n} auf`,"b");continue;}
     startPath(v,[inc.lat,inc.lon],false,v.state===2?outSec(v):0,inc); v.state=3; v.pos=null; v.fill=false; v.inc=inc.id; inc.vehicles.push(v.id); n++;}
+  if(nq)toast(`⏭ ${nq} Fahrzeug${nq>1?"e":""} vorgemerkt – ${nq>1?"fahren":"fährt"} nach dem aktuellen Einsatz direkt weiter`,"b");
   if(n&&inc.phase==="new")inc.phase="active";
   if(n){toast(`📟 ${n} Fahrzeug${n>1?"e":""} alarmiert`,"b");snd("go");}
   UI.picks.clear(); sig=""; save();
 }
 function release(v){
+  v.next=null;
   if(!v.inc)return;
   if(v.pair){const o=G.vehicles.find(x=>x.id===v.pair);if(o&&o.inc){const pv=o;v.pair=null;pv.pair=null;pairRelease(o);}}
   const inc=incOf(v.inc); if(inc)inc.vehicles=inc.vehicles.filter(id=>id!==v.id);
@@ -1300,8 +1307,11 @@ function finish(inc){
   const dur=G.t-(inc.firstAt||inc.born),nv=inc.vehicles.length,fa=inc.truth===inc.sc.down;
   toast(`✅ <b>${inc.sc.n}</b> abgeschlossen: <b>+${inc.rew} ₡</b><br><span class="small">Einsatzdauer ${fmtT(dur)} · ${nv} Fzg.${fa?" · Fehlalarm":""}</span>`,"g");snd("done");
   (G.hist=G.hist||[]).unshift({t:G.t,i:inc.sc.i,n:inc.sc.n,ok:1,rew:inc.rew,dur:Math.round(dur),nv,loc:inc.label,fa:fa?1:0});G.hist.length=Math.min(G.hist.length,50);
-  inc.vehicles.map(id=>G.vehicles.find(v=>v.id===id)).filter(Boolean).forEach(v=>{if(inc.leitOk&&WTANK[v.type]&&!isAB(v)&&v.state===4&&wlev(v)<WTANK[v.type]){v.pair=null;v.fill=true;v.pos=[inc.lat,inc.lon];v.inc=null;v.path=null;return;}if(isRtw(v)&&v.state===4&&((inc.truth.need.R||0)+(inc.truth.need.Z||0))>0)transport(v,inc);else release(v);});
+  inc.vehicles.map(id=>G.vehicles.find(v=>v.id===id)).filter(Boolean).forEach(v=>{if(!v.next&&inc.leitOk&&WTANK[v.type]&&!isAB(v)&&v.state===4&&wlev(v)<WTANK[v.type]){v.pair=null;v.fill=true;v.pos=[inc.lat,inc.lon];v.inc=null;v.path=null;return;}if(isRtw(v)&&v.state===4&&((inc.truth.need.R||0)+(inc.truth.need.Z||0))>0)transport(v,inc);else{const nx=v.next;release(v);v.next=nx;}});
   G.incidents=G.incidents.filter(i=>i!==inc); if(UI.sel===inc.id)UI.sel=null; sig="";
+  // vorgemerkte Fahrzeuge fahren direkt zum nächsten Einsatz weiter
+  {const by={};G.vehicles.forEach(v=>{if(v.next){const B=incOf(v.next);if(B&&v.state===1&&!v.inc)(by[B.id]=by[B.id]||[]).push(v.id);v.next=null;}});
+   for(const k in by){const B=incOf(+k);if(B)dispatch(B,by[k]);}}
   // Folgeeinsatz: frei gewordene Fahrzeuge auf Rückfahrt können direkt umgeleitet werden
   const free=G.vehicles.filter(v=>v.state===1&&v.path&&!isAB(v)&&v.type!=="WLF");
   if(free.length&&!G.away){const open=G.incidents.filter(i=>i.phase==="new"&&!i.vehicles.length);let best=null;
@@ -1667,6 +1677,8 @@ function renderInc(){
       if(going.length)h+=`<h3 style="color:var(--org)">🚨 Alarmiert / auf Anfahrt (${going.length})</h3><div class="card" style="padding:2px 10px">${going.map(row).join("")}</div>`;
       h+=`<div style="margin:6px 0"><button class="btn sm" data-act="relall" data-id="${inc.id}">↩ Alle zurückalarmieren</button></div>`;
     }
+    {const qd=G.vehicles.filter(v=>v.next===inc.id);
+      if(qd.length)h+=`<h3 style="color:var(--blu)">⏭ Vorgemerkt (${qd.length})</h3><div class="card" style="padding:2px 10px">${qd.map(v=>`<div class="cand">${vSvg(v.type,56,26)}<div class="sp"><div>${vName(v)}</div><div class="t2">fährt nach „${(incOf(v.inc)||{sc:{n:"aktuellem Einsatz"}}).sc.n}“ direkt hierher</div></div><button class="btn sm" data-act="unq" data-id="${v.id}">✖</button></div>`).join("")}</div>`;}
     {
       const all=candidates(inc),f=UI.cfilter||"all";
       const cands=all.filter(({v})=>f==="all"?true:f==="need"?needsType(rem,v):vGrp(v)===f);
@@ -1674,7 +1686,7 @@ function renderInc(){
       h+=`<div class="cf">${CF.map(([k,l])=>`<button class="${f===k?"on":""}" data-act="cfilter" data-k="${k}">${l}${k==="need"&&missing?` (${all.filter(({v})=>needsType(rem,v)).length})`:""}</button>`).join("")}</div>`;
       if(missing&&inc.revealed)h+=`<div style="margin:2px 0 6px"><button class="btn sm" data-act="autopick" data-id="${inc.id}">✨ Benötigte vorwählen</button></div>`;
       h+=`<div class="card" style="padding:4px 10px">`;
-      h+=cands.length?cands.slice(0,60).map(({v,eta,off})=>`<label class="cand" ${off?'style="opacity:.45"':""}><input type="checkbox" data-act="pick" data-id="${v.id}" ${UI.picks.has(v.id)?"checked":""} ${off?"disabled":""}>${vSvg(v.type,64,30)}<div class="sp"><div>${vName(v)}</div><div class="t2">${stOf(v).name} · ${off?"kein freier WLF auf der Wache":(v.state===1?"↪ Rückfahrt – direkt umleitbar":stateName(v))+(isAB(v)?" · WLF lädt auf":"")}${tankStr(v)?" · "+tankStr(v):""}${inc.revealed&&missing&&!needsType(rem,v)?` <span class="warn">⚠ aktuell nicht benötigt</span>`:""}</div></div><b>${fmtMin(eta)}</b></label>`).join(""):`<div class="t2" style="padding:10px 0">Kein passendes Fahrzeug frei.</div>`;
+      h+=cands.length?cands.slice(0,60).map(({v,eta,off,q})=>`<label class="cand" ${off?'style="opacity:.45"':""}><input type="checkbox" data-act="pick" data-id="${v.id}" ${UI.picks.has(v.id)?"checked":""} ${off?"disabled":""}>${vSvg(v.type,64,30)}<div class="sp"><div>${vName(v)}</div><div class="t2">${stOf(v).name} · ${q?`⏭ nach „${q.sc.n}“ weiter`:off?"kein freier WLF auf der Wache":(v.state===1?"↪ Rückfahrt – direkt umleitbar":stateName(v))+(isAB(v)?" · WLF lädt auf":"")}${tankStr(v)?" · "+tankStr(v):""}${inc.revealed&&missing&&!needsType(rem,v)?` <span class="warn">⚠ aktuell nicht benötigt</span>`:""}</div></div><b>${q?"⏭":fmtMin(eta)}</b></label>`).join(""):`<div class="t2" style="padding:10px 0">Kein passendes Fahrzeug frei.</div>`;
       const nextOpen=G.incidents.some(x=>x.id!==inc.id&&x.phase==="new"&&!x.vehicles.length);
       h+=`</div><div class="sticky"><button class="btn pri sp" data-act="alarm" ${UI.picks.size?"":"disabled"}>Alarmieren (${UI.picks.size})</button>${nextOpen?`<button class="btn sp" data-act="alarmnext" ${UI.picks.size?"":"disabled"}>Alarmieren &amp; weiter ▸</button>`:""}</div>`;
     }
@@ -2219,7 +2231,7 @@ function renderGnav(){const newN=G?G.incidents.filter(i=>i.phase==="new").length
   $("#gnav").innerHTML=b.map(([a,i,l,on,n,mid])=>`<button data-act="${a}" class="${on?"on":""}${mid?" mid":""}"><span class="i">${i}</span>${l}${n?`<span class="bd">${n}</span>`:""}</button>`).join("");}
 function makeSig(){
   return [UI.wv,UI.wvVeh,UI.wvList,UI.wvProg,UI.wvShop,UI.shopCat,UI.wvMove,UI.statTab,UI.tab,UI.sel,UI.fold,UI.stSel,Math.floor(G.credits),UI.prev,G.stations.map(s=>s.id+":"+s.slots+":"+s.rd+":"+Object.values(s.mod).join("")).join(),
-   G.vehicles.map(v=>v.id+v.state+(v.lief?"L":"")+(v.inc||"")).join(),G.incidents.map(i=>i.id+i.phase+(i.revealed?1:0)+i.vehicles.length+(i.leit?(i.leitOk?"K":"L"):"")+(i.wf!==undefined?Math.round(i.wf*10):"")).join()].join("|");
+   G.vehicles.map(v=>v.id+v.state+(v.lief?"L":"")+(v.inc||"")+(v.next?"n"+v.next:"")).join(),G.incidents.map(i=>i.id+i.phase+(i.revealed?1:0)+i.vehicles.length+(i.leit?(i.leitOk?"K":"L"):"")+(i.wf!==undefined?Math.round(i.wf*10):"")).join()].join("|");
 }
 function tickUi(){
   $("#credits").textContent="₡ "+Math.floor(G.credits).toLocaleString("de-DE");
@@ -2242,6 +2254,7 @@ document.addEventListener("click",e=>{
   else if(a==="back"){UI.sel=null;UI.picks.clear();sig="";}
   else if(a==="center"){const i=incOf(id);if(i){UI.fold=true;sig="";centerOn(i.lat,i.lon,Math.max(V.s,10));}}
   else if(a==="center-st"){const s=G.stations.find(x=>x.id===id);if(s)centerOn(s.lat,s.lon,Math.max(V.s,10));}
+  else if(a==="unq"){const v=G.vehicles.find(x=>x.id===id);if(v){v.next=null;sig="";}}
   else if(a==="pick"){if(t.checked)UI.picks.add(id);else UI.picks.delete(id);sig="";}
   else if(a==="cfilter"){UI.cfilter=t.dataset.k;sig="";}
   else if(a==="autopick"){const i=incOf(+t.dataset.id);if(i){const rem=remainingNeed(i);autoPick(i,candidates(i),rem).forEach(x=>UI.picks.add(x));sig="";}}
@@ -2374,10 +2387,10 @@ const tkey=i=>i.etruth&&i.truth===i.etruth?"e":i.truth===i.sc.base?"b":i.truth==
 function save(){try{if(G.stats){const ks=Object.keys(G.stats).sort();while(ks.length>14)delete G.stats[ks.shift()];}localStorage.setItem(SAVE_KEY,JSON.stringify({credits:G.credits,stats:G.stats||{},uid:G.uid,done:G.done,speed:G.speed,stations:G.stations,
   t:G.t,nextSpawn:G.nextSpawn,nextGL:G.nextGL||0,hb:G.hb||{},hist:(G.hist||[]).slice(0,50),savedAt:Date.now(),
   incidents:G.incidents.map(i=>{const o=Object.assign({},i);o.sc=i.sc.id;o.tr=tkey(i);delete o.truth;return o;}),
-  vehicles:G.vehicles.map(v=>({id:v.id,type:v.type,st:v.st,slot:v.slot,state:v.state,inc:v.inc,path:v.path,pair:v.pair||null,name:v.name||null,rdyAt:v.rdyAt||0,hAt:v.hAt||0,hosp:v.hosp||null,lief:v.lief||0,liefT:v.liefT||0,wat:v.water,pos:v.pos||null,fill:v.fill||false}))}));}catch(e){}}
+  vehicles:G.vehicles.map(v=>({id:v.id,type:v.type,st:v.st,slot:v.slot,state:v.state,inc:v.inc,path:v.path,pair:v.pair||null,name:v.name||null,rdyAt:v.rdyAt||0,hAt:v.hAt||0,hosp:v.hosp||null,lief:v.lief||0,liefT:v.liefT||0,wat:v.water,pos:v.pos||null,fill:v.fill||false,nx:v.next||null}))}));}catch(e){}}
 function load(){try{const s=JSON.parse(localStorage.getItem(SAVE_KEY)||"null");if(!s||!s.stations||!s.stations.length)return false;
   G={credits:s.credits,stats:s.stats||{},t:s.t||0,speed:(s.speed!==undefined?s.speed:1),uid:s.uid,done:s.done||0,stations:s.stations.map(x=>Object.assign({rd:0,mod:{}},x,{mod:Object.assign({pad:0},x.mod||{})})),incidents:[],nextGL:s.nextGL||0,hb:s.hb||{},hist:s.hist||[],nextSpawn:s.nextSpawn||60,
-     vehicles:s.vehicles.map(v=>({id:v.id,type:v.type,st:v.st,slot:v.slot,state:v.state||2,inc:v.inc||null,path:v.path||null,pair:v.pair||null,name:v.name||null,rdyAt:v.rdyAt||0,hAt:v.hAt||0,hosp:v.hosp||null,lief:v.lief||0,liefT:v.liefT||0,water:v.wat,pos:v.pos||null,fill:v.fill||false}))};
+     vehicles:s.vehicles.map(v=>({id:v.id,type:v.type,st:v.st,slot:v.slot,state:v.state||2,inc:v.inc||null,path:v.path||null,pair:v.pair||null,name:v.name||null,rdyAt:v.rdyAt||0,hAt:v.hAt||0,hosp:v.hosp||null,lief:v.lief||0,liefT:v.liefT||0,water:v.wat,pos:v.pos||null,fill:v.fill||false,next:v.nx||null}))};
   for(const o of (s.incidents||[])){const sc=SC.find(x=>x.id===o.sc);if(!sc)continue;
     const truth=o.tr==="e"?o.etruth:o.tr==="b"?sc.base:o.tr==="d"?sc.down:(sc.up||[])[+o.tr.slice(1)];if(!truth)continue;
     const i=Object.assign({},o,{sc,truth});delete i.tr;G.incidents.push(i);}
@@ -2399,7 +2412,7 @@ function catchUp(sec){
 
 
 /* ============ PWA / AUTO-UPDATE ============ */
-const BUILD="12-01 15:23 UTC";
+const BUILD="12-01 15:27 UTC";
 let pendingReload=false;
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&G)save();});window.addEventListener('pagehide',()=>{if(G)save();});
 if("serviceWorker" in navigator && /^https?:$/.test(location.protocol)){
