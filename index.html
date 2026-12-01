@@ -40,6 +40,9 @@ html,body{margin:0;height:100%;height:100dvh;background:var(--bg);color:var(--tx
 #tabs #fold{flex:none;width:44px;font-size:16px}
 #pbody{flex:1;overflow-y:auto;padding:10px;-webkit-overflow-scrolling:touch}
 #panel.tall{height:64vh}
+@media(max-width:899px) and (orientation:portrait){#app.nomap #mapwrap{flex:none;height:calc(54px + env(safe-area-inset-top))}#app.nomap #map{display:none}#app.nomap #panel,#app.nomap #panel.tall{flex:1;height:auto;border-radius:0;border-top:0}}
+.addr{color:var(--blu,#2a5f9a);text-decoration:underline;text-underline-offset:2px;cursor:pointer;font-weight:600}
+.warn{color:#b8352a;font-size:12px}
 @media(min-width:900px),(orientation:landscape) and (max-height:520px){#app{flex-direction:row}#panel,#panel.tall{width:min(420px,46vw);height:100%;border-top:0;border-left:1px solid var(--line)}#panel.min{display:flex;height:100%}#fold{display:none}}
 .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 12px;margin-bottom:8px;box-shadow:0 1px 0 rgba(255,255,255,.9) inset,0 2px 5px rgba(120,90,20,.08)}
 .card.tap{cursor:pointer}.card.tap:active{background:#f3e3b8}
@@ -1161,6 +1164,14 @@ const SEAS={winter:{kamin:2.8,co:2,pelletheizung:2.5,trockner:1.3,vublech:1.5,vu
 const SEASTXT={winter:["❄️ Winter","mehr Kamin-, CO- und Glätteunfälle, keine Wespen"],summer:["☀️ Sommer","mehr Flächenbrände, Wasserunfälle, Wespen und Hitzekollaps"],autumn:["🍂 Herbst","mehr Sturmschäden, Wildunfälle und Heizungseinsätze"],spring:["🌱 Frühling","mehr Heckenbrände, Motorrad- und Wanderunfälle"]};
 const seasonKey=()=>{const m=new Date().getMonth();return m===11||m<2?"winter":m<5?"spring":m<8?"summer":"autumn";};
 const seasonW=s=>{const t=SEAS[seasonKey()];return t&&t[s.id]!==undefined?t[s.id]:1;};
+const STR={LU:["Rue de la Gare","Grand-Rue","Rue de l'Église","Route de Luxembourg","Rue du Moulin","Rue Principale","Rue de la Forêt","Avenue de la Liberté","Rue des Champs","Route d'Arlon","Rue Neuve","Rue de l'École"],
+ BE:["Rue de la Gare","Rue de l'Église","Grand-Rue","Route de Bastogne","Rue des Écoles","Rue du Centre"],FR:["Rue de la Gare","Rue de l'Église","Grande Rue","Rue du Moulin","Route Nationale","Rue des Écoles"],
+ DE:["Hauptstraße","Bahnhofstraße","Kirchstraße","Schulstraße","Mühlenweg","Am Markt","Gartenstraße","Waldstraße","Römerstraße","Bergstraße"]};
+function mkAddr(loc,c,ctx){
+  if(ctx==="motorway")return loc.hw+" · Fahrbahn Richtung "+(Math.random()<.5?"Luxemburg":"Grenze");
+  if(ctx==="cycleway")return "Radweg"+(loc.name?" · "+loc.name:"");
+  const L=STR[c]||STR.LU,st=L[Math.floor(Math.random()*L.length)],no=1+Math.floor(Math.random()*(loc.zone?60:40));
+  return (loc.name?loc.name+" · ":"")+st+" "+no;}
 function spawnIncident(opt){
   opt=opt||{};
   const wait=G.incidents.filter(i=>i.phase==="new"&&!i.vehicles.length).length;   // unbearbeitete Notrufe: Liste füllt sich nur bis zu einem Limit
@@ -1183,7 +1194,7 @@ function spawnIncident(opt){
   else if(ctx==="cycleway"){label=`Radweg bei ${pl[0]}${CTAG[c]}`;walk=rnd(240,480);}
   else{label=(loc.name?loc.name+", ":"")+(loc.zone?loc.zone+", ":"")+(d<1.2?pl[0]:"bei "+pl[0])+CTAG[c];
     if(!loc.zone&&d<1.5&&Math.random()<.35)narrow=true;}
-  const inc={id:G.uid++,sc,truth,call:sc.call,calls:[sc.call],pend:extraCalls(sc,truth),lat,lon,label,phase:"new",born:G.t,revealed:false,vehicles:[],ctx,narrow,walk,
+  const inc={id:G.uid++,sc,truth,call:sc.call,calls:[sc.call],pend:extraCalls(sc,truth),lat,lon,label,addr:mkAddr(loc,c,ctx),city:pl[0]+CTAG[c],phase:"new",born:G.t,revealed:false,vehicles:[],ctx,narrow,walk,
     durSec:rnd(truth.dur[0],truth.dur[1])*60*DUR_F*(truth===sc.down?DOWN_F:1),workStart:0,rew:Math.round(truth.rew*REW_MULT*(ctx==="motorway"?1.1:1))};
   if(opt.gl)inc.gl=opt.gl;
   initWater(inc,d);
@@ -1224,6 +1235,12 @@ function candidates(inc){
 const CF=[["all","Alle"],["need","Benötigt"],["L","🚒 Löschen"],["D","🪜 DLK"],["R","🚑 Rettung"],["E","📡 ELW"],["X","🔧 Sonder"]];
 function vGrp(v){const t=v.type;if(COVER.D.includes(t))return "D";if(COVER.R.includes(t)||COVER.S.includes(t)||COVER.B.includes(t))return "R";if(COVER.E.includes(t))return "E";
   if(COVER.L.includes(t)||COVER.T.includes(t)||COVER.H.includes(t)||COVER.F.includes(t)||COVER.W.includes(t)||TYPES[t].kind==="lf")return "L";return "X";}
+function uselessPicks(inc){
+  if(inc.revealed&&!CLS.some(c=>remainingNeed(inc)[c]))return [];
+  const need=inc.revealed?remainingNeed(inc):(()=>{const o={};[inc.sc.base,inc.sc.down,...(inc.sc.up||[]),inc.truth].filter(Boolean).forEach(t=>Object.keys(t.need||{}).forEach(c=>o[c]=1));return o;})();
+  return [...UI.picks].map(id=>G.vehicles.find(v=>v.id===id)).filter(v=>v&&!needsType(need,v));}
+function confirmUseless(inc){const u=uselessPicks(inc);if(!u.length)return true;
+  return confirm("Diese Fahrzeuge bringen hier voraussichtlich nichts:\n"+u.map(v=>"• "+vName(v)).join("\n")+"\n\nTrotzdem alarmieren?");}
 function needsType(rem,v){return Object.keys(rem).some(c=>COVER[c]&&COVER[c].includes(v.type));}
 function autoPick(inc,cands,rem){const picks=new Set(),left={...rem};
   for(const c of Object.keys(left)){for(const {v,off} of cands){if(left[c]<=0)break;if(off||picks.has(v.id)||!(COVER[c]||[]).includes(v.type)||(v.type==="GRTW"&&(c!=="R"||rem.R<3)))continue;picks.add(v.id);left[c]-=(v.type==="GRTW"?3:1);}}
@@ -1427,7 +1444,7 @@ function step(dt){
 const cv=$("#map"), cx=cv.getContext("2d");
 let W=0,H=0,DPR=1; const V={s:6,ox:0,oy:0,min:3,max:400};
 const RINGS={}; for(const k in GEO)RINGS[k]=GEO[k].map(r=>r.map(p=>proj(p[1],p[0])));
-function resize(){const r=cv.getBoundingClientRect();const ow=W,oh=H,had=ow>0&&V.s>0;DPR=Math.min(2,window.devicePixelRatio||1);W=r.width;H=r.height;cv.width=W*DPR;cv.height=H*DPR;cx.setTransform(DPR,0,0,DPR,0,0);
+function resize(){const r=cv.getBoundingClientRect();if(r.width<10||r.height<10)return;const ow=W,oh=H,had=ow>0&&V.s>0;DPR=Math.min(2,window.devicePixelRatio||1);W=r.width;H=r.height;cv.width=W*DPR;cv.height=H*DPR;cx.setTransform(DPR,0,0,DPR,0,0);
   if(had&&(ow!==W||oh!==H)){if(V.fitted)fitView();else{V.ox+=(W-ow)/2;V.oy+=(H-oh)/2;}}}
 function fitView(){
   const [x0,y0]=proj(50.2,5.7),[x1,y1]=proj(49.43,6.56);
@@ -1597,6 +1614,7 @@ function openFms(){
 }
 const vt=t=>`<span class="vt" style="background:${TYPES[t].col}">${TYPES[t].n}</span>`;
 
+const addrOf=i=>i.addr?`${i.addr}<br>${i.city}`:i.label;
 function needRows(inc){
   const need=inc.truth.need, assigned=inc.vehicles.map(id=>G.vehicles.find(v=>v.id===id)).filter(Boolean);
   const onScene=assigned.filter(v=>v.state===4), mo=match(need,onScene), ma=match(need,assigned);
@@ -1618,8 +1636,8 @@ function renderInc(){
   if(UI.sel){const inc=incOf(UI.sel); if(!inc){UI.sel=null;return renderInc();}
     const assigned=inc.vehicles.map(id=>G.vehicles.find(v=>v.id===id)).filter(Boolean);
     const rem=remainingNeed(inc), missing=CLS.some(c=>rem[c]);
-    let h=`<div class="row" style="margin-bottom:8px"><button class="btn sm" data-act="back">← Liste</button><div class="sp"></div><button class="btn sm" data-act="center" data-id="${inc.id}">📍 Karte</button></div>
-    <div class="card"><div class="row"><div class="ico">${inc.sc.i}</div><div class="sp"><div class="t1">${inc.sc.n}</div><div class="t2">${inc.label}</div></div>
+    let h=`<div class="row" style="margin-bottom:8px"><button class="btn sm" data-act="back">← Liste</button><div class="sp"></div><button class="btn sm" data-act="center" data-id="${inc.id}">🗺️ Auf Karte</button></div>
+    <div class="card"><div class="row"><div class="ico">${inc.sc.i}</div><div class="sp"><div class="t1">${inc.sc.n}</div><div class="t2 addr" data-act="center" data-id="${inc.id}">📍 ${addrOf(inc)}</div></div>
     <span class="chip ${inc.phase==="new"?"new":inc.phase==="active"?"act":"wrk"}">${inc.phase==="new"?"Neu":inc.phase==="active"?"Läuft":"Abarbeitung"}</span></div>
     <div class="t2" style="margin-top:8px">${(inc.calls||[inc.call]).map((c,i)=>`📞 ${i?"Weiterer Anruf":"Anruf"}: „${c}“`).join("<br>")}</div>${ctxChips(inc)}`;
     if(inc.revealed)h+=`<div style="margin-top:6px">📻 <b>Meldung Gruppenführer:</b> ${inc.truth.lage}</div><div style="margin-top:4px">${needRows(inc)}</div>${waterHtml(inc)}`;
@@ -1642,7 +1660,7 @@ function renderInc(){
       h+=`<div class="cf">${CF.map(([k,l])=>`<button class="${f===k?"on":""}" data-act="cfilter" data-k="${k}">${l}${k==="need"&&missing?` (${all.filter(({v})=>needsType(rem,v)).length})`:""}</button>`).join("")}</div>`;
       if(missing&&inc.revealed)h+=`<div style="margin:2px 0 6px"><button class="btn sm" data-act="autopick" data-id="${inc.id}">✨ Benötigte vorwählen</button></div>`;
       h+=`<div class="card" style="padding:4px 10px">`;
-      h+=cands.length?cands.slice(0,60).map(({v,eta,off})=>`<label class="cand" ${off?'style="opacity:.45"':""}><input type="checkbox" data-act="pick" data-id="${v.id}" ${UI.picks.has(v.id)?"checked":""} ${off?"disabled":""}>${vSvg(v.type,64,30)}<div class="sp"><div>${vName(v)}</div><div class="t2">${stOf(v).name} · ${off?"kein freier WLF auf der Wache":(v.state===1?"↪ Rückfahrt – direkt umleitbar":stateName(v))+(isAB(v)?" · WLF lädt auf":"")}${tankStr(v)?" · "+tankStr(v):""}</div></div><b>${fmtMin(eta)}</b></label>`).join(""):`<div class="t2" style="padding:10px 0">Kein passendes Fahrzeug frei.</div>`;
+      h+=cands.length?cands.slice(0,60).map(({v,eta,off})=>`<label class="cand" ${off?'style="opacity:.45"':""}><input type="checkbox" data-act="pick" data-id="${v.id}" ${UI.picks.has(v.id)?"checked":""} ${off?"disabled":""}>${vSvg(v.type,64,30)}<div class="sp"><div>${vName(v)}</div><div class="t2">${stOf(v).name} · ${off?"kein freier WLF auf der Wache":(v.state===1?"↪ Rückfahrt – direkt umleitbar":stateName(v))+(isAB(v)?" · WLF lädt auf":"")}${tankStr(v)?" · "+tankStr(v):""}${inc.revealed&&missing&&!needsType(rem,v)?` <span class="warn">⚠ aktuell nicht benötigt</span>`:""}</div></div><b>${fmtMin(eta)}</b></label>`).join(""):`<div class="t2" style="padding:10px 0">Kein passendes Fahrzeug frei.</div>`;
       const nextOpen=G.incidents.some(x=>x.id!==inc.id&&x.phase==="new"&&!x.vehicles.length);
       h+=`</div><div class="sticky"><button class="btn pri sp" data-act="alarm" ${UI.picks.size?"":"disabled"}>Alarmieren (${UI.picks.size})</button>${nextOpen?`<button class="btn sp" data-act="alarmnext" ${UI.picks.size?"":"disabled"}>Alarmieren &amp; weiter ▸</button>`:""}</div>`;
     }
@@ -1653,7 +1671,7 @@ function renderInc(){
   h+=`<div class="t2" style="margin-bottom:8px">Fahrzeuge: <b>${free}</b> frei · <b>${G.vehicles.length-free-lief}</b> im Einsatz${lief?` · <b>${lief}</b> 🚚 in Lieferung`:""} · erledigte Einsätze: <b>${G.done}</b> · Unterhalt: <b>${upkeepRate()} ₡/Std.</b> <button class="btn sm" data-act="fms" style="margin-left:6px">📊 Status</button></div>`;
   {const S=SEASTXT[seasonKey()];h+=`<div class="t2" style="margin-bottom:6px">${S[0]}: ${S[1]}.</div>`;}
   if(!G.incidents.length)h+=`<div class="card t2">Keine laufenden Einsätze. Der nächste Notruf kommt bestimmt …<br>Tipp: Mit mehr Fahrzeugen kommen auch größere Einsätze.</div>`;
-  for(const i of G.incidents){h+=`<div class="card tap" data-act="open" data-id="${i.id}"><div class="row"><div class="ico">${i.sc.i}</div><div class="sp"><div class="t1">${i.sc.n}</div><div class="t2">${i.label}</div></div>
+  for(const i of G.incidents){h+=`<div class="card tap" data-act="open" data-id="${i.id}"><div class="row"><div class="ico">${i.sc.i}</div><div class="sp"><div class="t1">${i.sc.n}</div><div class="t2"><span class="addr" data-act="center" data-id="${i.id}">📍 ${addrOf(i)}</span></div></div>
     <div style="text-align:right"><span class="chip ${i.phase==="new"?"new":i.phase==="active"?"act":"wrk"}">${i.phase==="new"?"Neu":i.phase==="active"?"Läuft":"Abarbeitung"}</span><div class="t2">${i.vehicles.length} Fzg.</div></div></div>${escLine(i)}${incTimeLine(i)}</div>`;}
   return h;
 }
@@ -2137,7 +2155,8 @@ function renderWV(){
   if(UI.wvProg){const mins=Math.floor(G.t/60);h=`<h3 style="margin:0 0 8px">⭐ Fortschritt &amp; Ausbau</h3><div class="grid2">`+[["Erledigte Einsätze",G.done],["Credits","₡ "+Math.floor(G.credits)],["Wachen",G.stations.length],["Fahrzeuge",G.vehicles.length],["Stellplätze",G.stations.reduce((a,s)=>a+s.slots+s.rd,0)],["Spielzeit",Math.floor(mins/60)+" h "+(mins%60)+" min"]].map(([k,v])=>`<div class="card" style="margin:0"><div class="t2">${k}</div><div class="t1" style="font-size:18px">${v}</div></div>`).join("")+`</div>`+statsHtml()+renderBuild();}
   if(UI.wvShop)h=shopHtml(st);
   el.classList.toggle("shop",!!UI.wvShop||!!UI.wvProg);
-  {const fold=!!UI.wvFold&&!UI.wvShop&&!UI.wvProg&&!UI.wvList;el.classList.toggle("fold",fold);const fb=$("#wvfold");if(fb)fb.textContent=fold?"▲ Wachmenü ausklappen":"▼ Wachmenü einklappen";}
+  {if(UI._wvPrev!==UI.wv){if(UI.wv)UI.wvFold=true;UI._wvPrev=UI.wv;}
+  const fold=!!UI.wvFold&&!UI.wvShop&&!UI.wvProg&&!UI.wvList;el.classList.toggle("fold",fold);const fb=$("#wvfold");if(fb)fb.textContent=fold?"▲ Wachmenü ausklappen":"▼ Wachmenü einklappen";}
   $("#wvb").innerHTML=h;
   el.classList.add("on");wvInit();
 }
@@ -2170,7 +2189,7 @@ function renderBuild(){
 }
 function renderPanel(){
   const newN=G.incidents.filter(i=>i.phase==="new").length;
-  $("#panel").classList.toggle("min",UI.fold);$("#panel").classList.toggle("tall",!!UI.sel&&UI.tab==="inc");
+  $("#panel").classList.toggle("min",UI.fold);$("#app").classList.toggle("nomap",!UI.fold);$("#panel").classList.toggle("tall",!!UI.sel&&UI.tab==="inc");
   const body=$("#pbody"), sc=body.scrollTop;
   body.innerHTML=renderInc();
   body.scrollTop=sc;
@@ -2207,15 +2226,15 @@ document.addEventListener("click",e=>{
   else if(a==="fold"){UI.fold=!UI.fold;sig="";}
   else if(a==="open"){UI.sel=id;UI.picks.clear();sig="";const i=incOf(id);if(i)centerOn(i.lat,i.lon,Math.max(V.s,10));}
   else if(a==="back"){UI.sel=null;UI.picks.clear();sig="";}
-  else if(a==="center"){const i=incOf(id);if(i)centerOn(i.lat,i.lon,Math.max(V.s,10));}
+  else if(a==="center"){const i=incOf(id);if(i){UI.fold=true;sig="";centerOn(i.lat,i.lon,Math.max(V.s,10));}}
   else if(a==="center-st"){const s=G.stations.find(x=>x.id===id);if(s)centerOn(s.lat,s.lon,Math.max(V.s,10));}
   else if(a==="pick"){if(t.checked)UI.picks.add(id);else UI.picks.delete(id);sig="";}
   else if(a==="cfilter"){UI.cfilter=t.dataset.k;sig="";}
   else if(a==="autopick"){const i=incOf(+t.dataset.id);if(i){const rem=remainingNeed(i);autoPick(i,candidates(i),rem).forEach(x=>UI.picks.add(x));sig="";}}
-  else if(a==="alarmnext"){const i=incOf(UI.sel);if(i){dispatch(i,[...UI.picks]);
+  else if(a==="alarmnext"){const i=incOf(UI.sel);if(i&&confirmUseless(i)){dispatch(i,[...UI.picks]);
     const nx=G.incidents.filter(x=>x.id!==i.id&&x.phase==="new"&&!x.vehicles.length).sort((a,b)=>(a.born-b.born))[0];
     if(nx){UI.sel=nx.id;UI.picks.clear();sig="";centerOn(nx.lat,nx.lon,Math.max(V.s,10));}}}
-  else if(a==="alarm"){const i=incOf(UI.sel);if(i)dispatch(i,[...UI.picks]);}
+  else if(a==="alarm"){const i=incOf(UI.sel);if(i&&confirmUseless(i))dispatch(i,[...UI.picks]);}
   else if(a==="leitung"){const i=incOf(id);if(i){startLeit(i);}}
   else if(a==="release"){const v=G.vehicles.find(x=>x.id===id);if(v){const i=incOf(v.inc);if(i&&i.hoseIds&&i.hoseIds.includes(v.id)){toast("💧 Die Schlauchleitung liegt – das Fahrzeug wird noch gebraucht","");return;}release(v);sig="";}}
   else if(a==="relall"){const i=incOf(id);if(i){[...i.vehicles].forEach(vid=>{const v=G.vehicles.find(x=>x.id===vid);if(v&&!(i.hoseIds&&i.hoseIds.includes(v.id)))release(v);});sig="";toast(i.hoseIds&&i.hoseIds.length?"↩ Zurückalarmiert – Schlauchfahrzeuge bleiben":"↩ Alle Fahrzeuge zurückalarmiert","b");}}
@@ -2366,7 +2385,7 @@ function catchUp(sec){
 
 
 /* ============ PWA / AUTO-UPDATE ============ */
-const BUILD="12-01 15:02 UTC";
+const BUILD="12-01 15:12 UTC";
 let pendingReload=false;
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&G)save();});window.addEventListener('pagehide',()=>{if(G)save();});
 if("serviceWorker" in navigator && /^https?:$/.test(location.protocol)){
@@ -2390,7 +2409,7 @@ function frame(now){
   if(pendingReload&&G&&!$("#modal").classList.contains("on")){try{save();}catch(e){}location.reload();return;}
   if(G){ if(G.speed>0&&!$("#modal").classList.contains("on"))step(dtR*G.speed);
     const s=makeSig(); if(s!==sig){sig=s;renderPanel();} tickUi(); saveT+=dtR; if(saveT>10){saveT=0;save();} }
-  draw(now); if(UI.wv)drawWV(); requestAnimationFrame(frame);
+  if(!$('#app').classList.contains('nomap'))draw(now); if(UI.wv)drawWV(); requestAnimationFrame(frame);
 }
 window.addEventListener("resize",()=>{resize();});
 if(window.ResizeObserver)new ResizeObserver(()=>resize()).observe($("#mapwrap"));
