@@ -1475,7 +1475,7 @@ function renderSpeeds(){
   $("#speeds").innerHTML=[[0,"⏸"],[1,"1×"],[2,"2×"],[4,"4×"],[8,"8×"]].map(([s,l])=>`<button data-act="speed" data-v="${s}" class="${G&&G.speed===s?"on":""}">${l}</button>`).join("");
 }
 const stateName=v=>({1:"1 · Frei auf Funk",2:"2 · Frei auf der Wache",3:"3 · Auf dem Weg zum Einsatzort",4:"4 · An der Einsatzstelle",6:v.lief?"🚚 In Lieferung":"6 · Nicht einsatzbereit",7:"7 · Mit Patient zum Krankenhaus",8:"8 · Am Krankenhaus, Patientenübergabe"})[v.state];
-const HOSP=[["CHL Luxembourg",49.619,6.1165,6],["Hôpital Kirchberg",49.625,6.171,5],["CHEM Esch-sur-Alzette",49.497,5.986,5],["CHdN Ettelbruck",49.8475,6.099,4]];
+const HOSP=[["CHL Luxembourg",49.619,6.1165,10],["Hôpital Kirchberg",49.625,6.171,10],["CHEM Esch-sur-Alzette",49.497,5.986,10],["CHdN Ettelbruck",49.8475,6.099,10]];
 const bedsFree=h=>{G.hb=G.hb||{};const a=(G.hb[h[0]]=(G.hb[h[0]]||[]).filter(t=>t>G.t));return Math.max(0,h[3]-a.length);};
 const isRtw=v=>VSPEC[v.type]&&VSPEC[v.type].kind==="rtw";
 function transport(v,inc){
@@ -2266,7 +2266,7 @@ function catchUp(sec){
 
 
 /* ============ PWA / AUTO-UPDATE ============ */
-const BUILD="12-01 13:59 UTC";
+const BUILD="12-01 14:03 UTC";
 let pendingReload=false;
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&G)save();});window.addEventListener('pagehide',()=>{if(G)save();});
 if("serviceWorker" in navigator && /^https?:$/.test(location.protocol)){
