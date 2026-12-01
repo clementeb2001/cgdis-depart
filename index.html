@@ -874,7 +874,7 @@ const CTAG={LU:"",BE:" · Belgien",FR:" · Frankreich",DE:" · Deutschland"};
 let G = null;
 const RATES=[["Langsam",3],["Normal",1.5],["Schnell",.5]]; // Minuten zwischen neuen Notrufen (wie im Leitstellenspiel: 30 s bis 3 min)
 const RADII=[3,5,8,12,20];
-const UI = {lay:(()=>{try{return Object.assign({pl:1,ho:1,vl:1,rt:1},JSON.parse(localStorage.getItem("cgdis-lay")||"{}"));}catch(e){return {pl:1,ho:1,vl:1,rt:1};}})(),nx:0,statTab:0,radius:(()=>{try{const r=+localStorage.getItem("cgdis-radius");return localStorage.getItem("cgdis-radius")!==null&&r>=0&&r<RADII.length?r:2;}catch(e){return 2;}})(), tab:"inc", sel:null, picks:new Set(), fold:false, sound:true, stSel:null, rate:(()=>{try{const r=+localStorage.getItem("cgdis-rate");return r>=0&&r<=2&&localStorage.getItem("cgdis-rate")!==null?r:1;}catch(e){return 1;}})()};
+const UI = {lay:(()=>{try{return Object.assign({pl:1,ho:1,vl:1,rt:1,tl:1},JSON.parse(localStorage.getItem("cgdis-lay")||"{}"));}catch(e){return {pl:1,ho:1,vl:1,rt:1,tl:1};}})(),nx:0,statTab:0,radius:(()=>{try{const r=+localStorage.getItem("cgdis-radius");return localStorage.getItem("cgdis-radius")!==null&&r>=0&&r<RADII.length?r:2;}catch(e){return 2;}})(), tab:"inc", sel:null, picks:new Set(), fold:false, sound:true, stSel:null, rate:(()=>{try{const r=+localStorage.getItem("cgdis-rate");return r>=0&&r<=2&&localStorage.getItem("cgdis-rate")!==null?r:1;}catch(e){return 1;}})()};
 
 // Statistik pro Kalendertag (echte Zeit), 14 Tage werden aufbewahrt
 const dayKey=d=>{d=d||new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");};
@@ -1558,7 +1558,7 @@ function resize(){const r=cv.getBoundingClientRect();if(r.width<10||r.height<10)
   if(had&&(ow!==W||oh!==H)){if(V.fitted)fitView();else{V.ox+=(W-ow)/2;V.oy+=(H-oh)/2;}}}
 function fitView(){
   const [x0,y0]=proj(50.2,5.7),[x1,y1]=proj(49.43,6.56);
-  const s=Math.min(W/(x1-x0+14),H/(y1-y0+14)); V.s=s; V.min=s*.5; V.max=s*60;
+  const s=Math.min(W/(x1-x0+14),H/(y1-y0+14)); V.s=s; V.min=s*.5; V.max=s*700;
   V.ox=W/2-((x0+x1)/2)*s; V.oy=H/2-((y0+y1)/2)*s; V.fitted=true;
 }
 function centerOn(lat,lon,minS){V.fitted=false;const [x,y]=proj(lat,lon); if(minS&&V.s<minS)V.s=minS; V.ox=W/2-x*V.s; V.oy=H/2-y*V.s;}
@@ -1589,6 +1589,22 @@ function mapTap(px,py){
   if(best[0]==="i"){UI.tab="inc";UI.sel=best[1].id;UI.picks.clear();UI.fold=false;sig="";}
   else{UI.tab="st";UI.stSel=best[1].id;UI.fold=false;UI.wv=best[1].id;UI.wvVeh=null;sig="";}
 }
+// ---- Detailkarte: Online-Kacheln (CARTO Voyager, OSM-Daten) ----
+const TILES=new Map();
+function tileZoom(){const a=S2(...proj(49.6,6.1)),b=S2(...proj(49.6,7.1));const pxdeg=Math.abs(b[0]-a[0]);return Math.min(19,Math.round(Math.log2(pxdeg*360/256))+(DPR>1?1:0));}
+const t2lon=(x,z)=>x/2**z*360-180, t2lat=(y,z)=>{const n=Math.PI-2*Math.PI*y/2**z;return 180/Math.PI*Math.atan(.5*(Math.exp(n)-Math.exp(-n)));};
+function getTile(z,x,y){const k=z+"/"+x+"/"+y;let t=TILES.get(k);if(t){t.u=performance.now();return t;}
+  if(TILES.size>260){const old=[...TILES.entries()].sort((a,b)=>a[1].u-b[1].u).slice(0,80);old.forEach(e=>TILES.delete(e[0]));}
+  const img=new Image();t={img,ok:false,u:performance.now()};img.onload=()=>{t.ok=true;};img.onerror=()=>{t.err=true;};
+  img.src=`https://${"abcd"[(x+y)&3]}.basemaps.cartocdn.com/rastertiles/voyager/${z}/${x}/${y}${DPR>1?"@2x":""}.png`;TILES.set(k,t);return t;}
+function drawTiles(z){const n=2**z,[la1,lo0]=unproj(-V.ox/V.s,-V.oy/V.s),[la0,lo1]=unproj((W-V.ox)/V.s,(H-V.oy)/V.s);
+  const xa=Math.max(0,Math.floor((lo0+180)/360*n)),xb=Math.min(n-1,Math.floor((lo1+180)/360*n));
+  const ty=la=>{const r=la*Math.PI/180;return Math.floor((1-Math.log(Math.tan(r)+1/Math.cos(r))/Math.PI)/2*n);};
+  const ya=Math.max(0,ty(Math.min(la1,85))),yb=Math.min(n-1,ty(Math.max(la0,-85)));
+  if((xb-xa+1)*(yb-ya+1)>60)return;
+  for(let x=xa;x<=xb;x++)for(let y=ya;y<=yb;y++){const t=getTile(z,x,y);if(!t.ok)continue;
+    const p0=S2(...proj(t2lat(y,z),t2lon(x,z))),p1=S2(...proj(t2lat(y+1,z),t2lon(x+1,z)));
+    cx.drawImage(t.img,p0[0]-.4,p0[1]-.4,p1[0]-p0[0]+.8,p1[1]-p0[1]+.8);}}
 let HATCH=null;
 function hatch(){if(HATCH)return HATCH;const c=document.createElement("canvas");c.width=c.height=10;const g=c.getContext("2d");g.fillStyle="#e3d8b8";g.fillRect(0,0,10,10);g.strokeStyle="rgba(150,125,70,.13)";g.lineWidth=1.2;g.beginPath();g.moveTo(-2,12);g.lineTo(12,-2);g.moveTo(-2,2);g.lineTo(2,-2);g.moveTo(8,12);g.lineTo(12,8);g.stroke();return HATCH=cx.createPattern(c,"repeat");}
 const RCOL=["#f4a838","#f9d48a","#fffdf6","#fffaf0","#fff7e6","#fff3dc","#fff0d2"],RCAS=["#b5701a","#c99a3c","#d3bd86","#d9c797","#dfd0a8","#e3d6b8","#e7dcc2"],RWD=[2.7,1.7,1.6,1.3,1,.8,.65];
@@ -1605,14 +1621,14 @@ function draw(now){
   cx.textAlign="center";cx.fillStyle="rgba(120,95,40,.2)";cx.font="800 "+Math.min(34,Math.max(12,V.s*3.2))+"px system-ui";
   [["BELGIEN",49.93,5.5],["FRANKREICH",49.28,5.85],["DEUTSCHLAND",49.93,6.8],["LUXEMBURG",49.78,6.05]].forEach(([t,la,lo])=>{const [x,y]=S2(...proj(la,lo));cx.fillText(t,x,y);});
   // Straßen: wichtige zuletzt, mit Rand
-  if(ROAD.ok){const R=ROAD,lv=V.s<7?1:V.s<11?2:V.s<16?3:V.s<24?5:6,z=Math.min(1.9,Math.max(.6,V.s/14));
+  if(ROAD.ok){const R=ROAD,lv=V.s<7?1:V.s<11?2:V.s<16?3:V.s<24?5:6,z=Math.min(6,Math.max(.6,V.s/14)),zc=Math.min(3.5,Math.max(1,V.s/60));
     const [la1,lo0]=unproj(-V.ox/V.s,-V.oy/V.s),[la0,lo1]=unproj((W-V.ox)/V.s,(H-V.oy)/V.s);
     cx.lineCap="round";cx.lineJoin="round";
     for(let c=lv;c>=0;c--){const P=new Path2D();
       for(const e of R.BYCL[c]){const k=4*e;if(R.BB[k+1]<la0||R.BB[k]>la1||R.BB[k+3]<lo0||R.BB[k+2]>lo1)continue;
         const s0=R.PST[e],s1=R.PST[e+1];let q=S2(...proj(R.PLA[s0],R.PLO[s0]));P.moveTo(q[0],q[1]);
         for(let i=s0+1;i<s1;i++){q=S2(...proj(R.PLA[i],R.PLO[i]));P.lineTo(q[0],q[1]);}}
-      const w=Math.min(RWD[c]*z,c<2?5:3.4);
+      const w=Math.min(RWD[c]*z,(c<2?5:3.4)*zc);
       if(c<=4){cx.strokeStyle=RCAS[c];cx.lineWidth=w+1.3;cx.stroke(P);}
       cx.strokeStyle=RCOL[c];cx.lineWidth=w;cx.stroke(P);}}
   // Orte
@@ -1622,6 +1638,10 @@ function draw(now){
     const show=p[5]==="big"||V.s>9,lu=p[3]==="LU";
     cx.fillStyle=lu?"#8a7448":"#b0a07a";cx.strokeStyle="#fff";cx.lineWidth=1.2;cx.beginPath();cx.arc(x,y,2.3,0,7);cx.fill();cx.stroke();
     if(show){cx.lineWidth=3.2;cx.strokeStyle="rgba(251,244,224,.92)";cx.strokeText(p[0],x,y-6);cx.fillStyle=lu?"#4f3f20":"#85764f";cx.fillText(p[0],x,y-6);}}
+  // Detailkarte (Online-Kacheln mit Gebäuden, Wald, Gewässern, Straßennamen), nur bei starkem Zoom
+  const tz=tileZoom();let tilesOn=false;
+  if(UI.lay.tl&&tz>=12){tilesOn=true;drawTiles(tz);
+    cx.lineJoin="round";cx.strokeStyle="#c4201e";cx.lineWidth=1.5;for(const r of RINGS.LU){ring(r);cx.stroke();}}
   if(!G)return;
   // Kliniken
   if(UI.lay.ho){for(const h of HOSP){const [x,y]=S2(...proj(h[1],h[2]));if(x<-30||y<-30||x>W+30||y>H+30)continue;const f=bedsFree(h);
@@ -1666,7 +1686,7 @@ function draw(now){
     cx.fillStyle="#fff";cx.fillText(TYPES[v.type].n,x+ox,y+oy+3);
     if(UI.lay.vl&&V.s>=14){const t=v.rz||(v.name?v.name:"");if(t){cx.font="600 9px system-ui";cx.lineWidth=2.6;cx.strokeStyle="rgba(251,244,224,.95)";cx.strokeText(t,x+ox,y+oy-9);cx.fillStyle="#3b2f1a";cx.fillText(t,x+ox,y+oy-9);cx.font="700 8px system-ui";}}}
   cx.textAlign="left";cx.fillStyle="rgba(90,72,40,.7)";cx.font="10px system-ui";
-  cx.fillText("Natural Earth · Wachen: OpenStreetMap · Straßen & Orte: OpenStreetMap (Luxemburg + Grenzregion)",8,H-8);
+  cx.fillText(tilesOn?"Kacheln © OpenStreetMap-Mitwirkende © CARTO":"Natural Earth · Wachen: OpenStreetMap · Straßen & Orte: OpenStreetMap (Luxemburg + Grenzregion)",8,H-8);
 }
 
 /* ============ AUDIO ============ */
@@ -2406,7 +2426,7 @@ document.addEventListener("click",e=>{
   else if(a==="mfit"){fitView();}
   else if(a==="mnext"){const L=G.incidents.slice().sort((x,y)=>(x.phase==="new"?0:1)-(y.phase==="new"?0:1));if(!L.length){toast("Keine laufenden Einsätze","");}else{const i=L[UI.nx%L.length];UI.nx++;centerOn(i.lat,i.lon,Math.max(V.s,12));}}
   else if(a==="mlay"||a==="laytog"){if(a==="laytog"){UI.lay[t.dataset.k]=UI.lay[t.dataset.k]?0:1;try{localStorage.setItem("cgdis-lay",JSON.stringify(UI.lay));}catch(e){}}
-    const L=[["pl","📍 Orte"],["ho","🏥 Kliniken"],["rt","🛣️ Fahrwege"],["vl","🏷️ Rufzeichen"]];
+    const L=[["tl","🌍 Detailkarte (online)"],["pl","📍 Orte"],["ho","🏥 Kliniken"],["rt","🛣️ Fahrwege"],["vl","🏷️ Rufzeichen"]];
     showModal(`<h2 style="margin:0 0 6px">🗂️ Karte</h2><div style="margin-bottom:8px">${L.map(([k,l])=>`<button class="btn sm${UI.lay[k]?" pri":""}" data-act="laytog" data-k="${k}" style="margin:0 6px 6px 0">${l}</button>`).join("")}</div>
     <div class="t1" style="font-size:14px">Ort suchen</div><div style="display:flex;gap:6px;margin:4px 0"><input id="msq" list="mdl" placeholder="z. B. Esch, Diekirch …" style="flex:1;padding:8px;border-radius:8px;border:1px solid #bba;font-size:14px"><button class="btn pri" data-act="msearch">Suchen</button></div>
     <datalist id="mdl">${PLACES.filter(p=>p[4]!=="c"&&p[4]!=="f").map(p=>`<option value="${p[0]}">`).join("")}</datalist><button class="btn" data-act="close" style="width:100%;margin-top:8px">Schließen</button>`);}
@@ -2573,7 +2593,7 @@ function catchUp(sec){
 
 
 /* ============ PWA / AUTO-UPDATE ============ */
-const BUILD="12-01 19:18 UTC";
+const BUILD="12-01 19:24 UTC";
 let pendingReload=false;
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&G)save();});window.addEventListener('pagehide',()=>{if(G)save();});
 if("serviceWorker" in navigator && /^https?:$/.test(location.protocol)){
