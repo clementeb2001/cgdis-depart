@@ -484,10 +484,10 @@ const SC = [
   up:[{p:.3,lage:"Treppenhaus verraucht, Evakuierung des Hauses.",need:{L:2,D:1,A:1,R:2,E:1},dur:[22,34],rew:450}]},
  {id:"dach",n:"Dachstuhlbrand",i:"🏚️",w:2,call:"Aus dem Dach vom Haus schlagen Flammen, überall Rauch.",
   base:{lage:"Dachstuhl im Vollbrand, Wasserversorgung nötig.",need:{L:2,D:1,T:1,E:1,R:1},dur:[28,42],rew:550},
-  up:[{p:.25,lage:"Großbrand, Nachbargebäude gefährdet.",need:{L:3,D:1,T:2,E:1,R:2,W:1},dur:[36,50],rew:900}]},
+  up:[{p:.25,lage:"Großbrand, Nachbargebäude gefährdet.",need:{L:3,D:1,T:2,E:1,R:2},dur:[36,50],rew:900}]},
  {id:"scheune",n:"Scheunenbrand",i:"🌾",w:3,call:"Bei dem Bauernhof brennt die Scheune, das Feuer ist schon durchs Dach.",
   base:{lage:"Scheune im Vollbrand, kein Hydrant in der Nähe.",need:{L:2,T:1,E:1},dur:[24,36],rew:420},
-  up:[{p:.2,lage:"Tiere im angrenzenden Stall, Wasserförderung über lange Strecke.",need:{L:3,T:2,E:1,R:1,W:1},dur:[30,44],rew:650}]},
+  up:[{p:.2,lage:"Tiere im angrenzenden Stall, Wasserförderung über lange Strecke.",need:{L:3,T:2,E:1,R:1},dur:[30,44],rew:650}]},
  {id:"wald",n:"Waldbrand",i:"🌲",w:3,call:"Im Wald steigt Rauch auf, es riecht stark nach Feuer, und es ist trocken.",zone:"ardennen",zp:.5,
   base:{lage:"Bodenfeuer auf ca. 0,5 ha.",need:{L:2,T:1},dur:[20,32],rew:260},
   down:{p:.2,lage:"Unbeaufsichtigtes Lagerfeuer, schnell gelöscht.",need:{L:1},dur:[5,8],rew:70},
@@ -508,7 +508,7 @@ const SC = [
   up:[{p:.2,lage:"Sehr hoher Baum, Leiterfahrzeug nötig.",need:{L:1,D:1},dur:[10,16],rew:90}]},
  {id:"industrie",n:"Industriebrand",i:"🏭",w:1.5,call:"Bei der Firma brennt die Lagerhalle, schwarzer Rauch, die Leute rennen raus.",zone:"belval",zp:.4,
   base:{lage:"Lagerhalle im Vollbrand, Gebäude geräumt.",need:{L:3,D:1,T:1,E:1,R:1,A:1},dur:[35,55],rew:700},
-  up:[{p:.3,lage:"Gefahrstoffe in der Halle, Großlage.",need:{L:4,D:1,T:2,E:1,R:2,S:1,A:2,G:1,N:1,W:1,Q:1},dur:[45,65],rew:1300}]},
+  up:[{p:.3,lage:"Gefahrstoffe in der Halle, Großlage.",need:{L:4,D:1,T:2,E:1,R:2,S:1,A:2,G:1,N:1,Q:1},dur:[45,65],rew:1300}]},
  // ---- neu: Alltag ----
  {id:"wespe",n:"Wespennest",i:"🐝",w:6,call:"Am Rollladenkasten hängt ein riesiges Wespennest, wir können nicht auf den Balkon.",
   base:{lage:"Nest in 3 m Höhe, Entfernung mit Leiter.",need:{L:1},dur:[5,9],rew:35}},
@@ -520,7 +520,7 @@ const SC = [
   up:[{p:.2,lage:"Feuer im Dachbereich, Leiter nötig.",need:{L:2,D:1,E:1},dur:[16,24],rew:240}]},
  {id:"heu",n:"Heu- und Strohballenbrand",i:"🌾",w:3,call:"Am Feldrand brennen gestapelte Strohballen.",
   base:{lage:"30 Ballen brennen, Wasser aus Tank nötig.",need:{L:1,T:1},dur:[16,26],rew:160},
-  up:[{p:.2,lage:"Feuer greift auf Maschinenhalle über.",need:{L:2,T:1,E:1,W:1},dur:[24,36],rew:320}]},
+  up:[{p:.2,lage:"Feuer greift auf Maschinenhalle über.",need:{L:2,T:1,E:1},dur:[24,36],rew:320}]},
  {id:"tiefgarage",n:"Tiefgaragenbrand",i:"🅿️",w:2.5,call:"Aus der Tiefgarage vom Wohnblock kommt Rauch, der Alarm geht.",
   base:{lage:"Fahrzeugbrand in der Garage, starke Verrauchung.",need:{L:2,A:1,E:1},dur:[22,34],rew:380},
   up:[{p:.25,lage:"Mehrere Fahrzeuge brennen, Wohnhaus verraucht.",need:{L:3,A:2,D:1,E:1,R:2},dur:[30,44],rew:700}]},
@@ -563,7 +563,7 @@ const SC = [
   base:{lage:"Kran liegt auf Rohbau, eine Person verschüttet.",need:{H:1,C:1,R:1,E:1,U:1},dur:[30,46],rew:560}},
  {id:"hochhaus",n:"Hochhausbrand",i:"🏢",w:1,call:"Im Hochhaus kommt aus mehreren Stockwerken Rauch, Leute stehen an den Fenstern.",zone:"kirchberg",zp:1,
   base:{lage:"Brand im 8. OG, Treppenhaus verraucht.",need:{L:3,T:1,D:1,A:2,E:1,R:2},dur:[34,50],rew:900},
-  up:[{p:.25,lage:"Vollbrand mehrerer Etagen, Massenanfall.",need:{L:4,T:2,D:1,A:3,E:1,R:3,S:1,M:1,W:1},dur:[46,66],rew:1500}]},
+  up:[{p:.25,lage:"Vollbrand mehrerer Etagen, Massenanfall.",need:{L:4,T:2,D:1,A:3,E:1,R:3,S:1,M:1},dur:[46,66],rew:1500}]},
  {id:"altenheim",n:"Brand im Altenheim",i:"🏡",w:1.5,call:"Im Seniorenheim löst die Brandmeldeanlage aus, im Flur riecht es nach Rauch.",
   base:{lage:"Zimmerbrand, mehrere Bewohner betroffen.",need:{L:2,D:1,A:1,E:1,R:2},dur:[24,36],rew:620},
   up:[{p:.25,lage:"Evakuierung der gesamten Etage, viele Verletzte.",need:{L:3,D:1,A:2,E:1,R:3,S:1,M:1},dur:[34,50],rew:1000}]},
@@ -595,17 +595,17 @@ const SC = [
  // ---- AAO-Erweiterung: Tunnel, Gefahrstoffe, MANV, Wasser, Bahn ----
  {id:"tunnel",n:"Tunnelbrand",i:"🚇",w:.8,call:"Im Tunnel steht ein Fahrzeug in Flammen, es kommt viel Rauch raus und Autos stehen im Tunnel.",ctx:"motorway",
   base:{lage:"Pkw-Brand im Tunnel, starke Verrauchung, Fahrzeuge werden evakuiert.",need:{L:2,H:1,E:1,A:1,R:1},dur:[24,36],rew:520},
-  up:[{p:.3,lage:"LKW im Vollbrand, Personen im Tunnel eingeschlossen.",need:{L:4,H:1,T:1,D:1,E:1,A:2,R:3,S:1,W:1,Q:1},dur:[40,60],rew:1100}]},
+  up:[{p:.3,lage:"LKW im Vollbrand, Personen im Tunnel eingeschlossen.",need:{L:4,H:1,T:1,D:1,E:1,A:2,R:3,S:1,Q:1},dur:[40,60],rew:1100}]},
  {id:"parkhaus",n:"Parkhausbrand",i:"🅿️",w:1.5,call:"Im Parkhaus brennen mehrere Autos, der Rauch zieht ins Treppenhaus.",
   base:{lage:"Ein Pkw brennt, Rauch im ersten Untergeschoss.",need:{L:2,A:1,E:1},dur:[18,28],rew:330},
-  up:[{p:.3,lage:"Mehrere Fahrzeuge brennen, Gebäude verraucht.",need:{L:3,T:1,A:2,E:1,R:1,W:1},dur:[28,44],rew:640}]},
+  up:[{p:.3,lage:"Mehrere Fahrzeuge brennen, Gebäude verraucht.",need:{L:3,T:1,A:2,E:1,R:1},dur:[28,44],rew:640}]},
  {id:"gstoff",n:"Gefahrstoff-Austritt",i:"☣️",w:1.5,call:"Aus einem Fass läuft eine Flüssigkeit aus, es riecht stechend, mir brennen die Augen.",
   base:{lage:"Kleine Menge Reizstoff ausgetreten, Bereich wird abgesperrt.",need:{L:1,G:1,E:1},dur:[20,32],rew:380},
   down:{p:.2,lage:"Harmloser Reiniger, nur Geruchsbelästigung.",need:{L:1},dur:[6,10],rew:80},
   up:[{p:.25,lage:"Mehrere Personen kontaminiert, Dekontamination nötig.",need:{L:2,G:1,N:1,Y:1,E:1,R:3,S:1,A:1},dur:[34,52],rew:840}]},
  {id:"gastransp",n:"Gefahrguttransporter brennt",i:"🧯",w:.8,call:"Ein Tanklastwagen brennt, wir sind weggelaufen!",
   base:{lage:"Tankwagen im Vollbrand, Bereich wird weiträumig gesperrt.",need:{L:3,T:2,G:1,E:1,H:1,R:1,Q:1},dur:[34,52],rew:760},
-  up:[{p:.25,lage:"Explosionsgefahr, Evakuierung, Chemikalienaustritt.",need:{L:4,T:3,G:1,N:1,E:1,H:1,R:2,W:1,Q:1},dur:[46,66],rew:1350}]},
+  up:[{p:.25,lage:"Explosionsgefahr, Evakuierung, Chemikalienaustritt.",need:{L:4,T:3,G:1,N:1,E:1,H:1,R:2,Q:1},dur:[46,66],rew:1350}]},
  {id:"manv",n:"Massenanfall von Verletzten",i:"🚑",w:.8,call:"Bei der Veranstaltung ist eine Bühne eingestürzt, es gibt mehrere Verletzte.",
   base:{lage:"Fünf Verletzte, Bergung aus den Trümmern.",need:{L:1,H:1,R:3,S:1,E:1},dur:[28,42],rew:640},
   up:[{p:.3,lage:"Über 15 Verletzte, MANV-Lage.",need:{L:2,H:1,R:6,S:2,E:1,M:1,Z:1},dur:[42,64],rew:1300}]},
@@ -673,7 +673,7 @@ const SC = [
   up:[{p:.18,lage:"Fahrzeug im Graben, Fahrerin leicht verletzt.",need:{H:1,R:1},dur:[14,22],rew:170}]},
  {id:"holzstapel",n:"Holzstapelbrand",i:"🪵",w:3,call:"Neben dem Sägewerk brennt ein riesiger Holzstapel, Funken fliegen.",
   base:{lage:"Rundholzstapel brennt, Wasser aus Tank nötig.",need:{L:1,T:1},dur:[18,28],rew:200},
-  up:[{p:.2,lage:"Feuer droht auf die Halle überzugreifen.",need:{L:2,T:1,E:1,W:1},dur:[26,38],rew:380}]},
+  up:[{p:.2,lage:"Feuer droht auf die Halle überzugreifen.",need:{L:2,T:1,E:1},dur:[26,38],rew:380}]},
  {id:"kellerbrand",n:"Kellerbrand",i:"🧯",w:4,call:"Bei uns qualmt es aus dem Kellerfenster, die Tür ist heiß.",
   base:{lage:"Brand im Kellerabteil, Treppenhaus leicht verraucht.",need:{L:1,A:1},dur:[12,20],rew:170},
   up:[{p:.25,lage:"Durchzündung, Haus muss evakuiert werden.",need:{L:2,A:1,D:1,R:1},dur:[20,32],rew:330}]},
@@ -722,13 +722,13 @@ const SC = [
   base:{lage:"Arbeiter bis zur Brust verschüttet, Abstützung erforderlich.",need:{L:1,H:1,U:1,R:1,S:1,E:1},dur:[26,40],rew:520},
   up:[{p:.25,lage:"Zwei Personen vollständig verschüttet.",need:{L:2,H:1,U:2,K:1,C:1,R:2,S:1,E:1},dur:[38,56],rew:900}]},
  {id:"lager",n:"Lagerhallenbrand",i:"🏭",w:1,call:"Die große Lagerhalle brennt, die Flammen schlagen aus dem Dach!",
-  base:{lage:"Halle im Vollbrand, Wasserversorgung über lange Wegstrecke.",need:{L:3,T:1,D:1,A:2,E:1,W:1},dur:[34,52],rew:820},
-  up:[{p:.25,lage:"Übergreifen auf Nachbargebäude, Großschadenslage.",need:{L:5,T:2,D:2,A:3,E:1,W:2,R:2,M:1},dur:[50,72],rew:1500}]},
+  base:{lage:"Halle im Vollbrand, Wasserversorgung über lange Wegstrecke.",need:{L:3,T:1,D:1,A:2,E:1},dur:[34,52],rew:820},
+  up:[{p:.25,lage:"Übergreifen auf Nachbargebäude, Großschadenslage.",need:{L:5,T:2,D:2,A:3,E:1,R:2,M:1},dur:[50,72],rew:1500}]},
  {id:"pvbrand",n:"Photovoltaik-Brand",i:"☀️",w:2,call:"Auf unserem Dach brennt die Solaranlage und es qualmt!",
   base:{lage:"Wechselrichter brennt, Dachfläche betroffen.",need:{L:1,D:1,E:1},dur:[14,24],rew:240}},
  {id:"eauto",n:"Elektrofahrzeug-Brand",i:"🔋",w:2,call:"Ein Elektroauto brennt in der Garage und es zischt ganz laut.",
-  base:{lage:"Hochvoltakku im Brand, Fahrzeug wird mit Wasser gekühlt.",need:{L:2,W:1,A:1},dur:[18,30],rew:340},
-  up:[{p:.2,lage:"Garage und Wohnhaus betroffen.",need:{L:3,T:1,D:1,A:2,E:1,W:1,R:1},dur:[28,44],rew:620}]},
+  base:{lage:"Hochvoltakku im Brand, Fahrzeug wird mit Wasser gekühlt.",need:{L:2,A:1},dur:[18,30],rew:340},
+  up:[{p:.2,lage:"Garage und Wohnhaus betroffen.",need:{L:3,T:1,D:1,A:2,E:1,R:1},dur:[28,44],rew:620}]},
  {id:"keller2",n:"Kellerbrand",i:"🧯",w:3,call:"Aus dem Keller kommt dichter Rauch ins Treppenhaus.",
   base:{lage:"Brand im Kellerabteil, Treppenhaus verraucht.",need:{L:2,A:1,E:1},dur:[14,24],rew:260},
   up:[{p:.2,lage:"Bewohner im Haus eingeschlossen.",need:{L:2,D:1,A:2,E:1,R:2},dur:[22,36],rew:480}]},
@@ -748,7 +748,7 @@ const SC = [
   base:{lage:"Radioaktive Quelle im Schrott, Messungen laufen.",need:{N:1,G:1,E:1,L:1},dur:[26,40],rew:620}},
  {id:"flaeche",n:"Feldbrand (Erntemaschine)",i:"🌾",w:3,call:"Der Mähdrescher brennt und das Feuer breitet sich in der Stoppel aus!",
   base:{lage:"Erntemaschine und Feld brennen, Wind aus West.",need:{L:2,T:1},dur:[16,26],rew:300},
-  up:[{p:.3,lage:"Flächenbrand auf mehreren Hektar, Waldrand bedroht.",need:{L:3,T:2,F:1,W:1,E:1},dur:[28,44],rew:640}]},
+  up:[{p:.3,lage:"Flächenbrand auf mehreren Hektar, Waldrand bedroht.",need:{L:3,T:2,F:1,E:1},dur:[28,44],rew:640}]},
  {id:"trecker",n:"Traktor umgestürzt",i:"🚜",w:2,call:"Der Traktor ist am Hang umgekippt, der Fahrer liegt darunter!",
   base:{lage:"Fahrer teilweise eingeklemmt, Traktor wird gesichert.",need:{H:1,R:1,S:1},dur:[18,30],rew:340},
   up:[{p:.2,lage:"Fahrer vollständig eingeklemmt, schwere Bergung.",need:{H:1,C:1,U:1,R:1,S:1,E:1,B:1},dur:[30,46],rew:620}]},
@@ -756,7 +756,7 @@ const SC = [
   base:{lage:"Kuh in Güllegrube, Bergung mit Kran oder Hebezeug.",need:{L:1,H:1,A:1,C:1},dur:[16,28],rew:200}},
  {id:"blitz",n:"Blitzeinschlag Gebäude",i:"⚡",w:2,call:"Der Blitz hat bei uns ins Dach eingeschlagen, es raucht aus dem Giebel!",
   base:{lage:"Dachstuhl glimmt, Brandnester werden kontrolliert.",need:{L:1,D:1,E:1},dur:[14,24],rew:260},
-  up:[{p:.2,lage:"Dachstuhl in Flammen.",need:{L:2,D:1,A:1,E:1,W:1},dur:[24,38],rew:500}]},
+  up:[{p:.2,lage:"Dachstuhl in Flammen.",need:{L:2,D:1,A:1,E:1},dur:[24,38],rew:500}]},
  {id:"oberleitung",n:"Heruntergefallene Oberleitung",i:"🔌",w:1,call:"Eine Stromleitung liegt auf der Straße und sprüht Funken!",
   base:{lage:"Leitung auf Fahrbahn, Bereich wird großräumig gesperrt.",need:{L:1,E:1},dur:[10,18],rew:180}},
  {id:"geburt",n:"Geburt zu Hause",i:"👶",w:2,call:"Bei meiner Frau haben die Wehen eingesetzt, das Baby kommt schon!",
@@ -777,8 +777,8 @@ const SC = [
   base:{lage:"Trockner schwelt, Raum wird belüftet.",need:{L:1,A:1},dur:[10,18],rew:150},
   down:{p:.35,lage:"Nur Geruch, kein Feuer.",need:{L:1},dur:[4,8],rew:60}},
  {id:"gartenhuette",n:"Gartenhüttenbrand",i:"🛖",w:2.5,call:"Die Gartenhütte hinter dem Haus brennt, der Nachbarzaun fängt schon an!",
-  base:{lage:"Hütte in Vollbrand, Übergreifen auf Nachbargrundstück droht.",need:{L:1,W:1},dur:[12,22],rew:200},
-  up:[{p:.12,lage:"Feuer greift auf das Wohnhaus über.",need:{L:2,D:1,E:1,W:1},dur:[22,34],rew:440}]},
+  base:{lage:"Hütte in Vollbrand, Übergreifen auf Nachbargrundstück droht.",need:{L:1},dur:[12,22],rew:200},
+  up:[{p:.12,lage:"Feuer greift auf das Wohnhaus über.",need:{L:2,D:1,E:1},dur:[22,34],rew:440}]},
  {id:"fettbrand",n:"Fettbrand in Restaurantküche",i:"🍳",w:1.5,call:"In der Küche vom Restaurant brennt die Fritteuse, die Gäste gehen raus!",
   base:{lage:"Fettbrand in Küche, Abzugsanlage betroffen.",need:{L:2,A:1,E:1},dur:[14,24],rew:300},
   down:{p:.3,lage:"Vom Koch bereits gelöscht.",need:{L:1},dur:[4,6],rew:60},
@@ -798,9 +798,9 @@ const SC = [
   base:{lage:"Dosieranlage defekt, mehrere Personen mit Reizungen.",need:{L:1,G:1,A:2,E:1,R:2},dur:[24,38],rew:520},
   up:[{p:.2,lage:"Größerer Chlorgas-Austritt, viele Betroffene.",need:{L:2,G:1,N:1,Y:1,A:2,E:1,R:3,S:1,M:1},dur:[34,50],rew:880}]},
  {id:"silo",n:"Silo- oder Futterbrand",i:"🌽",w:1.2,call:"Im Futtersilo auf dem Hof qualmt es seit gestern, jetzt wird der Rauch dichter!",
-  base:{lage:"Schwelbrand im Futtersilo, Zugang schwierig.",need:{L:2,T:1,A:1,W:1},dur:[26,40],rew:420}},
+  base:{lage:"Schwelbrand im Futtersilo, Zugang schwierig.",need:{L:2,T:1,A:1},dur:[26,40],rew:420}},
  {id:"biogas",n:"Brand Biogasanlage",i:"🏭",w:.6,call:"An der Biogasanlage ist eine Stichflamme, es brennt am Fermenter!",
-  base:{lage:"Gasaustritt mit Brand am Fermenter.",need:{L:2,G:1,T:1,E:1,W:1},dur:[28,44],rew:640}},
+  base:{lage:"Gasaustritt mit Brand am Fermenter.",need:{L:2,G:1,T:1,E:1},dur:[28,44],rew:640}},
  {id:"motorrad",n:"Motorradunfall",i:"🏍️",w:3,call:"Ein Motorradfahrer ist in der Kurve gestürzt und bleibt liegen!",
   base:{lage:"Fahrer ansprechbar, Verdacht auf Beinbruch.",need:{R:1,L:1},dur:[12,20],rew:230},
   up:[{p:.25,lage:"Fahrer bewusstlos, Reanimation läuft.",need:{R:2,S:1,L:1,E:1},dur:[20,32],rew:480}]},
@@ -824,7 +824,7 @@ const SC = [
   base:{lage:"Böschungsbrand an der Bahnstrecke, Strecke gesperrt.",need:{L:1,T:1},dur:[14,24],rew:240}},
  {id:"grillhuette",n:"Brand Grillhütte im Wald",i:"🏕️",w:1.5,call:"Im Wald bei der Grillhütte brennt es, die Wanderer sind weggelaufen!",
   base:{lage:"Hütte brennt, Waldboden gefährdet.",need:{L:1,T:1},dur:[14,24],rew:220},
-  up:[{p:.2,lage:"Feuer im Unterholz, Ausbreitung nach Osten.",need:{L:2,T:1,F:1,W:1,E:1},dur:[26,42],rew:520}]},
+  up:[{p:.2,lage:"Feuer im Unterholz, Ausbreitung nach Osten.",need:{L:2,T:1,F:1,E:1},dur:[26,42],rew:520}]},
  {id:"forstunfall",n:"Forstunfall",i:"🪓",w:1.2,call:"Im Wald hat ein Baum einen Holzfäller getroffen, er liegt am Boden!",
   base:{lage:"Forstarbeiter unter Stamm eingeklemmt, Zugang schwierig.",need:{H:1,R:1,S:1,L:1},dur:[20,34],rew:400},
   up:[{p:.15,lage:"Schwerverletzter, Hubschrauber angefordert.",need:{H:1,R:1,S:1,L:1,B:1,E:1},dur:[28,44],rew:640}]},
@@ -832,7 +832,7 @@ const SC = [
   base:{lage:"Wanderin mit Knöchelverletzung, Zugang zu Fuß.",need:{R:1,H:1},dur:[16,28],rew:240},
   up:[{p:.2,lage:"Wanderin abgestürzt, Schädelverletzung.",need:{R:1,S:1,H:1,K:1,E:1},dur:[26,40],rew:520}]},
  {id:"ldkw",n:"Mülllaster-Brand",i:"🚛",w:1,call:"Beim Müllwagen brennt die Ladung, der Fahrer hat sie abgekippt!",
-  base:{lage:"Abgekippter Müll brennt auf der Straße.",need:{L:2,W:1},dur:[14,24],rew:260}}
+  base:{lage:"Abgekippter Müll brennt auf der Straße.",need:{L:2},dur:[14,24],rew:260}}
 ];
 const REW_MULT = 1.5, MAX_SLOTS = 20, SAVE_KEY = "cgdis-depart-v3";
 
@@ -1184,6 +1184,7 @@ function spawnIncident(opt){
   const inc={id:G.uid++,sc,truth,call:sc.call,calls:[sc.call],pend:extraCalls(sc,truth),lat,lon,label,phase:"new",born:G.t,revealed:false,vehicles:[],ctx,narrow,walk,
     durSec:rnd(truth.dur[0],truth.dur[1])*60*DUR_F*(truth===sc.down?DOWN_F:1),workStart:0,rew:Math.round(truth.rew*REW_MULT*(ctx==="motorway"?1.1:1))};
   if(opt.gl)inc.gl=opt.gl;
+  initWater(inc,d);
   G.incidents.push(inc);stat("calls");
   if(!opt.quiet){toast(`${sc.i} <b>${sc.n}</b><br><span class="small">${label}</span>`,"r"); beep();} sig="";
   return inc;
@@ -1284,7 +1285,7 @@ function lageChange(inc){
   else if(x<.42&&inc.truth.need.L&&canDo(Object.assign({},inc.truth.need,{L:inc.truth.need.L+1}))){
     const n=Object.assign({},inc.truth.need,{L:inc.truth.need.L+1});
     const nt=Object.assign({},inc.truth,{need:n,lage:inc.truth.lage+" Das Feuer breitet sich aus.",rew:Math.round(inc.truth.rew*1.15)});
-    inc.etruth=nt;inc.truth=nt;inc.rew=Math.round(inc.rew*1.15);inc.durSec*=1.15;
+    inc.etruth=nt;inc.truth=nt;inc.rew=Math.round(inc.rew*1.15);inc.durSec*=1.15;ensureWater(inc);
     if(!G.away){toast(`📻 <b>Gruppenführer</b> – ${inc.sc.n}<br><span class="small">Der Wind hat gedreht, das Feuer breitet sich aus – ein weiteres Löschfahrzeug nachfordern!</span>`,"r");snd("arrive");}sig="";}
   else if(x<.57&&!inc.entw){
     inc.entw=1;inc.durSec=Math.max(inc.wrk+20,inc.durSec*.7);
@@ -1292,17 +1293,63 @@ function lageChange(inc){
 }
 function radioReq(inc){
   const need=inc.truth.need,pool=[];
-  if(need.L)["D","A","W","Q"].forEach(c=>{if(!need[c]&&canDo({[c]:1}))pool.push(c);});
+  if(need.L)["D","A","Q"].forEach(c=>{if(!need[c]&&canDo({[c]:1}))pool.push(c);});
   if(need.R&&!need.S&&canDo({S:1}))pool.push("S");
   if(need.R&&(need.G||need.N)&&!need.Y&&canDo({Y:1}))pool.push("Y");
   if(!need.E&&canDo({E:1}))pool.push("E");
+  if(inc.wf!==undefined&&!inc.leitOk)pool.push("WS");
   if(!pool.length)return;
   const c=pool[Math.floor(Math.random()*pool.length)];
+  if(c==="WS"){inc.wf*=1.3;ensureWater(inc);if(!G.away){toast(`📻 <b>Gruppenführer</b> – ${inc.sc.n}<br><span class="small">Der Wasserbedarf ist höher als gedacht: jetzt ca. ${waterNeed(inc)} L.</span>`,"r");snd("arrive");}sig="";return;}
   const nt=Object.assign({},inc.truth,{need:Object.assign({},need,{[c]:1}),lage:inc.truth.lage+" Nachforderung: "+CLSNAME[c]+".",rew:Math.round(inc.truth.rew*1.15)});
   inc.etruth=nt;inc.truth=nt;inc.rew=Math.round(inc.rew*1.15);inc.durSec*=1.1;
   if(!G.away){toast(`📻 <b>Gruppenführer</b> – ${inc.sc.n}<br><span class="small">${RADIO[c]}</span>`,"r");snd("arrive");}
   sig="";
 }
+/* ---- Wasserversorgung: Tankwasser + Hydrant/Leitung (wie Leitstellenspiel, plus Schlauchlänge) ---- */
+const FIREIDS=new Set(["mull","bma","pkw","kueche","wohnung","dach","scheune","wald","hecke","industrie","kamin","heu","tiefgarage","schule","kh","sperrmull","hochhaus","altenheim","a_brand","tunnel","parkhaus","gastransp","gasexpl","flaeche","blitz","pvbrand","eauto","keller2","kellerbrand","hotel","einkauf","trockner","gartenhuette","fettbrand","pelletheizung","kita","sporthalle","silo","biogas","wohnmobil","grillhuette","holzstapel","feuerwerk","btram","bzug","boot","lager","balkon","hafen","gleisbrand","gasflasche","ldkw","windrad"]);
+const RURALIDS=new Set(["wald","hecke","flaeche","heu","gleisbrand","grillhuette","holzstapel","scheune","silo","biogas","wohnmobil"]);
+const WTANK={LF:1600,HLF:2000,TLF:4000,TLFW:5000,LF3:3000,TLF3:3000,GTLF:8000,ULF:4000,LFA:1600,TLFA:3000,ABWASSER:6000,ABWALD:3000};
+const HOSEL={LF:300,HLF:300,LF3:300,LFA:200,ULF:300,TLF:150,TLFW:150,TLF3:150,TLFA:150,GTLF:150,ABSCHL:1500};
+const FALSEAL=/Fehlalarm|nichts passiert|Nur Geruch|bereits gelöscht|harmlos/i;
+const waterNeed=inc=>{if(inc.wf===undefined||!inc.truth)return 0;const n=inc.truth.need;return Math.round((1400*(n.L||0)+2800*(n.T||0)+600*(n.D||0))*inc.wf/100)*100;};
+const sceneV=(inc,st)=>inc.vehicles.map(id=>G.vehicles.find(v=>v.id===id)).filter(v=>v&&(st?v.state===st:v.state===4||v.state===3));
+const tankOf=vs=>vs.reduce((a,v)=>a+(WTANK[v.type]||0),0), hoseOf=vs=>vs.reduce((a,v)=>a+(HOSEL[v.type]||0),0);
+const leitSec=inc=>Math.round(30+inc.dist*.25);
+function ensureWater(inc){
+  if(inc.wf===undefined)return;
+  const fv=G.vehicles.filter(v=>v.type!=="WLF"),fw=tankOf(fv),fh=hoseOf(fv),b=waterNeed(inc);
+  if(b>fw&&!(inc.dist<=fh)){inc.wf=inc.wf*fw*.9/b;if(waterNeed(inc)<=0)inc.wf=undefined;}
+}
+function initWater(inc,d){
+  const t=inc.truth,n=t.need;
+  if(!FIREIDS.has(inc.sc.id)||t===inc.sc.down||FALSEAL.test(t.lage)||!((n.L||0)+(n.T||0)))return;
+  const tot=Object.values(n).reduce((a,b)=>a+b,0);
+  inc.wf=tot<=2?rnd(.6,1.1):rnd(.9,1.8);
+  if(RURALIDS.has(inc.sc.id)){inc.dist=Math.round(rnd(500,1800)/50)*50;inc.src="Gewässer";}
+  else if(inc.ctx==="motorway"){inc.dist=Math.round(rnd(600,1500)/50)*50;inc.src="Gewässer";}
+  else if(inc.sc.id==="tunnel"){inc.dist=Math.round(rnd(60,200)/10)*10;inc.src="Hydrant";}
+  else{inc.dist=d<1.2?Math.round(rnd(40,160)/10)*10:Math.round(rnd(160,520)/10)*10;inc.src="Hydrant";}
+  ensureWater(inc);
+}
+function waterOk(inc){const b=waterNeed(inc);if(!b)return true;if(inc.leitOk)return true;return tankOf(sceneV(inc,4))>=b;}
+function leitCan(inc){const vs=sceneV(inc,4);if(inc.wf===undefined||inc.leit)return "";
+  if(!vs.some(v=>(WTANK[v.type]||0)>0&&!isAB(v)))return "Kein Löschfahrzeug mit Pumpe vor Ort.";
+  const h=hoseOf(vs);if(h<inc.dist)return `Es fehlen ${inc.dist-h} m Schlauch – weitere LF oder AB-Schlauch alarmieren.`;return "ok";}
+function startLeit(inc){
+  if(leitCan(inc)!=="ok")return;const vs=sceneV(inc,4).filter(v=>HOSEL[v.type]).sort((a,b)=>HOSEL[b.type]-HOSEL[a.type]);
+  const ids=[];let h=0;for(const v of vs){if(h>=inc.dist)break;ids.push(v.id);h+=HOSEL[v.type];}
+  const pump=sceneV(inc,4).find(v=>(WTANK[v.type]||0)>0&&!isAB(v));if(pump&&!ids.includes(pump.id))ids.push(pump.id);
+  inc.hoseIds=ids;inc.leit={t0:G.t,dur:leitSec(inc)};sig="";toast(`💧 Wasserleitung wird gelegt (${fmtMin(inc.leit.dur)})`,"b");}
+function waterHtml(inc){
+  if(inc.wf===undefined||!inc.revealed)return "";
+  const b=waterNeed(inc),on=sceneV(inc,4),en=sceneV(inc,3).filter(v=>v.state===3),tk=tankOf(on),tke=tankOf(en),hs=hoseOf(on),can=leitCan(inc),ok=waterOk(inc);
+  let h=`<div class="card" style="margin:8px 0 0;padding:8px 10px"><div class="t1" style="font-size:14px">💧 Wasserversorgung</div><div style="margin-top:4px"><span class="chip ${ok?"ok":""}">Bedarf ${b} L</span><span class="chip ${tk>=b?"ok":""}">Tanks vor Ort ${tk} L${tke?` (+${tke} unterwegs)`:""}</span><span class="chip">${inc.src} ${inc.dist} m</span><span class="chip ${hs>=inc.dist?"ok":""}">Schlauch ${hs} m</span></div>`;
+  if(inc.leitOk)h+=`<div style="margin-top:6px">✅ Wasserleitung steht – Wasser unbegrenzt. Die Schlauchfahrzeuge bleiben bis Einsatzende.</div>`;
+  else if(inc.leit)h+=`<div style="margin-top:6px">🔧 Leitung wird gelegt – noch <b data-lb="${inc.id}"></b></div>`;
+  else{h+=`<div class="t2" style="margin-top:6px">${ok?"Das mitgebrachte Wasser reicht für diesen Einsatz.":"Das Wasser reicht nicht: mehr Tankfahrzeuge schicken oder eine Leitung legen."}</div>`;
+    h+=`<button class="btn sm" data-act="leitung" data-id="${inc.id}" style="margin-top:6px" ${can==="ok"?"":"disabled"}>💧 Leitung legen · ${fmtMin(leitSec(inc))}</button>${can&&can!=="ok"?`<div class="t2" style="color:var(--red);margin-top:4px">${can}</div>`:""}`;}
+  return h+`</div>`;}
 const URG=["R","S","D","A","H","C"];
 const incTier=i=>{const n=((i.sc.base||i.truth||{}).need)||{},tot=Object.values(n).reduce((a,b)=>a+b,0);
   const f=i.gl?1.5:1;if(URG.some(c=>n[c]))return 5*f;if(tot<=2)return 20*f;return 10*f;}; // Minuten bis Eskalation (0 = Selbsthilfe)
@@ -1311,7 +1358,7 @@ function escalate(inc){
   for(const u of (inc.sc.up||[])){if(u!==inc.truth&&canDo(u.need)){t=u;break;}}
   if(!t){const n=Object.assign({},inc.truth.need),ks=Object.keys(n).slice(0,2);ks.forEach(k=>n[k]++);
     if(canDo(n)){inc.etruth=Object.assign({},inc.truth,{need:n,lage:inc.truth.lage+" Die Lage hat sich verschärft.",rew:Math.round(inc.truth.rew*1.3)});t=inc.etruth;}}
-  if(t&&t!==inc.truth){inc.truth=t;inc.durSec=rnd(t.dur[0],t.dur[1])*60*DUR_F*(t===inc.sc.down?DOWN_F:1);inc.rew=Math.round(t.rew*REW_MULT*(inc.ctx==="motorway"?1.1:1));}
+  if(t&&t!==inc.truth){inc.truth=t;if(inc.wf===undefined&&FIREIDS.has(inc.sc.id))initWater(inc,1);else ensureWater(inc);inc.durSec=rnd(t.dur[0],t.dur[1])*60*DUR_F*(t===inc.sc.down?DOWN_F:1);inc.rew=Math.round(t.rew*REW_MULT*(inc.ctx==="motorway"?1.1:1));}
   const txt="Weitere Anrufer: Die Lage hat sich deutlich verschlimmert – es wird dringend Hilfe gebraucht!";
   (inc.calls=inc.calls||[inc.call]).push(txt);
   toast(`⚠️ <b>Eskaliert</b> – ${inc.sc.n}<br><span class="small">${inc.label}</span>`,"r");beep(760);sig="";
@@ -1328,7 +1375,7 @@ function step(dt){
     if(v.state===3&&v.path&&G.t>=v.path.t0+v.path.delay+v.path.dur){
       v.state=4; v.path=null; snd("arrive"); const inc=incOf(v.inc);
       if(inc){ if(!inc.firstAt){inc.firstAt=G.t;if(!G.away){stat("eta",Math.max(0,G.t-inc.born));stat("etaN");}}
-        if(!inc.revealed){inc.revealed=true; toast(`📻 <b>Gruppenführer meldet</b> – ${inc.sc.n}<br><span class="small">${inc.truth.lage}</span>`,"b"); beep(660);}
+        if(!inc.revealed){inc.revealed=true; toast(`📻 <b>Gruppenführer meldet</b> – ${inc.sc.n}<br><span class="small">${inc.truth.lage}${inc.wf!==undefined?`<br>💧 Wasserbedarf ca. ${waterNeed(inc)} L · ${inc.src} ${inc.dist} m`:""}</span>`,"b"); beep(660);}
         sig=""; }
     }
     if(v.state===1&&v.path&&G.t>=v.path.t0+v.path.dur){v.path=null;v.pair=null;v.state=2;sig="";}
@@ -1338,6 +1385,7 @@ function step(dt){
   }
   for(const inc of G.incidents){if(inc.pend&&inc.pend.length&&!inc.revealed&&G.t-inc.born>=inc.pend[0].at){const c=inc.pend.shift();(inc.calls=inc.calls||[inc.call]).push(c.text);toast(`📞 <b>Weiterer Anruf</b> – ${inc.sc.n}<br><span class="small">${c.text}</span>`,"r");beep(760);sig="";}}
   for(const inc of G.incidents.slice()){
+    if(inc.leit&&!inc.leitOk&&G.t>=inc.leit.t0+inc.leit.dur){inc.leitOk=true;sig="";if(!G.away){toast(`💧 Wasserleitung steht – ${inc.sc.n}`,"g");snd("done");}}
     if((inc.phase==="active"||inc.phase==="work")&&!inc.vehicles.length)inc.phase="new";   // alle Fahrzeuge zurückgerufen: Einsatz wartet wieder auf Besetzung
     if(inc.phase==="new"&&!inc.vehicles.length){
       const tm=incTier(inc),age=G.t-inc.born;
@@ -1347,7 +1395,7 @@ function step(dt){
     }
     if((inc.phase==="active"||inc.phase==="work")&&inc.revealed){
       const onScene=inc.vehicles.map(id=>G.vehicles.find(v=>v.id===id)).filter(v=>v&&v.state===4);
-      const m=match(inc.truth.need,onScene),met=CLS.every(c=>(inc.truth.need[c]||0)<=(m.fill[c]||0));
+      const m=match(inc.truth.need,onScene),met=CLS.every(c=>(inc.truth.need[c]||0)<=(m.fill[c]||0))&&waterOk(inc);
       if(inc.wrk===undefined)inc.wrk=0;
       inc.wrk+=dt*workRate(inc);
       if((inc.nf||0)<2&&inc.wrk>=inc.durSec*(inc.nf?.65:.3)){inc.nf=(inc.nf||0)+1;lageChange(inc);}
@@ -1562,7 +1610,7 @@ function renderInc(){
     <div class="card"><div class="row"><div class="ico">${inc.sc.i}</div><div class="sp"><div class="t1">${inc.sc.n}</div><div class="t2">${inc.label}</div></div>
     <span class="chip ${inc.phase==="new"?"new":inc.phase==="active"?"act":"wrk"}">${inc.phase==="new"?"Neu":inc.phase==="active"?"Läuft":"Abarbeitung"}</span></div>
     <div class="t2" style="margin-top:8px">${(inc.calls||[inc.call]).map((c,i)=>`📞 ${i?"Weiterer Anruf":"Anruf"}: „${c}“`).join("<br>")}</div>${ctxChips(inc)}`;
-    if(inc.revealed)h+=`<div style="margin-top:6px">📻 <b>Meldung Gruppenführer:</b> ${inc.truth.lage}</div><div style="margin-top:4px">${needRows(inc)}</div>`;
+    if(inc.revealed)h+=`<div style="margin-top:6px">📻 <b>Meldung Gruppenführer:</b> ${inc.truth.lage}</div><div style="margin-top:4px">${needRows(inc)}</div>${waterHtml(inc)}`;
     else h+=`<div class="t2" style="margin-top:6px">Noch keine Rückmeldung von der Einsatzstelle. Welche Fahrzeuge du schickst, entscheidest du – der Anruf kann falsch oder unvollständig sein. Der erste Gruppenführer meldet die Lage.</div>`;
     h+=escLine(inc)+incTimeLine(inc);
     if(inc.phase==="work")h+=`<div class="bar" style="margin-top:8px"><i data-prog="${inc.id}"></i></div><div class="t2" style="margin-top:4px">Belohnung: ${inc.rew} ₡</div>`;
@@ -2126,12 +2174,13 @@ function renderGnav(){const newN=G?G.incidents.filter(i=>i.phase==="new").length
   $("#gnav").innerHTML=b.map(([a,i,l,on,n,mid])=>`<button data-act="${a}" class="${on?"on":""}${mid?" mid":""}"><span class="i">${i}</span>${l}${n?`<span class="bd">${n}</span>`:""}</button>`).join("");}
 function makeSig(){
   return [UI.wv,UI.wvVeh,UI.wvList,UI.wvProg,UI.wvShop,UI.shopCat,UI.wvMove,UI.statTab,UI.tab,UI.sel,UI.fold,UI.stSel,Math.floor(G.credits),UI.prev,G.stations.map(s=>s.id+":"+s.slots+":"+s.rd+":"+Object.values(s.mod).join("")).join(),
-   G.vehicles.map(v=>v.id+v.state+(v.lief?"L":"")+(v.inc||"")).join(),G.incidents.map(i=>i.id+i.phase+(i.revealed?1:0)+i.vehicles.length).join()].join("|");
+   G.vehicles.map(v=>v.id+v.state+(v.lief?"L":"")+(v.inc||"")).join(),G.incidents.map(i=>i.id+i.phase+(i.revealed?1:0)+i.vehicles.length+(i.leit?(i.leitOk?"K":"L"):"")+(i.wf!==undefined?Math.round(i.wf*10):"")).join()].join("|");
 }
 function tickUi(){
   $("#credits").textContent="₡ "+Math.floor(G.credits).toLocaleString("de-DE");
   document.querySelectorAll("[data-eta]").forEach(e=>{const v=G.vehicles.find(x=>x.id==e.dataset.eta);if(v&&v.path){const left=v.path.t0+v.path.delay+v.path.dur-G.t;e.textContent="noch "+fmtMin(left);}});
   document.querySelectorAll("[data-lief]").forEach(e=>{const v=G.vehicles.find(x=>x.id==e.dataset.lief);if(v&&v.lief)e.textContent="noch "+fmtMin(v.rdyAt-G.t);});
+  document.querySelectorAll("[data-lb]").forEach(e=>{const i=incOf(+e.dataset.lb);if(i&&i.leit)e.textContent=fmtT(Math.max(0,i.leit.t0+i.leit.dur-G.t));});
   document.querySelectorAll("[data-irest]").forEach(e=>{const i=incOf(+e.dataset.irest),l=i&&incLeft(i);e.textContent=l?fmtT(l):"0:00";});
   document.querySelectorAll("[data-ieta]").forEach(e=>{const i=incOf(+e.dataset.ieta);if(!i)return;let m=1e9;for(const id of i.vehicles){const v=G.vehicles.find(x=>x.id===id);if(v&&v.state===3&&v.path)m=Math.min(m,v.path.t0+v.path.delay+v.path.dur-G.t);}e.textContent=m<1e9?fmtT(m):"";});
   document.querySelectorAll("[data-esc]").forEach(e=>{const i=incOf(+e.dataset.esc);if(i){const tm=incTier(i),l=Math.max(0,(i.esc?2:1)*tm*60-(G.t-i.born));e.textContent=Math.floor(l/60)+":"+String(Math.floor(l%60)).padStart(2,"0");}});
@@ -2155,8 +2204,9 @@ document.addEventListener("click",e=>{
     const nx=G.incidents.filter(x=>x.id!==i.id&&x.phase==="new"&&!x.vehicles.length).sort((a,b)=>(a.born-b.born))[0];
     if(nx){UI.sel=nx.id;UI.picks.clear();sig="";centerOn(nx.lat,nx.lon,Math.max(V.s,10));}}}
   else if(a==="alarm"){const i=incOf(UI.sel);if(i)dispatch(i,[...UI.picks]);}
-  else if(a==="release"){const v=G.vehicles.find(x=>x.id===id);if(v){release(v);sig="";}}
-  else if(a==="relall"){const i=incOf(id);if(i){[...i.vehicles].forEach(vid=>{const v=G.vehicles.find(x=>x.id===vid);if(v)release(v);});sig="";toast("↩ Alle Fahrzeuge zurückalarmiert","b");}}
+  else if(a==="leitung"){const i=incOf(id);if(i){startLeit(i);}}
+  else if(a==="release"){const v=G.vehicles.find(x=>x.id===id);if(v){const i=incOf(v.inc);if(i&&i.hoseIds&&i.hoseIds.includes(v.id)){toast("💧 Die Schlauchleitung liegt – das Fahrzeug wird noch gebraucht","");return;}release(v);sig="";}}
+  else if(a==="relall"){const i=incOf(id);if(i){[...i.vehicles].forEach(vid=>{const v=G.vehicles.find(x=>x.id===vid);if(v&&!(i.hoseIds&&i.hoseIds.includes(v.id)))release(v);});sig="";toast(i.hoseIds&&i.hoseIds.length?"↩ Zurückalarmiert – Schlauchfahrzeuge bleiben":"↩ Alle Fahrzeuge zurückalarmiert","b");}}
   else if(a==="abort"){const i=incOf(id);if(i)abort(i);}
   else if(a==="buyslot"){const s=G.stations.find(x=>x.id===id);if(s&&s.slots<MAX_SLOTS&&G.credits>=slotCost(s)){stat("buy",slotCost(s));G.credits-=slotCost(s);s.slots++;sig="";save();}}
   else if(a==="wvopen"){UI.wv=id;UI.wvVeh=null;sig="";}
@@ -2304,7 +2354,7 @@ function catchUp(sec){
 
 
 /* ============ PWA / AUTO-UPDATE ============ */
-const BUILD="12-01 14:10 UTC";
+const BUILD="12-01 14:34 UTC";
 let pendingReload=false;
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&G)save();});window.addEventListener('pagehide',()=>{if(G)save();});
 if("serviceWorker" in navigator && /^https?:$/.test(location.protocol)){
