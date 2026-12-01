@@ -1172,6 +1172,20 @@ function mkAddr(loc,c,ctx){
   if(ctx==="cycleway")return "Radweg"+(loc.name?" · "+loc.name:"");
   const L=STR[c]||STR.LU,st=L[Math.floor(Math.random()*L.length)],no=1+Math.floor(Math.random()*(loc.zone?60:40));
   return (loc.name?loc.name+" · ":"")+st+" "+no;}
+// Echte Adressen: Reverse-Geocoding über OpenStreetMap (Nominatim), eine Anfrage pro Sekunde, ohne Netz bleibt die Beispieladresse
+const GEOQ=[];let geoBusy=false;
+function geoQueue(inc){if(inc.ctx==="motorway"||inc.ctx==="cycleway"||!navigator.onLine)return;GEOQ.push(inc.id);geoPump();}
+async function geoPump(){if(geoBusy)return;geoBusy=true;
+  while(GEOQ.length){const inc=incOf(GEOQ.shift());if(!inc||inc.real)continue;
+    try{const ctl=new AbortController(),to=setTimeout(()=>ctl.abort(),8000);
+      const res=await fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=18&addressdetails=1&accept-language=de&lat=${inc.lat.toFixed(5)}&lon=${inc.lon.toFixed(5)}`,{signal:ctl.signal});clearTimeout(to);
+      if(res.ok){const j=await res.json(),a=j.address||{},road=a.road||a.pedestrian||a.footway||a.path||a.residential||a.cycleway;
+        if(road){const pl=a.village||a.town||a.city||a.suburb||a.municipality||a.hamlet||"";
+          const nm=j.name&&j.name!==road&&/^(amenity|shop|tourism|office|leisure|healthcare)$/.test(j.category||"")?j.name+" · ":"";
+          inc.addr=nm+road+(a.house_number?" "+a.house_number:"");inc.city=((a.postcode?a.postcode+" ":"")+pl+(CTAG[(a.country_code||"").toUpperCase()]||"")).trim();inc.real=1;sig="";}}
+    }catch(e){}
+    await new Promise(r=>setTimeout(r,1100));}
+  geoBusy=false;}
 function spawnIncident(opt){
   opt=opt||{};
   const wait=G.incidents.filter(i=>i.phase==="new"&&!i.vehicles.length).length;   // unbearbeitete Notrufe: Liste füllt sich nur bis zu einem Limit
@@ -1198,7 +1212,7 @@ function spawnIncident(opt){
     durSec:rnd(truth.dur[0],truth.dur[1])*60*DUR_F*(truth===sc.down?DOWN_F:1),workStart:0,rew:Math.round(truth.rew*REW_MULT*(ctx==="motorway"?1.1:1))};
   if(opt.gl)inc.gl=opt.gl;
   initWater(inc,d);
-  G.incidents.push(inc);stat("calls");
+  G.incidents.push(inc);stat("calls");geoQueue(inc);
   if(!opt.quiet){toast(`${sc.i} <b>${sc.n}</b><br><span class="small">${label}</span>`,"r"); beep();} sig="";
   return inc;
 }
@@ -1671,7 +1685,7 @@ function renderInc(){
   h+=`<div class="t2" style="margin-bottom:8px">Fahrzeuge: <b>${free}</b> frei · <b>${G.vehicles.length-free-lief}</b> im Einsatz${lief?` · <b>${lief}</b> 🚚 in Lieferung`:""} · erledigte Einsätze: <b>${G.done}</b> · Unterhalt: <b>${upkeepRate()} ₡/Std.</b> <button class="btn sm" data-act="fms" style="margin-left:6px">📊 Status</button></div>`;
   {const S=SEASTXT[seasonKey()];h+=`<div class="t2" style="margin-bottom:6px">${S[0]}: ${S[1]}.</div>`;}
   if(!G.incidents.length)h+=`<div class="card t2">Keine laufenden Einsätze. Der nächste Notruf kommt bestimmt …<br>Tipp: Mit mehr Fahrzeugen kommen auch größere Einsätze.</div>`;
-  for(const i of G.incidents){h+=`<div class="card tap" data-act="open" data-id="${i.id}"><div class="row"><div class="ico">${i.sc.i}</div><div class="sp"><div class="t1">${i.sc.n}</div><div class="t2"><span class="addr" data-act="center" data-id="${i.id}">📍 ${addrOf(i)}</span></div></div>
+  for(const i of G.incidents){h+=`<div class="card tap" data-act="open" data-id="${i.id}"><div class="row"><div class="ico">${i.sc.i}</div><div class="sp"><div class="t1">${i.sc.n}</div><div class="t2">📍 ${addrOf(i)}</div></div>
     <div style="text-align:right"><span class="chip ${i.phase==="new"?"new":i.phase==="active"?"act":"wrk"}">${i.phase==="new"?"Neu":i.phase==="active"?"Läuft":"Abarbeitung"}</span><div class="t2">${i.vehicles.length} Fzg.</div></div></div>${escLine(i)}${incTimeLine(i)}</div>`;}
   return h;
 }
@@ -2385,7 +2399,7 @@ function catchUp(sec){
 
 
 /* ============ PWA / AUTO-UPDATE ============ */
-const BUILD="12-01 15:12 UTC";
+const BUILD="12-01 15:23 UTC";
 let pendingReload=false;
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&G)save();});window.addEventListener('pagehide',()=>{if(G)save();});
 if("serviceWorker" in navigator && /^https?:$/.test(location.protocol)){
