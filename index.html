@@ -1671,6 +1671,8 @@ let sig="";
 function toast(html,cls){if(G&&G.away)return;const t=document.createElement("div");t.className="toast "+(cls||"");t.innerHTML=html;$("#toasts").appendChild(t);
   setTimeout(()=>t.remove(),4200);while($("#toasts").children.length>2)$("#toasts").firstChild.remove();}
 function showModal(html){$("#mbox").innerHTML=html;$("#modal").classList.add("on");}
+function openVeh(id){const v=G.vehicles.find(x=>x.id===id);if(!v)return;UI.vm=id;showModal(vehCardHtml(v)+`<button class="btn" data-act="close" style="width:100%;margin-top:8px">Schließen</button>`);}
+document.addEventListener("click",e=>{const t=e.target.closest&&e.target.closest("[data-act]");if(t&&UI.vm&&(t.dataset.act==="rename"||t.dataset.act==="vrush")&&$("#modal").classList.contains("on"))setTimeout(()=>{if($("#modal").classList.contains("on"))openVeh(UI.vm);},50);});
 function closeModal(){$("#modal").classList.remove("on");}
 $("#modal").addEventListener("click",e=>{if(e.target.id==="modal"&&G)closeModal();});
 
@@ -1799,7 +1801,7 @@ function renderInc(){
     return h;}
   let h="";
   const free=G.vehicles.filter(v=>v.state===1||v.state===2||v.fill).length,lief=G.vehicles.filter(v=>v.lief).length;
-  h+=`<div class="t2" style="margin-bottom:8px">Fahrzeuge: <b>${free}</b> frei · <b>${G.vehicles.length-free-lief}</b> im Einsatz${lief?` · <b>${lief}</b> 🚚 in Lieferung`:""} · erledigte Einsätze: <b>${G.done}</b> · Unterhalt: <b>${upkeepRate()} ₡/Std.</b> <button class="btn sm" data-act="fms" style="margin-left:6px">📊 Status</button></div>`;
+  h+=`<div class="t2" style="margin-bottom:8px">Fahrzeuge: <b>${free}</b> frei · <b>${G.vehicles.length-free-lief}</b> im Einsatz${lief?` · <b>${lief}</b> 🚚 in Lieferung`:""} · erledigte Einsätze: <b>${G.done}</b> · Unterhalt: <b>${upkeepRate()} ₡/Std.</b></div>`;
   {const S=SEASTXT[seasonKey()];h+=`<div class="t2" style="margin-bottom:6px">${S[0]}: ${S[1]}.</div>`;}
   if(!G.incidents.length)h+=`<div class="card t2">Keine laufenden Einsätze. Der nächste Notruf kommt bestimmt …<br>Tipp: Mit mehr Fahrzeugen kommen auch größere Einsätze.</div>`;
   for(const i of G.incidents){h+=`<div class="card tap" data-act="open" data-id="${i.id}"><div class="row"><div class="ico">${i.sc.i}</div><div class="sp"><div class="t1">${i.sc.n}</div><div class="t2">📍 ${addrOf(i)}</div></div>
@@ -2262,6 +2264,10 @@ function wvInit(){
   el.addEventListener("pointerup",up);el.addEventListener("pointercancel",e=>WV.ptr.delete(e.pointerId));
   el.addEventListener("wheel",e=>{e.preventDefault();const r=el.getBoundingClientRect(),mx=e.clientX-r.left,my=e.clientY-r.top,ns=Math.min(90,Math.max(10,WV.S*(e.deltaY<0?1.12:.89))),g=ns/WV.S;WV.ox=mx-(mx-WV.ox)*g;WV.oy=my-(my-WV.oy)*g;WV.S=ns;},{passive:false});
 }
+function vehCardHtml(sv){let h="";const T=TYPES[sv.type],inc=incOf(sv.inc);
+    h+=`<div class="card"><div class="row">${vSvg(sv.type,84,40)}<div class="sp"><div class="t1">${vName(sv)} <button class="btn sm" data-act="rename" data-id="${sv.id}" style="padding:2px 8px">✏️</button></div><div class="t2">${T.long} · Besatzung ${T.crew} · Tempo ${Math.round(T.spd*100)} %${T.large?" · groß":""}</div><div class="t2">${T.gear}</div>${tankStr(sv)?`<div class="t2">${tankStr(sv)} · füllt sich auf der Wache oder an der Leitung</div>`:""}</div></div>
+    <div style="margin-top:6px">Status: <b>${stateName(sv)}</b>${inc?` · ${inc.sc.n}`:""}${sv.state===7||sv.state===8?` · ${sv.hosp||""}`:""}${sv.state===3||sv.state===7||sv.state===1?` · <span data-eta="${sv.id}"></span>`:""}${sv.lief?` · <span data-lief="${sv.id}"></span> <button class="btn sm" data-act="vrush" data-id="${sv.id}" ${G.credits<rushCost(sv)?"disabled":""} style="margin-left:6px">⚡ Sofort · ${rushCost(sv)} ₡</button>`:""}${sv.state!==2&&!sv.lief?` <button class="btn sm" data-act="vcenter" data-id="${sv.id}" style="margin-left:6px">📍 Auf Karte</button>`:""} <button class="btn sm" data-act="vmove" data-id="${sv.id}" style="margin-left:6px">🔀 Tor wählen</button>${G.stations.length>1&&sv.state===2?` <button class="btn sm" data-act="vstation" data-id="${sv.id}" style="margin-left:6px">🏢 Andere Wache</button>`:""}</div></div>`+upgHtml(sv);
+  return h;}
 function renderWV(){
   const el=$("#wv"); if(!UI.wv||!G){el.classList.remove("on");return;}
   const st=G.stations.find(x=>x.id===UI.wv); if(!st){UI.wv=null;el.classList.remove("on");return;}
@@ -2270,9 +2276,7 @@ function renderWV(){
   $("#wvh").innerHTML=`<div style="flex:1;text-align:center"><div class="t1">${st.name}</div><div class="t2">${total}${st.mod.pad?"+1":""} Plätze · ${vs.length} Fahrzeuge</div></div>`
    +(n>1?`<button class="btn sm" data-act="wvnav" data-d="-1">‹</button><button class="btn sm" data-act="wvnav" data-d="1">›</button>`:"")+`<b style="color:#f0a030">₡ ${Math.floor(G.credits)}</b><button class="btn sm" data-act="menu" style="margin-left:8px">☰</button>`;
   const sv=UI.wvVeh&&vs.find(v=>v.id===UI.wvVeh);let h="";
-  if(sv){const T=TYPES[sv.type],inc=incOf(sv.inc);
-    h+=`<div class="card"><div class="row">${vSvg(sv.type,84,40)}<div class="sp"><div class="t1">${vName(sv)} <button class="btn sm" data-act="rename" data-id="${sv.id}" style="padding:2px 8px">✏️</button></div><div class="t2">${T.long} · Besatzung ${T.crew} · Tempo ${Math.round(T.spd*100)} %${T.large?" · groß":""}</div><div class="t2">${T.gear}</div>${tankStr(sv)?`<div class="t2">${tankStr(sv)} · füllt sich auf der Wache oder an der Leitung</div>`:""}</div></div>
-    <div style="margin-top:6px">Status: <b>${stateName(sv)}</b>${inc?` · ${inc.sc.n}`:""}${sv.state===7||sv.state===8?` · ${sv.hosp||""}`:""}${sv.state===3||sv.state===7||sv.state===1?` · <span data-eta="${sv.id}"></span>`:""}${sv.lief?` · <span data-lief="${sv.id}"></span> <button class="btn sm" data-act="vrush" data-id="${sv.id}" ${G.credits<rushCost(sv)?"disabled":""} style="margin-left:6px">⚡ Sofort · ${rushCost(sv)} ₡</button>`:""}${sv.state!==2&&!sv.lief?` <button class="btn sm" data-act="vcenter" data-id="${sv.id}" style="margin-left:6px">📍 Auf Karte</button>`:""} <button class="btn sm" data-act="vmove" data-id="${sv.id}" style="margin-left:6px">🔀 Tor wählen</button>${G.stations.length>1&&sv.state===2?` <button class="btn sm" data-act="vstation" data-id="${sv.id}" style="margin-left:6px">🏢 Andere Wache</button>`:""}</div></div>`+upgHtml(sv);}
+  if(sv)h+=vehCardHtml(sv);
   if(UI.wvMove&&sv&&UI.wvMove===sv.id)h=`<div class="card" style="border-color:var(--red)"><b>🔀 ${vName(sv)}: Ziel-Tor wählen</b><div class="t2">Tippe in der Wache auf ein markiertes Tor. Steht dort schon ein Fahrzeug, tauschen beide die Plätze.</div><button class="btn sm" data-act="vmovex" style="margin-top:6px">Abbrechen</button></div>`+h;
   h+=`<button class="btn pri" data-act="shop" style="width:100%;margin-bottom:6px">🛒 Fahrzeugshop</button>`;
   {const wl=vs.filter(v=>v.type==="WLF").length,na=vs.filter(v=>TYPES[v.type].grp==="AB").length;
@@ -2283,10 +2287,12 @@ function renderWV(){
   for(const k in MODS){const M=MODS[k],l=st.mod[k]||0,done=l>=M.max,cost=M.cost[l];
     h+=`<div class="row" style="padding:6px 0"><div class="ico" style="font-size:18px;width:26px">${M.ic}</div><div class="sp"><div style="font-size:13px">${M.n}</div><div class="t2">${M.d(l)}</div></div><button class="btn sm" data-act="upmod" data-id="${st.id}" data-m="${k}" ${done||G.credits<cost?"disabled":""}>${done?"fertig":cost+" ₡"}</button></div>`;}
   h+=`<div class="t2" style="margin-top:4px">Tippe auf ein Fahrzeug für Details, auf ein „+“ für einen Kauf. Ziehen = verschieben, zwei Finger = zoomen.</div>`;
-  if(UI.wvList){h=`<h3 style="margin:0 0 6px">Alle Fahrzeuge (${G.vehicles.length})</h3>`+G.vehicles.map(v=>{const S=G.stations.find(x=>x.id===v.st);return `<div class="cand tap" data-act="wvlistopen" data-id="${v.id}" data-st="${v.st}">${vSvg(v.type,72,34)}<div class="sp"><div>${vName(v)}</div><div class="t2">${S?S.name:""} · ${stateName(v)}${incOf(v.inc)?" · "+incOf(v.inc).sc.n:""}</div></div></div>`;}).join("");}
+  if(UI.wvList){const col={1:"#3a9a5c",2:"#2f7a50",3:"#d9a21e",4:"#c8322a",6:"#8a8a8a",7:"#3a7fc4",8:"#2a5f9a"};
+    h=`<div class="row" style="margin-bottom:6px"><h3 style="margin:0" class="sp">Fahrzeuge (${G.vehicles.length})</h3><button class="btn sm" data-act="fms">📊 Status</button></div>`+G.stations.slice().sort((x,y)=>x.name.localeCompare(y.name)).map(S=>{const vs2=G.vehicles.filter(v=>v.st===S.id);
+      return `<div class="row" style="background:#0002;border-radius:8px;padding:6px 8px;margin-top:6px"><div class="sp t1" style="font-size:14px">${S.name}</div><button class="btn sm" data-act="wvlistst" data-st="${S.id}">Details</button></div>`+vs2.map(v=>`<div class="row" style="padding:3px 0;gap:6px"><button class="btn sm" data-act="vcenter" data-id="${v.id}" style="padding:4px 8px" aria-label="Auf Karte">🎯</button><span style="min-width:28px;text-align:center;border-radius:6px;background:${col[v.state]||"#888"};color:#fff;font-weight:700;padding:4px 0">${v.state}</span><button class="btn sp" data-act="vopen" data-id="${v.id}" style="text-align:left;padding:6px 10px">${vName(v)}${v.rz?` <span class="t2">${v.rz}</span>`:""}${v.fill?" 💧":""}</button></div>`).join("");}).join("");}
   if(UI.wvProg){const mins=Math.floor(G.t/60);h=`<h3 style="margin:0 0 8px">⭐ Fortschritt &amp; Ausbau</h3><div class="grid2">`+[["Erledigte Einsätze",G.done],["Credits","₡ "+Math.floor(G.credits)],["Wachen",G.stations.length],["Fahrzeuge",G.vehicles.length],["Stellplätze",G.stations.reduce((a,s)=>a+s.slots+s.rd,0)],["Spielzeit",Math.floor(mins/60)+" h "+(mins%60)+" min"]].map(([k,v])=>`<div class="card" style="margin:0"><div class="t2">${k}</div><div class="t1" style="font-size:18px">${v}</div></div>`).join("")+`</div>`+statsHtml()+renderBuild();}
   if(UI.wvShop)h=shopHtml(st);
-  el.classList.toggle("shop",!!UI.wvShop||!!UI.wvProg);
+  el.classList.toggle("shop",!!UI.wvShop||!!UI.wvProg||!!UI.wvList);
   {if(UI._wvPrev!==UI.wv){if(UI.wv)UI.wvFold=true;UI._wvPrev=UI.wv;}
   const fold=!!UI.wvFold&&!UI.wvShop&&!UI.wvProg&&!UI.wvList;el.classList.toggle("fold",fold);const fb=$("#wvfold");if(fb)fb.textContent=fold?"▲ Wachmenü ausklappen":"▼ Wachmenü einklappen";}
   $("#wvb").innerHTML=h;
@@ -2352,6 +2358,7 @@ function tickUi(){
 document.addEventListener("click",e=>{
   const t=e.target.closest("[data-act]"); if(!t||!G&&t.dataset.act!=="start")return;
   const a=t.dataset.act, id=+t.dataset.id;
+  if((a==="vmove"||a==="vcenter")&&UI.vm&&$("#modal").classList.contains("on")){closeModal();const v0=G.vehicles.find(x=>x.id===id);if(v0&&a==="vmove"){UI.wv=v0.st;UI.wvVeh=id;UI.wvList=false;}}
   if(a==="speed"){G.speed=+t.dataset.v;renderSpeeds();save();}
   else if(a==="tab"&&t.dataset.v==="st"){UI.wv=UI.stSel||G.stations[0].id;UI.wvVeh=null;UI.wvList=false;WV.fit=true;sig="";}
   else if(a==="tab"){UI.tab=t.dataset.v;UI.sel=null;UI.fold=false;sig="";}
@@ -2387,6 +2394,8 @@ document.addEventListener("click",e=>{
   else if(a==="wvinc"){UI.wv=null;UI.tab="inc";UI.sel=null;UI.fold=false;sig="";renderWV();}
   else if(a==="wvhome"){UI.wvList=false;sig="";}
   else if(a==="wvlist"){UI.wvList=true;sig="";}
+  else if(a==="vopen"){openVeh(id);}
+  else if(a==="wvlistst"){UI.wv=+t.dataset.st;UI.wvVeh=null;UI.wvList=false;sig="";}
   else if(a==="wvlistopen"){UI.wv=+t.dataset.st;UI.wvVeh=id;UI.wvList=false;sig="";}
   else if(a==="rename"){const v=G.vehicles.find(x=>x.id===id);if(v){const n=prompt("Name des Fahrzeugs (leer = Standard):",vName(v));if(n!==null){v.name=n.trim().slice(0,28)||null;save();sig="";}}}
   else if(a==="vcenter"){const v=G.vehicles.find(x=>x.id===id);if(v){UI.wv=null;UI.fold=true;const p=vPos(v);centerOn(p[0],p[1],Math.max(V.s,10));sig="";renderWV();}}
@@ -2524,7 +2533,7 @@ function catchUp(sec){
 
 
 /* ============ PWA / AUTO-UPDATE ============ */
-const BUILD="12-01 15:57 UTC";
+const BUILD="12-01 18:19 UTC";
 let pendingReload=false;
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&G)save();});window.addEventListener('pagehide',()=>{if(G)save();});
 if("serviceWorker" in navigator && /^https?:$/.test(location.protocol)){

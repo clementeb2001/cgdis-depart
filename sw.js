@@ -1,5 +1,5 @@
 // CGDIS Départ – Service Worker. Netzwerk zuerst, Cache nur offline. Neue Version = neue Prüfsumme in V.
-const V="cgdis-depart-cb4f78f564";
+const V="cgdis-depart-3ee9926ce2";
 const CORE=["./","index.html","manifest.webmanifest","icon-192.png","icon-512.png"];
 self.addEventListener("install",e=>{self.skipWaiting();e.waitUntil(caches.open(V).then(c=>c.addAll(CORE)).catch(()=>{}));});
 self.addEventListener("activate",e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==V&&k!=="cgdis-osm").map(k=>caches.delete(k)))).then(()=>self.clients.claim()));});
