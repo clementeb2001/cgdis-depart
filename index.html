@@ -373,7 +373,9 @@ const NEWT=[
  ["ABDEKP","AB-Dekon P","Abrollbehälter Dekon Personen (AB-DEKON-P3)",900,"#b0b030",.9,1,"AB","–","Dekon Personen · braucht WLF",0,"wlf"],
  ["ABDEKV","AB-Dekon V","Abrollbehälter Dekon Verletzte (AB-DEKON-V)",900,"#b0b030",.9,1,"AB","–","Dekon Verletzte · braucht WLF",0,"wlf"],
  ["ABCMIC","AB-CMIC","Abrollbehälter CMIC (AB-CMIC1/2)",1000,"#a0a020",.9,1,"AB","–","Chemie-Messtechnik · braucht WLF",0,"wlf"],
- ["ABMESSNR","AB-Mess NR","Abrollbehälter Messtechnik NR (AB-MESSNR1)",1000,"#a0a020",.9,1,"AB","–","Radiologische Messtechnik · braucht WLF",0,"wlf"]
+ ["ABMESSNR","AB-Mess NR","Abrollbehälter Messtechnik NR (AB-MESSNR1)",1000,"#a0a020",.9,1,"AB","–","Radiologische Messtechnik · braucht WLF",0,"wlf"],
+ ["ABSCHAUM","AB-Schaum","Abrollbehälter Sonderlöschmittel (Schaum)",900,"#c9a02a",.9,1,"AB","–","Schaum-/Pulverlöschmittel · braucht WLF",180,"wlf"],
+ ["GRTW","GRTW","Großraum-RTW (GRTW, bis 5 Patienten)",1400,"#2f7a50",.95,1,"RD","1:2","Transportiert bis zu 5 Patienten pro Fahrt · für MANV",90,"rtw"]
 ];
 for(const [k,n,long,price,col,spd,large,grp,crew,gear,rdy,kind] of NEWT){TYPES[k]={n,long,price,col,spd,grp};if(large)TYPES[k].large=1;VSPEC[k]={crew,gear,rdy,kind};}
 for(const k in VSPEC)Object.assign(TYPES[k],VSPEC[k]);
@@ -402,10 +404,10 @@ function vIcon(t,w,h){if(!VICON[t]){try{const cv=document.createElement("canvas"
 const vSvg=(t,w=56,h=26)=>typeof wveh==="function"?vIcon(t,Math.round(w*1.15),h):""+`<svg viewBox="0 0 96 44" width="${w}" height="${h}" aria-hidden="true">${vShape(t)}</svg>`;
 
 // Kräfteklassen (Reihenfolge = Zuordnungsreihenfolge, Spezielles zuerst)
-const CLS = ["C","K","N","G","M","F","O","W","U","A","D","T","H","S","B","E","Z","R","L"];
-const COVER = {C:["RWKRAN","KRAN","FWKRAN"],K:["GRIMP"],N:["GIS","GWMESS"],G:["GWGEF","GWUMW","ABUMW"],M:["ABMANV","BUS"],F:["LFA","TLFA","TLFW","ABWALD"],O:["ABHW","BOOT","LBOOT"],W:["ABSCHL","ABWASSER","ULF","GTLF","TLF3","LF3"],U:["RW2","LRW2","ABRUEST","ABR"],A:["GWARI"],
-  D:["DLK","TMF"],T:["TLF","TLFW","TLF3"],H:["HLF","RW","LRW"],S:["SAMU"],B:["HELI"],E:["ELW","ELW2"],Z:["SRTW"],R:["RTW","SRTW"],L:["LF","HLF","TLF","LRW","TLFW"]};
-const CLSNAME = {C:"Kran",K:"GRIMP",N:"GIS NRBC",G:"GW Gefahrgut",M:"AB MANV",F:"AB Waldbrand",O:"AB Hochwasser",W:"AB Schlauch",U:"AB Rüst",A:"GW-ARI",
+const CLS = ["C","K","N","Y","G","M","F","O","W","Q","U","A","D","T","H","S","B","E","Z","R","L"];
+const COVER = {Q:["ABSCHAUM","ULF"],Y:["ABDEKP","ABDEKV"],C:["RWKRAN","KRAN","FWKRAN"],K:["GRIMP"],N:["GIS","GWMESS"],G:["GWGEF","GWUMW","ABUMW"],M:["ABMANV","BUS"],F:["LFA","TLFA","TLFW","ABWALD"],O:["ABHW","BOOT","LBOOT"],W:["ABSCHL","ABWASSER","ULF","GTLF","TLF3","LF3"],U:["RW2","LRW2","ABRUEST","ABR"],A:["GWARI"],
+  D:["DLK","TMF"],T:["TLF","TLFW","TLF3"],H:["HLF","RW","LRW"],S:["SAMU"],B:["HELI"],E:["ELW","ELW2"],Z:["SRTW"],R:["RTW","SRTW","GRTW"],L:["LF","HLF","TLF","LRW","TLFW"]};
+const CLSNAME = {Q:"AB Schaum",Y:"AB Dekon",C:"Kran",K:"GRIMP",N:"GIS NRBC",G:"GW Gefahrgut",M:"AB MANV",F:"AB Waldbrand",O:"AB Hochwasser",W:"AB Schlauch",U:"AB Rüst",A:"GW-ARI",
   D:"DLK",T:"TLF",H:"HLF",S:"SAMU",B:"Hubschrauber",E:"ELW",Z:"SRTW",R:"RTW",L:"Löschfahrzeug"};
 
 // Autobahnen (grob, schematisch – bis echte Straßendaten eingebunden sind)
@@ -506,7 +508,7 @@ const SC = [
   up:[{p:.2,lage:"Sehr hoher Baum, Leiterfahrzeug nötig.",need:{L:1,D:1},dur:[10,16],rew:90}]},
  {id:"industrie",n:"Industriebrand",i:"🏭",w:1.5,call:"Bei der Firma brennt die Lagerhalle, schwarzer Rauch, die Leute rennen raus.",zone:"belval",zp:.4,
   base:{lage:"Lagerhalle im Vollbrand, Gebäude geräumt.",need:{L:3,D:1,T:1,E:1,R:1,A:1},dur:[35,55],rew:700},
-  up:[{p:.3,lage:"Gefahrstoffe in der Halle, Großlage.",need:{L:4,D:1,T:2,E:1,R:2,S:1,A:2,G:1,N:1,W:1},dur:[45,65],rew:1300}]},
+  up:[{p:.3,lage:"Gefahrstoffe in der Halle, Großlage.",need:{L:4,D:1,T:2,E:1,R:2,S:1,A:2,G:1,N:1,W:1,Q:1},dur:[45,65],rew:1300}]},
  // ---- neu: Alltag ----
  {id:"wespe",n:"Wespennest",i:"🐝",w:6,call:"Am Rollladenkasten hängt ein riesiges Wespennest, wir können nicht auf den Balkon.",
   base:{lage:"Nest in 3 m Höhe, Entfernung mit Leiter.",need:{L:1},dur:[5,9],rew:35}},
@@ -546,12 +548,12 @@ const SC = [
   base:{lage:"Öleintrag aus Regenüberlauf, Ölsperre wird gelegt.",need:{H:1,G:1},dur:[20,32],rew:220},
   up:[{p:.25,lage:"Großflächige Verunreinigung, Fischsterben.",need:{H:1,G:1,L:1,E:1,W:1},dur:[30,44],rew:420}]},
  {id:"chemie",n:"Chemieunfall im Gewerbebetrieb",i:"⚗️",w:2,call:"In der Halle läuft eine unbekannte Flüssigkeit aus, es riecht stechend.",
-  base:{lage:"Säure ausgetreten, ein Mitarbeiter verletzt.",need:{L:1,G:1,N:1,E:1,R:1},dur:[28,42],rew:560},
-  up:[{p:.25,lage:"Giftige Dämpfe, mehrere Verletzte.",need:{L:2,G:1,N:1,E:1,R:2,S:1,A:1},dur:[36,52],rew:900}]},
+  base:{lage:"Säure ausgetreten, ein Mitarbeiter verletzt.",need:{L:1,G:1,N:1,Y:1,E:1,R:1},dur:[28,42],rew:560},
+  up:[{p:.25,lage:"Giftige Dämpfe, mehrere Verletzte.",need:{L:2,G:1,N:1,Y:1,E:1,R:2,S:1,A:1},dur:[36,52],rew:900}]},
  {id:"flug",n:"Flughafen Findel: Treibstoffaustritt",i:"✈️",w:1.2,call:"Beim Betankungsfahrzeug am Flughafen läuft Kerosin aus.",zone:"findel",zp:1,
-  base:{lage:"Kerosinlache auf dem Vorfeld, Zündquellen gesichert.",need:{L:2,G:1,E:1},dur:[22,34],rew:420}},
+  base:{lage:"Kerosinlache auf dem Vorfeld, Zündquellen gesichert.",need:{L:2,G:1,E:1,Q:1},dur:[22,34],rew:420}},
  {id:"hafen",n:"Brand im Hafen Mertert",i:"🚢",w:1.2,call:"Im Hafen brennen Container, schwarzer Rauch zieht übers Wasser.",zone:"mertert",zp:1,
-  base:{lage:"Container mit unbekanntem Inhalt brennt.",need:{L:2,T:1,E:1,G:1},dur:[26,40],rew:480}},
+  base:{lage:"Container mit unbekanntem Inhalt brennt.",need:{L:2,T:1,E:1,G:1,Q:1},dur:[26,40],rew:480}},
  {id:"kletter",n:"Kletterunfall im Müllerthal",i:"🧗",w:2,call:"Ein Kletterer ist in der Felswand abgestürzt und liegt unten, wir kommen nicht hin.",zone:"muellerthal",zp:1,
   base:{lage:"Verletzter hängt im Seil, Zugang nur zu Fuß.",need:{K:1,R:1,S:1},dur:[26,40],rew:380},
   up:[{p:.3,lage:"Zwei Verletzte, Hubschrauber nötig.",need:{K:1,R:2,S:1,B:1,E:1},dur:[34,50],rew:620}]},
@@ -582,7 +584,7 @@ const SC = [
       {p:.1,lage:"LKW-Unfall, Vollsperrung, Fahrer eingeklemmt.",need:{H:2,L:1,C:1,R:2,S:1,E:1},dur:[34,50],rew:720}]},
  {id:"a_brand",n:"Fahrzeugbrand auf der Autobahn",i:"🔥",w:2.5,call:"Brennendes Fahrzeug auf dem Standstreifen.",ctx:"motorway",
   base:{lage:"Pkw im Vollbrand, Fahrstreifen gesperrt.",need:{L:2,H:1},dur:[14,22],rew:210},
-  up:[{p:.2,lage:"LKW brennt, Ladung gefährdet.",need:{L:3,T:1,H:1,E:1,R:1},dur:[26,38],rew:420}]},
+  up:[{p:.2,lage:"LKW brennt, Ladung gefährdet.",need:{L:3,T:1,H:1,E:1,R:1,Q:1},dur:[26,38],rew:420}]},
  {id:"a_fussg",n:"Person auf der Autobahn",i:"⚠️",w:1.5,call:"Mehrere Anrufer melden eine Person auf der Fahrbahn.",ctx:"motorway",
   base:{lage:"Person verwirrt, wird gesichert.",need:{H:1,R:1},dur:[12,20],rew:160},
   up:[{p:.25,lage:"Person angefahren, schwer verletzt.",need:{H:1,R:2,S:1,E:1},dur:[22,34],rew:400}]},
@@ -593,17 +595,17 @@ const SC = [
  // ---- AAO-Erweiterung: Tunnel, Gefahrstoffe, MANV, Wasser, Bahn ----
  {id:"tunnel",n:"Tunnelbrand",i:"🚇",w:.8,call:"Im Tunnel steht ein Fahrzeug in Flammen, es kommt viel Rauch raus und Autos stehen im Tunnel.",ctx:"motorway",
   base:{lage:"Pkw-Brand im Tunnel, starke Verrauchung, Fahrzeuge werden evakuiert.",need:{L:2,H:1,E:1,A:1,R:1},dur:[24,36],rew:520},
-  up:[{p:.3,lage:"LKW im Vollbrand, Personen im Tunnel eingeschlossen.",need:{L:4,H:1,T:1,D:1,E:1,A:2,R:3,S:1,W:1},dur:[40,60],rew:1100}]},
+  up:[{p:.3,lage:"LKW im Vollbrand, Personen im Tunnel eingeschlossen.",need:{L:4,H:1,T:1,D:1,E:1,A:2,R:3,S:1,W:1,Q:1},dur:[40,60],rew:1100}]},
  {id:"parkhaus",n:"Parkhausbrand",i:"🅿️",w:1.5,call:"Im Parkhaus brennen mehrere Autos, der Rauch zieht ins Treppenhaus.",
   base:{lage:"Ein Pkw brennt, Rauch im ersten Untergeschoss.",need:{L:2,A:1,E:1},dur:[18,28],rew:330},
   up:[{p:.3,lage:"Mehrere Fahrzeuge brennen, Gebäude verraucht.",need:{L:3,T:1,A:2,E:1,R:1,W:1},dur:[28,44],rew:640}]},
  {id:"gstoff",n:"Gefahrstoff-Austritt",i:"☣️",w:1.5,call:"Aus einem Fass läuft eine Flüssigkeit aus, es riecht stechend, mir brennen die Augen.",
   base:{lage:"Kleine Menge Reizstoff ausgetreten, Bereich wird abgesperrt.",need:{L:1,G:1,E:1},dur:[20,32],rew:380},
   down:{p:.2,lage:"Harmloser Reiniger, nur Geruchsbelästigung.",need:{L:1},dur:[6,10],rew:80},
-  up:[{p:.25,lage:"Mehrere Personen kontaminiert, Dekontamination nötig.",need:{L:2,G:1,N:1,E:1,R:3,S:1,A:1},dur:[34,52],rew:840}]},
+  up:[{p:.25,lage:"Mehrere Personen kontaminiert, Dekontamination nötig.",need:{L:2,G:1,N:1,Y:1,E:1,R:3,S:1,A:1},dur:[34,52],rew:840}]},
  {id:"gastransp",n:"Gefahrguttransporter brennt",i:"🧯",w:.8,call:"Ein Tanklastwagen brennt, wir sind weggelaufen!",
-  base:{lage:"Tankwagen im Vollbrand, Bereich wird weiträumig gesperrt.",need:{L:3,T:2,G:1,E:1,H:1,R:1},dur:[34,52],rew:760},
-  up:[{p:.25,lage:"Explosionsgefahr, Evakuierung, Chemikalienaustritt.",need:{L:4,T:3,G:1,N:1,E:1,H:1,R:2,W:1},dur:[46,66],rew:1350}]},
+  base:{lage:"Tankwagen im Vollbrand, Bereich wird weiträumig gesperrt.",need:{L:3,T:2,G:1,E:1,H:1,R:1,Q:1},dur:[34,52],rew:760},
+  up:[{p:.25,lage:"Explosionsgefahr, Evakuierung, Chemikalienaustritt.",need:{L:4,T:3,G:1,N:1,E:1,H:1,R:2,W:1,Q:1},dur:[46,66],rew:1350}]},
  {id:"manv",n:"Massenanfall von Verletzten",i:"🚑",w:.8,call:"Bei der Veranstaltung ist eine Bühne eingestürzt, es gibt mehrere Verletzte.",
   base:{lage:"Fünf Verletzte, Bergung aus den Trümmern.",need:{L:1,H:1,R:3,S:1,E:1},dur:[28,42],rew:640},
   up:[{p:.3,lage:"Über 15 Verletzte, MANV-Lage.",need:{L:2,H:1,R:6,S:2,E:1,M:1,Z:1},dur:[42,64],rew:1300}]},
@@ -794,7 +796,7 @@ const SC = [
   base:{lage:"Geräteraum brennt, Rauch in der Halle.",need:{L:2,D:1,A:1,E:1},dur:[18,30],rew:400}},
  {id:"chlor",n:"Chlorgas im Schwimmbad",i:"🏊",w:.8,call:"Im Schwimmbad stinkt es nach Chlor, die Badegäste husten und müssen raus!",
   base:{lage:"Dosieranlage defekt, mehrere Personen mit Reizungen.",need:{L:1,G:1,A:2,E:1,R:2},dur:[24,38],rew:520},
-  up:[{p:.2,lage:"Größerer Chlorgas-Austritt, viele Betroffene.",need:{L:2,G:1,N:1,A:2,E:1,R:3,S:1,M:1},dur:[34,50],rew:880}]},
+  up:[{p:.2,lage:"Größerer Chlorgas-Austritt, viele Betroffene.",need:{L:2,G:1,N:1,Y:1,A:2,E:1,R:3,S:1,M:1},dur:[34,50],rew:880}]},
  {id:"silo",n:"Silo- oder Futterbrand",i:"🌽",w:1.2,call:"Im Futtersilo auf dem Hof qualmt es seit gestern, jetzt wird der Rauch dichter!",
   base:{lage:"Schwelbrand im Futtersilo, Zugang schwierig.",need:{L:2,T:1,A:1,W:1},dur:[26,40],rew:420}},
  {id:"biogas",n:"Brand Biogasanlage",i:"🏭",w:.6,call:"An der Biogasanlage ist eine Stichflamme, es brennt am Fermenter!",
@@ -1047,8 +1049,8 @@ function abOk(v,vs){if(!isAB(v))return true;return v.pair?vs.some(x=>x.id===v.pa
 function match(need, vs){
   const used=new Set(), fill={};
   for(const c of CLS){const n=need[c]||0;if(!n)continue;let k=0;
-    const cand=vs.filter(v=>!used.has(v.id)&&COVER[c].includes(v.type)&&abOk(v,vs)).sort((a,b)=>COVER[c].indexOf(a.type)-COVER[c].indexOf(b.type));
-    for(const v of cand){if(k>=n)break;used.add(v.id);k++;} fill[c]=k;}
+    const cand=vs.filter(v=>!used.has(v.id)&&COVER[c].includes(v.type)&&(v.type!=="GRTW"||(c==="R"&&n>=3))&&abOk(v,vs)).sort((a,b)=>COVER[c].indexOf(a.type)-COVER[c].indexOf(b.type));
+    for(const v of cand){if(k>=n)break;used.add(v.id);k+=(v.type==="GRTW"?3:1);} fill[c]=k;}
   return {fill,used};
 }
 function canDo(need){const m=match(need,G.vehicles);return CLS.every(c=>(need[c]||0)<=(m.fill[c]||0));}
@@ -1212,7 +1214,7 @@ function vGrp(v){const t=v.type;if(COVER.D.includes(t))return "D";if(COVER.R.inc
   if(COVER.L.includes(t)||COVER.T.includes(t)||COVER.H.includes(t)||COVER.F.includes(t)||COVER.W.includes(t)||TYPES[t].kind==="lf")return "L";return "X";}
 function needsType(rem,v){return Object.keys(rem).some(c=>COVER[c]&&COVER[c].includes(v.type));}
 function autoPick(inc,cands,rem){const picks=new Set(),left={...rem};
-  for(const c of Object.keys(left)){for(const {v,off} of cands){if(left[c]<=0)break;if(off||picks.has(v.id)||!(COVER[c]||[]).includes(v.type))continue;picks.add(v.id);left[c]--;}}
+  for(const c of Object.keys(left)){for(const {v,off} of cands){if(left[c]<=0)break;if(off||picks.has(v.id)||!(COVER[c]||[]).includes(v.type)||(v.type==="GRTW"&&(c!=="R"||rem.R<3)))continue;picks.add(v.id);left[c]-=(v.type==="GRTW"?3:1);}}
   return picks;}
 function remainingNeed(inc){
   const need=inc.revealed?inc.truth.need:inc.sc.base.need;
@@ -1255,6 +1257,20 @@ function finish(inc){
   toast(`✅ ${inc.sc.n} abgeschlossen: <b>+${inc.rew} ₡</b>`,"g");snd("done");
   inc.vehicles.map(id=>G.vehicles.find(v=>v.id===id)).filter(Boolean).forEach(v=>{if(isRtw(v)&&v.state===4&&((inc.truth.need.R||0)+(inc.truth.need.Z||0))>0)transport(v,inc);else release(v);});
   G.incidents=G.incidents.filter(i=>i!==inc); if(UI.sel===inc.id)UI.sel=null; sig=""; save();
+}
+const RADIO={D:"Wir brauchen die Drehleiter – Menschenrettung über Leiter!",A:"Atemschutzlogistik nachfordern, die Trupps sind knapp!",W:"Wasserversorgung reicht nicht – Schlauch-AB nachfordern!",Q:"Wasser wirkt hier kaum – Schaum nachfordern!",S:"Patient kritisch – Notarzt nachfordern!",Y:"Betroffene sind kontaminiert – Dekon nachfordern!",E:"Lage unübersichtlich – Einsatzleitung nachfordern!"};
+function radioReq(inc){
+  const need=inc.truth.need,pool=[];
+  if(need.L)["D","A","W","Q"].forEach(c=>{if(!need[c]&&canDo({[c]:1}))pool.push(c);});
+  if(need.R&&!need.S&&canDo({S:1}))pool.push("S");
+  if(need.R&&(need.G||need.N)&&!need.Y&&canDo({Y:1}))pool.push("Y");
+  if(!need.E&&canDo({E:1}))pool.push("E");
+  if(!pool.length)return;
+  const c=pool[Math.floor(Math.random()*pool.length)];
+  const nt=Object.assign({},inc.truth,{need:Object.assign({},need,{[c]:1}),lage:inc.truth.lage+" Nachforderung: "+CLSNAME[c]+".",rew:Math.round(inc.truth.rew*1.15)});
+  inc.etruth=nt;inc.truth=nt;inc.rew=Math.round(inc.rew*1.15);inc.durSec*=1.1;
+  if(!G.away){toast(`📻 <b>Gruppenführer</b> – ${inc.sc.n}<br><span class="small">${RADIO[c]}</span>`,"r");snd("arrive");}
+  sig="";
 }
 const URG=["R","S","D","A","H","C"];
 const incTier=i=>{const n=((i.sc.base||i.truth||{}).need)||{},tot=Object.values(n).reduce((a,b)=>a+b,0);
@@ -1303,6 +1319,7 @@ function step(dt){
       const m=match(inc.truth.need,onScene),met=CLS.every(c=>(inc.truth.need[c]||0)<=(m.fill[c]||0));
       if(inc.wrk===undefined)inc.wrk=0;
       inc.wrk+=dt*workRate(inc);
+      if(!inc.nf&&inc.wrk>=inc.durSec*.3){inc.nf=1;if(inc.truth!==inc.sc.down&&Object.values(inc.truth.need).reduce((a,b)=>a+b,0)>=2&&Math.random()<.35)radioReq(inc);}
       if(!met)inc.wrk=Math.min(inc.wrk,inc.durSec*.85);        // ohne vollständige Kräfte stockt die Abarbeitung kurz vor dem Ende
       else if(inc.phase==="active"){inc.phase="work";inc.workStart=G.t;sig="";}
       if(met&&inc.wrk>=inc.durSec)finish(inc);
@@ -1458,12 +1475,29 @@ function renderSpeeds(){
   $("#speeds").innerHTML=[[0,"⏸"],[1,"1×"],[2,"2×"],[4,"4×"],[8,"8×"]].map(([s,l])=>`<button data-act="speed" data-v="${s}" class="${G&&G.speed===s?"on":""}">${l}</button>`).join("");
 }
 const stateName=v=>({1:"1 · Frei auf Funk",2:"2 · Frei auf der Wache",3:"3 · Auf dem Weg zum Einsatzort",4:"4 · An der Einsatzstelle",6:v.lief?"🚚 In Lieferung":"6 · Nicht einsatzbereit",7:"7 · Mit Patient zum Krankenhaus",8:"8 · Am Krankenhaus, Patientenübergabe"})[v.state];
-const HOSP=[["CHL Luxembourg",49.619,6.1165],["Hôpital Kirchberg",49.625,6.171],["CHEM Esch-sur-Alzette",49.497,5.986],["CHdN Ettelbruck",49.8475,6.099]];
+const HOSP=[["CHL Luxembourg",49.619,6.1165,6],["Hôpital Kirchberg",49.625,6.171,5],["CHEM Esch-sur-Alzette",49.497,5.986,5],["CHdN Ettelbruck",49.8475,6.099,4]];
+const bedsFree=h=>{G.hb=G.hb||{};const a=(G.hb[h[0]]=(G.hb[h[0]]||[]).filter(t=>t>G.t));return Math.max(0,h[3]-a.length);};
 const isRtw=v=>VSPEC[v.type]&&VSPEC[v.type].kind==="rtw";
 function transport(v,inc){
   if(v.pair){v.pair=null;}
-  const h=HOSP.map(x=>[hav(vPos(v),[x[1],x[2]]),x]).sort((a,b)=>a[0]-b[0])[0][1];
-  startPath(v,[h[1],h[2]],false,0,inc); v.inc=null; v.state=7; v.hosp=h[0];
+  const n=v.type==="GRTW"?3:1,srt=HOSP.map(x=>[hav(vPos(v),[x[1],x[2]]),x]).sort((a,b)=>a[0]-b[0]).map(a=>a[1]);
+  const h=srt.find(x=>bedsFree(x)>=n)||srt[0];
+  if(h!==srt[0]&&!G.away)toast(`🏥 ${srt[0][0]} ist ausgelastet – Transport nach ${h[0]}`,"");
+  else if(!srt.some(x=>bedsFree(x)>=n)&&!G.away)toast("🏥 Alle Kliniken ausgelastet – Patient wird trotzdem übergeben","r");
+  const kont=inc&&inc.truth&&inc.truth.need&&inc.truth.need.Y>0;
+  startPath(v,[h[1],h[2]],false,kont?90:0,inc); v.inc=null; v.state=7; v.hosp=h[0];
+  if(kont&&!G.away)toast("☣️ Patienten werden vor dem Transport dekontaminiert","b");
+  const arr=G.hb[h[0]]=G.hb[h[0]]||[];for(let i=0;i<n;i++)arr.push(G.t+(kont?90:0)+v.path.dur+rnd(600,1200));
+}
+function openFms(){
+  const col={1:"#3a9a5c",2:"#2f7a50",3:"#d9a21e",4:"#c8322a",6:"#8a8a8a",7:"#3a7fc4",8:"#2a5f9a"},NM={1:"Frei auf Funk",2:"Auf Wache",3:"Anfahrt",4:"Einsatzstelle",6:"Nicht bereit",7:"Mit Patient",8:"Am Krankenhaus"};
+  const part=(t,fn)=>{const vs=G.vehicles.filter(fn);
+    const cnt=[1,2,3,4,6,7,8].map(k=>[k,vs.filter(v=>v.state===k).length]).filter(x=>x[1]);
+    let h=`<h3 style="margin:10px 0 4px">${t} (${vs.length})</h3><div style="display:flex;flex-wrap:wrap;gap:4px;margin-bottom:6px">${cnt.length?cnt.map(([k,n])=>`<span class="chip" style="background:${col[k]};color:#fff;border-color:${col[k]}">${k} · ${NM[k]} ${n}</span>`).join(""):`<span class="t2">keine Fahrzeuge</span>`}</div>`;
+    h+=vs.slice().sort((a,b)=>a.state-b.state).map(v=>`<div class="row" style="padding:3px 0;border-bottom:1px solid #0001"><span style="min-width:26px;text-align:center;border-radius:6px;background:${col[v.state]||"#888"};color:#fff;font-weight:700;font-size:12px;padding:1px 0">${v.state}</span><div class="sp" style="font-size:13px;margin-left:8px">${vName(v)}<div class="t2" style="font-size:11px">${stOf(v).name}${v.lief?" · 🚚 Lieferung":""}${v.hosp&&(v.state===7||v.state===8)?" · "+v.hosp:""}</div></div></div>`).join("");
+    return h;};
+  const beds=HOSP.map(h=>{const f=bedsFree(h);return `<div class="row" style="padding:3px 0"><div class="sp" style="font-size:13px">🏥 ${h[0]}</div><b style="color:${f===0?"#c8322a":f<=1?"#d9a21e":"#2f7a50"}">${f}/${h[3]} Betten frei</b></div>`;}).join("");
+  showModal(`<h2 style="margin:0 0 4px">📊 Fahrzeugstatus (FMS)</h2>`+part("🚒 Feuerwehr",v=>TYPES[v.type].grp!=="RD")+part("🚑 Rettungsdienst",v=>TYPES[v.type].grp==="RD")+`<h3 style="margin:12px 0 4px">Krankenhäuser</h3>${beds}<div class="t2" style="margin-top:4px">Transporte gehen zur nächsten Klinik mit freiem Bett.</div><button class="btn pri" data-act="close" style="width:100%;margin-top:10px">Schließen</button>`);
 }
 const vt=t=>`<span class="vt" style="background:${TYPES[t].col}">${TYPES[t].n}</span>`;
 
@@ -1520,7 +1554,7 @@ function renderInc(){
     return h;}
   let h="";
   const free=G.vehicles.filter(v=>v.state===1||v.state===2).length,lief=G.vehicles.filter(v=>v.lief).length;
-  h+=`<div class="t2" style="margin-bottom:8px">Fahrzeuge: <b>${free}</b> frei · <b>${G.vehicles.length-free-lief}</b> im Einsatz${lief?` · <b>${lief}</b> 🚚 in Lieferung`:""} · erledigte Einsätze: <b>${G.done}</b> · Unterhalt: <b>${upkeepRate()} ₡/Std.</b></div>`;
+  h+=`<div class="t2" style="margin-bottom:8px">Fahrzeuge: <b>${free}</b> frei · <b>${G.vehicles.length-free-lief}</b> im Einsatz${lief?` · <b>${lief}</b> 🚚 in Lieferung`:""} · erledigte Einsätze: <b>${G.done}</b> · Unterhalt: <b>${upkeepRate()} ₡/Std.</b> <button class="btn sm" data-act="fms" style="margin-left:6px">📊 Status</button></div>`;
   if(!G.incidents.length)h+=`<div class="card t2">Keine laufenden Einsätze. Der nächste Notruf kommt bestimmt …<br>Tipp: Mit mehr Fahrzeugen kommen auch größere Einsätze.</div>`;
   for(const i of G.incidents){h+=`<div class="card tap" data-act="open" data-id="${i.id}"><div class="row"><div class="ico">${i.sc.i}</div><div class="sp"><div class="t1">${i.sc.n}</div><div class="t2">${i.label}</div></div>
     <div style="text-align:right"><span class="chip ${i.phase==="new"?"new":i.phase==="active"?"act":"wrk"}">${i.phase==="new"?"Neu":i.phase==="active"?"Läuft":"Abarbeitung"}</span><div class="t2">${i.vehicles.length} Fzg.</div></div></div>${escLine(i)}${incTimeLine(i)}</div>`;}
@@ -1637,7 +1671,7 @@ const VT={ // k=Grundform; len=Länge; H=Aufbauhöhe; sh=Rollladenfächer; f=Mer
  SAMU:{k:"car",len:1.85,f:["bar","doc"]},
  BUS:{k:"bus",len:3.5,f:[]},
  ABR:{k:"ab",txt:"RÜST"},ABRUEST:{k:"ab",txt:"RÜST"},ABWASSER:{k:"ab",txt:"WASSER",f:["abwater"]},ABSCHL:{k:"ab",txt:"SCHLAUCH"},ABWALD:{k:"ab",txt:"WALD",f:["abwater"]},
- ABHW:{k:"ab",txt:"HOCHWASSER"},ABMANV:{k:"ab",txt:"MANV",f:["abmanv"]},ABUMW:{k:"ab",txt:"UMWELT",f:["abbarrel"]},
+ ABHW:{k:"ab",txt:"HOCHWASSER"},ABSCHAUM:{k:"ab",txt:"SCHAUM",f:["abwater"]},GRTW:{k:"truck",len:2.9,H:1.45,sh:0,wid:1.2,cabL:.65,f:["amb","wideamb"]},ABMANV:{k:"ab",txt:"MANV",f:["abmanv"]},ABUMW:{k:"ab",txt:"UMWELT",f:["abbarrel"]},
  ABDEKP:{k:"ab",txt:"DEKON P",f:["abtent"]},ABDEKV:{k:"ab",txt:"DEKON V",f:["abtent"]},ABCMIC:{k:"ab",txt:"CMIC",f:["abmeas"]},ABMESSNR:{k:"ab",txt:"MESS NR",f:["abmeas"]}
 };
 const VKIND={lf:"LF",hlf:"HLF",tlf:"TLF",dlk:"DLK",elw:"ELW",gw:"GWARI",wlf:"WLF",kran:"KRAN",rtw:"RTW",samu:"SAMU"};
@@ -2138,6 +2172,7 @@ document.addEventListener("click",e=>{
   else if(a==="intro"){showIntro();}
   else if(a==="intronext"){introStep(+t.dataset.n);}
   else if(a==="close"){closeModal();}
+  else if(a==="fms"){openFms();}
   else if(a==="reset"){showModal(`<h2>Neues Spiel?</h2><div class="small" style="margin:8px 0">Dein aktueller Spielstand geht dabei verloren.</div><div class="grid2"><button class="btn" data-act="close">Abbrechen</button><button class="btn pri" data-act="reset2">Ja, neu starten</button></div>`);}
   else if(a==="reset2"){showStart();}
   else if(a==="outchg"){const S=G.stations.find(x=>x.id==+t.dataset.id);if(S){S.out=Math.max(0,Math.min(180,(S.out||0)+(+t.dataset.d)));sig="";save();}}
@@ -2147,7 +2182,7 @@ document.addEventListener("click",e=>{
   else if(a==="rate"){UI.rate=(UI.rate+1)%3;try{localStorage.setItem("cgdis-rate",UI.rate);}catch(e){}if(G)G.nextSpawn=Math.min(G.nextSpawn,G.t+RATES[UI.rate][1]*60);openMenu();}
   else if(a==="fit"){fitView();closeModal();}
 });
-const SHOPCAT=[["FW","🚒 Feuerwehr",["LF","HLF","TLF","TLFW","DLK","ELW"]],["SP","🧰 Spezial",["GWARI","GWGEF","GIS","GRIMP","KRAN"]],["AB","🚛 WLF/AB",["WLF","ABR","ABSCHL","ABWALD","ABHW","ABMANV","ABWASSER","ABUMW","ABDEKP","ABDEKV","ABCMIC","ABMESSNR"]],["RD","🚑 Rettung",["RTW","SRTW","SAMU"]],["AIR","🚁 Luft",["HELI"]]];
+const SHOPCAT=[["FW","🚒 Feuerwehr",["LF","HLF","TLF","TLFW","DLK","ELW"]],["SP","🧰 Spezial",["GWARI","GWGEF","GIS","GRIMP","KRAN"]],["AB","🚛 WLF/AB",["WLF","ABR","ABSCHL","ABWALD","ABHW","ABMANV","ABWASSER","ABSCHAUM","ABUMW","ABDEKP","ABDEKV","ABCMIC","ABMESSNR"]],["RD","🚑 Rettung",["RTW","SRTW","GRTW","SAMU"]],["AIR","🚁 Luft",["HELI"]]];
 function freeSlotFor(st,k){const T=TYPES[k];
   if(T.air){return st.mod.pad&&!G.vehicles.some(v=>v.st===st.id&&v.slot===900)?900:null;}
   const base=T.grp==="RD"?100:0,n=T.grp==="RD"?st.rd:st.slots;
@@ -2184,7 +2219,7 @@ function showIntro(){introStep(0);}
 function openMenu(){
   const dt=(t,b,o)=>`<details class="dt" ${o?"open":""}><summary>${t}</summary><div class="small">${b}</div></details>`;
   showModal(`<h2 style="margin:0 0 8px">Menü</h2><div class="grid2">
-   <button class="btn" data-act="shop">🛒 Fahrzeugshop</button><button class="btn" data-act="fit">🧭 Karte zentrieren</button>
+   <button class="btn" data-act="shop">🛒 Fahrzeugshop</button><button class="btn" data-act="fit">🧭 Karte zentrieren</button><button class="btn" data-act="fms">📊 Fahrzeugstatus<br><span class="t2">FMS &amp; Kliniken</span></button>
    <button class="btn" data-act="rate">⏱ Einsatzrate<br><span class="t2">${RATES[UI.rate][0]}</span></button><button class="btn" data-act="radius">📍 Einsatzradius<br><span class="t2">${RADII[UI.radius]} km</span></button>
    <button class="btn" data-act="sound">${UI.sound?"🔔":"🔕"} Ton<br><span class="t2">${UI.sound?"an":"aus"}</span></button><button class="btn" data-act="intro">📖 Einführung</button></div>`
   +dt("Spielablauf","Neue Einsätze erscheinen in deinem Einsatzgebiet. Tippe auf einen Einsatz, wähle Fahrzeuge (die Fahrzeit steht dabei) und alarmiere. Das erste Fahrzeug meldet die wahre Lage, die vom Notruf abweichen kann; dann forderst du Verstärkung nach. Sind alle benötigten Fahrzeuge da, wird der Einsatz abgearbeitet und bringt Credits. Größere Einsätze kommen nur, wenn du die passenden Fahrzeuge besitzt.",1)
@@ -2204,11 +2239,11 @@ function showStart(){
 /* ============ SPEICHERN / LADEN ============ */
 const tkey=i=>i.etruth&&i.truth===i.etruth?"e":i.truth===i.sc.base?"b":i.truth===i.sc.down?"d":"u"+(i.sc.up||[]).indexOf(i.truth);
 function save(){try{if(G.stats){const ks=Object.keys(G.stats).sort();while(ks.length>14)delete G.stats[ks.shift()];}localStorage.setItem(SAVE_KEY,JSON.stringify({credits:G.credits,stats:G.stats||{},uid:G.uid,done:G.done,speed:G.speed,stations:G.stations,
-  t:G.t,nextSpawn:G.nextSpawn,nextGL:G.nextGL||0,savedAt:Date.now(),
+  t:G.t,nextSpawn:G.nextSpawn,nextGL:G.nextGL||0,hb:G.hb||{},savedAt:Date.now(),
   incidents:G.incidents.map(i=>{const o=Object.assign({},i);o.sc=i.sc.id;o.tr=tkey(i);delete o.truth;return o;}),
   vehicles:G.vehicles.map(v=>({id:v.id,type:v.type,st:v.st,slot:v.slot,state:v.state,inc:v.inc,path:v.path,pair:v.pair||null,name:v.name||null,rdyAt:v.rdyAt||0,hAt:v.hAt||0,hosp:v.hosp||null,lief:v.lief||0,liefT:v.liefT||0}))}));}catch(e){}}
 function load(){try{const s=JSON.parse(localStorage.getItem(SAVE_KEY)||"null");if(!s||!s.stations||!s.stations.length)return false;
-  G={credits:s.credits,stats:s.stats||{},t:s.t||0,speed:(s.speed!==undefined?s.speed:1),uid:s.uid,done:s.done||0,stations:s.stations.map(x=>Object.assign({rd:0,mod:{}},x,{mod:Object.assign({pad:0},x.mod||{})})),incidents:[],nextGL:s.nextGL||0,nextSpawn:s.nextSpawn||60,
+  G={credits:s.credits,stats:s.stats||{},t:s.t||0,speed:(s.speed!==undefined?s.speed:1),uid:s.uid,done:s.done||0,stations:s.stations.map(x=>Object.assign({rd:0,mod:{}},x,{mod:Object.assign({pad:0},x.mod||{})})),incidents:[],nextGL:s.nextGL||0,hb:s.hb||{},nextSpawn:s.nextSpawn||60,
      vehicles:s.vehicles.map(v=>({id:v.id,type:v.type,st:v.st,slot:v.slot,state:v.state||2,inc:v.inc||null,path:v.path||null,pair:v.pair||null,name:v.name||null,rdyAt:v.rdyAt||0,hAt:v.hAt||0,hosp:v.hosp||null,lief:v.lief||0,liefT:v.liefT||0}))};
   for(const o of (s.incidents||[])){const sc=SC.find(x=>x.id===o.sc);if(!sc)continue;
     const truth=o.tr==="e"?o.etruth:o.tr==="b"?sc.base:o.tr==="d"?sc.down:(sc.up||[])[+o.tr.slice(1)];if(!truth)continue;
@@ -2231,7 +2266,7 @@ function catchUp(sec){
 
 
 /* ============ PWA / AUTO-UPDATE ============ */
-const BUILD="11-30 18:00 UTC";
+const BUILD="12-01 13:59 UTC";
 let pendingReload=false;
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&G)save();});window.addEventListener('pagehide',()=>{if(G)save();});
 if("serviceWorker" in navigator && /^https?:$/.test(location.protocol)){
