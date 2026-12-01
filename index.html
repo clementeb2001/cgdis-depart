@@ -295,7 +295,7 @@ const TYPES = {
  LF:   {n:"LF",    long:"Löschfahrzeug (LF)",                price:450,  col:"#d64535", spd:1.0,  grp:"FW"},
  HLF:  {n:"HLF",   long:"Hilfeleistungs-LF (HLF)",           price:700,  col:"#b8352a", spd:1.0,  grp:"FW"},
  TLF:  {n:"TLF",   long:"Tanklöschfahrzeug (TLF, 2000 L)",   price:900,  col:"#c2562a", spd:.95, large:1, grp:"FW"},
- TLFW: {n:"TLF-W", long:"TLF Großtank (Wasserträger)",       price:1300, col:"#a8481f", spd:.92, large:1, grp:"FW"},
+ TLFW: {n:"TLF-W", long:"Tanklöschfahrzeug Waldbrand (TLF-W)",       price:1300, col:"#a8481f", spd:.92, large:1, grp:"FW"},
  DLK:  {n:"DLK",   long:"Drehleiter (DLK 32 m)",             price:1600, col:"#d99a1e", spd:.9,  large:1, grp:"FW"},
  ELW:  {n:"ELW",   long:"Einsatzleitwagen (ELW)",            price:1000, col:"#7a5cc4", spd:1.05, grp:"FW"},
  GWARI:{n:"GW-ARI",long:"GW Atemschutz (GW-ARI)",            price:800,  col:"#8a6a3a", spd:1.0,  grp:"FW"},
@@ -319,7 +319,7 @@ const VSPEC = {
  LF:{crew:"1:5",gear:"Pumpe · 2000 L Wasser + Schaummittel · Atemschutz · Rettungssatz",rdy:90,kind:"lf"},
  HLF:{crew:"1:5",gear:"2000 L Wasser + 200 L Schaum · Hydr. Rettungsgerät · Atemschutz · Beleuchtung",rdy:100,kind:"hlf"},
  TLF:{crew:"1:2",gear:"Tank 2000 L + Schaum · Hochleistungspumpe · Atemschutz",rdy:130,kind:"tlf"},
- TLFW:{crew:"1:2",gear:"Wasserträger 5000 L · Schaum · Schnellangriff",rdy:150,kind:"tlf"},
+ TLFW:{crew:"1:2",gear:"Waldbrand · Allrad · 5000 L · Schnellangriff",rdy:150,kind:"tlf"},
  DLK:{crew:"1:2",gear:"Drehleiter 32 m · Rettungskorb · Wenderohr · Höhenrettung",rdy:140,kind:"dlk"},
  ELW:{crew:"1:2",gear:"Einsatzleitung · Funk · Lagekarte",rdy:60,kind:"elw"},
  GWARI:{crew:"1:2",gear:"Atemschutz-Logistik · Füllstation",rdy:150,kind:"gw"},
@@ -1392,7 +1392,7 @@ const TYC={
  LF:{slots:4,def:[TKS(1600),"atK"],opt:["tk1200","tk1600","tk1800","tk2000",...ATS,"foam","awd","hose","winde","mon","hyd","tech","umw"]},
  HLF:{slots:8,def:[TKS(2000),"atK","hyd","winde","tech","umw"],opt:["tk1600","tk2000","tk2400",...ATS,"foam","awd","hose","mon"]},
  TLF:{slots:4,def:[TKS(4000),"atK"],opt:["tk2000","tk3000","tk4000","tk5000",...ATS,"foam","awd","winde","mon","hose"]},
- TLFW:{slots:4,def:[TKS(5000),"atK"],opt:["tk4000","tk5000","tk6000",...ATS,"foam","awd","winde","mon","hose"]},
+ TLFW:{slots:4,def:[TKS(5000),"atK","awd"],opt:["tk4000","tk5000","tk6000",...ATS,"foam","awd","winde","mon","hose"]},
  DLK:{slots:4,def:["mon","tech","atK"],opt:["mon","tech",...ATS,"awd","hoehe","winde","drohne"]},
  ELW:{slots:2,def:[],opt:["tech","awd","drohne"]},
  LF3:{slots:4,def:[TKS(3000),"atK"],opt:["tk2000","tk3000","tk4000",...ATS,"foam","awd","hose","winde","mon"]},
@@ -2545,7 +2545,7 @@ function catchUp(sec){
 
 
 /* ============ PWA / AUTO-UPDATE ============ */
-const BUILD="12-01 18:28 UTC";
+const BUILD="12-01 18:33 UTC";
 let pendingReload=false;
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&G)save();});window.addEventListener('pagehide',()=>{if(G)save();});
 if("serviceWorker" in navigator && /^https?:$/.test(location.protocol)){
